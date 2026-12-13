@@ -466,6 +466,119 @@ else if(t.dataset.st){ui[t.dataset.st]=t.value;render()}});
 document.addEventListener('focusout',()=>setTimeout(()=>{if(dirty&&!document.activeElement.matches?.('input,select,textarea'))render()},50));
 render();
 </script>
+ <script>
+/* ===== Vuốt chuyển sản phẩm / chuyển tab + nút Quay lại đóng bảng ===== */
+(function(){
+  const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+  const modal=$('#modal');
+  const isOpen=()=>!modal.hidden;
+  const say=m=>{try{toast(m)}catch(e){}};
+
+  /* ---------- Phát hiện vuốt ngang ---------- */
+  function onSwipe(el,cb){
+    let x0,y0,t0,ok;
+    el.addEventListener('touchstart',e=>{
+      const t=e.touches[0];ok=false;
+      if(e.touches.length>1)return;
+      if(t.clientX<25||t.clientX>innerWidth-25)return;          // chừa mép cho cử chỉ của hệ thống
+      if(e.target.closest('input,textarea,select,#sub,[data-noswipe]'))return;
+      for(let n=e.target;n&&n!==el;n=n.parentElement)            // khung cuộn ngang thì bỏ qua
+        if(n.scrollWidth>n.clientWidth+2&&/(auto|scroll)/.test(getComputedStyle(n).overflowX))return;
+      x0=t.clientX;y0=t.clientY;t0=Date.now();ok=true;
+    },{passive:true});
+    el.addEventListener('touchend',e=>{
+      if(!ok)return;ok=false;
+      const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;
+      if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5&&Date.now()-t0<800)cb(dx<0?1:-1);
+    },{passive:true});
+  }
+  const slide=(el,dir)=>el&&el.animate&&el.animate(
+    [{transform:`translateX(${dir*40}%)`,opacity:.3},{transform:'none',opacity:1}],
+    {duration:200,easing:'ease-out'});
+
+  /* ---------- 1. Bảng chi tiết sản phẩm: vuốt trái = sau, vuốt phải = trước ---------- */
+  let curRow=null;
+  document.addEventListener('click',e=>{
+    const r=e.target.closest('#list [data-act=view]');
+    if(r)curRow=r;
+  },true);
+  onSwipe(modal,dir=>{
+    if(!isOpen()||!curRow||!modal.querySelector('[data-act=eye]'))return; // chỉ bảng chi tiết SP
+    const rows=$$('#list [data-act=view]');
+    let i=rows.findIndex(r=>r.dataset.v===curRow.dataset.v);
+    if(i<0)return;
+    if(dir>0&&i===rows.length-1){                                  // hết danh sách → bấm "Hiện thêm"
+      const more=$('#list [data-act=more]');
+      if(!more){say('Đã là sản phẩm cuối');return}
+      more.click();
+      rows.splice(0,rows.length,...$$('#list [data-act=view]'));
+    }
+    const nx=rows[i+dir];
+    if(!nx){say(dir>0?'Đã là sản phẩm cuối':'Đã là sản phẩm đầu');return}
+    nx.click();
+    slide(modal.querySelector('.mb'),dir);
+  });
+
+  /* ---------- 2. Vuốt chuyển tab ở màn hình chính ---------- */
+  function tabSeq(){
+    const seq=['hang','gio'].map(v=>({tab:v}));
+    const subs=$$('[data-act=sub]').map(b=>b.dataset.v);
+    if(subs.length)subs.forEach(s=>seq.push({tab:'sys',sub:s}));else seq.push({tab:'sys'});
+    return seq;
+  }
+  function curPos(seq){
+    const tab=$('#nav [data-act=tab].on')?.dataset.v;
+    const sub=$('#sub .tab.on')?.dataset.v;
+    let i=seq.findIndex(p=>p.tab===tab&&(!p.sub||p.sub===sub));
+    return i<0?seq.findIndex(p=>p.tab===tab):i;
+  }
+  function goTo(p){
+    const nb=$(`#nav [data-act=tab][data-v="${p.tab}"]`);
+    if(nb&&!nb.classList.contains('on'))nb.click();
+    if(p.sub){const sb=$(`[data-act=sub][data-v="${p.sub}"]`);if(sb&&!sb.classList.contains('on'))sb.click()}
+  }
+  onSwipe($('#main'),dir=>{
+    if(isOpen())return;
+    const seq=tabSeq(),i=curPos(seq),p=seq[i+dir];
+    if(i<0||!p)return;
+    goTo(p);
+    slide($('#main'),dir);
+  });
+
+  /* ---------- 3. Nút / cử chỉ Quay lại: đóng bảng trước, không thoát app ---------- */
+  let modalPushed=false,skipPop=false,popClosing=false,lastBack=0;
+  history.replaceState({tt:'base'},'');
+  history.pushState({tt:'guard'},'');
+
+  new MutationObserver(()=>{
+    if(isOpen()&&!modalPushed){                       // bảng vừa mở → thêm 1 bước lịch sử
+      history.pushState({tt:'modal'},'');modalPushed=true;
+    }else if(!isOpen()&&modalPushed){                 // bảng đóng bằng nút Đóng → bỏ bước lịch sử đó
+      modalPushed=false;
+      if(popClosing)popClosing=false;else{skipPop=true;history.back()}
+    }
+  }).observe(modal,{attributes:true,attributeFilter:['hidden']});
+
+  addEventListener('popstate',()=>{
+    if(skipPop){skipPop=false;return}
+    if(isOpen()){                                     // đang mở bảng → đóng bảng
+      popClosing=true;
+      const c=modal.querySelector('[data-act=close]');
+      if(c)c.click();else modal.hidden=true;
+      if(!isOpen()&&modalPushed){modalPushed=false;popClosing=false}
+      return;
+    }
+    // không có bảng nào mở
+    if($('#nav [data-act=tab].on')?.dataset.v!=='hang'){   // đang ở tab khác → về tab Hàng
+      goTo({tab:'hang'});history.pushState({tt:'guard'},'');return;
+    }
+    if(Date.now()-lastBack<2000){history.back();return}    // bấm 2 lần liên tiếp → thoát
+    lastBack=Date.now();say('Bấm quay lại lần nữa để thoát');
+    history.pushState({tt:'guard'},'');
+  });
+})();
+</script>
+
 </body>
 </html>
 
