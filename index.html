@@ -120,7 +120,7 @@ function coll(name,cfg){cfg=cfg||{};return{
  orderBy:(f,dir)=>coll(name,{...cfg,ord:f,dir}),
  limit:n=>coll(name,{...cfg,lim:n}),
  onSnapshot(cb,err,ok){
-  const cache=new Map();let alive=true;
+  const cache=new Map();let alive=true,subd=false;
   if(!caches.has(name))caches.set(name,new Set());caches.get(name).add(cache);
   const emit=ch=>{if(!alive)return;cb({docChanges:()=>ch.map(c=>({type:c.type,doc:{id:c.id,data:()=>c.data}})),docs:[...cache].map(([id,data])=>({id,data:()=>data}))})};
   const busy=id=>pend.get(name+'/'+id)>Date.now();
@@ -144,7 +144,7 @@ function coll(name,cfg){cfg=cfg||{};return{
    .on('postgres_changes',{event:'INSERT',schema:'public',table:T,filter:'coll=eq.'+name},p=>apply(p.new))
    .on('postgres_changes',{event:'UPDATE',schema:'public',table:T,filter:'coll=eq.'+name},p=>apply(p.new))
    .on('postgres_changes',{event:'DELETE',schema:'public',table:T},p=>{const o=p.old||{};if(o.coll!==name||busy(o.id))return;if(cache.delete(o.id))emit([{type:'removed',id:o.id}])})
-   .subscribe(s=>{if(s==='SUBSCRIBED')load();else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT'||s==='CLOSED'){if(err)err()}});
+   .subscribe((s,e)=>{if(!alive)return;if(s==='SUBSCRIBED'){if(subd)load();subd=true}else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT'||s==='CLOSED'){if(err)err({message:'Realtime '+s+(e&&e.message?' '+e.message:'')})}});load();
   return()=>{alive=false;const cs=caches.get(name);if(cs)cs.delete(cache);sb.removeChannel(ch)};
  }
 }}
@@ -169,7 +169,7 @@ function ensureLogin(){return new Promise(async res=>{
  DB=mkDB();ui.ready=true;st.textContent='Đang đồng bộ…';
  $('.hd').insertAdjacentHTML('beforeend','<button class="btn sm" id="lo">Thoát</button>');
  $('#lo').onclick=async()=>{await sb.auth.signOut();location.reload()};
- const ok=()=>{st.textContent='Đã đồng bộ';st.className='st ok'},er=()=>{st.textContent='Mất kết nối';st.className='st'};
+ const ok=()=>{st.textContent='Đã đồng bộ';st.className='st ok'},er=e=>{const m=e&&(e.message||e.code)?String(e.message||e.code).slice(0,70):'';st.textContent='Mất kết nối'+(m?': '+m:'');st.className='st';console.error('sync',e)};
  DB.collection('it').onSnapshot(s=>{s.docChanges().forEach(c=>{const id=c.doc.id;if(c.type==='removed')delete OV[id];else{OV[id]=c.doc.data();nsSet(OV[id])}});rbItems()},er,ok);
  DB.collection('carts').onSnapshot(s=>{S.carts=s.docs.map(d=>({id:d.id,...d.data()}));sched()},er,ok);
  subInv();render();
