@@ -506,7 +506,7 @@ A.inv=id=>{if(ui.dr&&ui.dr.id!==id)ui.dr=null;const i0=S.inv.find(x=>x.id===id)|
 <tr><td>Tiền lời</td><td class="r">${ui.pf?money(i.profit):'•••'} <button class="btn sm" data-act="pf" data-v="${E}">${ui.pf?'🙈':'👁'}</button></td></tr></table>
 ${i.note?`<div style="margin-top:6px"><small>Ghi chú</small><br>${esc(i.note)}</div>`:''}
 <div style="margin-top:6px">${histBtn('i:'+id,i0.hist)}</div>${ui.hs==='i:'+id?histHtml(i0.hist):''}
-<div class="ac">${d>0&&pd?`<button class="btn" data-act="pay" data-v="${esc(i.cust)}">Thu tiền</button>`:''}<button class="btn p" data-act="bill" data-v="${E}">🧾 In bill</button>${pd?`<button class="btn p" data-act="sentask" data-v="${E}">${ui.cd==='s'+id?'Xác nhận đã gửi?':'Đã gửi khách'}</button>`:`<button class="btn" style="color:var(--ok)" data-act="unsent" data-v="${E}">✔ Đã gửi</button>`}<button class="btn" data-act="close">Đóng</button>${dr?`<button class="btn p" data-act="dsave" data-v="${E}">💾 Lưu thay đổi</button>`:''}</div>`)};
+<div class="ac"><button class="btn p" data-act="bill" data-v="${E}">🧾 In bill</button>${pd?`<button class="btn p" data-act="sentask" data-v="${E}">${ui.cd==='s'+id?'Xác nhận đã gửi?':'Đã gửi khách'}</button>`:`<button class="btn" style="color:var(--ok)" data-act="unsent" data-v="${E}">✔ Đã gửi</button>`}<button class="btn" data-act="close">Đóng</button>${dr?`<button class="btn p" data-act="dsave" data-v="${E}">💾 Lưu thay đổi</button>`:''}</div>`)};
 A.pe=id=>{ui.pe=ui.pe===id?null:id;A.inv(id)};
 A.pf=id=>{ui.pf=!ui.pf;A.inv(id)};
 A.pset=v=>{const [id,k]=v.split(','),i=dv(id);if(!i)return;const b=INV[id],od=bal(i.cust)-(b.total-b.paid);setDr(id,{paid:k==='all1'?i.total:i.total+Math.max(0,od)})};
