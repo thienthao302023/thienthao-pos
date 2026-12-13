@@ -73,7 +73,7 @@ const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
 const bkOf=id=>{let h=0;for(let i=0;i<id.length;i++)h=(h*31+id.charCodeAt(i))>>>0;return 'b'+(h%300)};
 const SUB=[['hd','Hóa đơn'],['cho','Chờ xử lý'],['no','Công nợ'],['gan','Đã bán'],['kho','Kho'],['loi','Lợi nhuận'],['top','Bán chạy']];
 const S={items:[],carts:[],inv:[]},BK={},INV={},NS=new Map();let IDX=new Map();
-const ui={tab:'hang',sub:'hd',q:'',lim:60,cart:null,lm:'day',d1:dk(Date.now()),d2:dk(Date.now()),mo:dk(Date.now()).slice(0,7),ino:'',tm:'week',ready:false,cd:null,days:500,eye:false,ad:null};
+const ui={tab:'hang',sub:'hd',q:'',lim:60,cart:null,lm:'day',d1:dk(Date.now()),d2:dk(Date.now()),mo:dk(Date.now()).slice(0,7),ino:'',tm:'week',ready:false,cd:null,days:1000000,eye:false,ad:null};
 let DB=null,dirty=false,raf=0,rt=0,it=0,unI=null;
 function toast(m){const t=$('#toast');t.textContent=m;t.className='s';clearTimeout(toast.t);toast.t=setTimeout(()=>t.className='',2200)}
 function sched(){cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{const a=document.activeElement;if(a&&$('#main').contains(a)&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)){if(a.id==='q')renderList();else dirty=true;return}render()})}
@@ -169,6 +169,18 @@ async function backupAll(){toast('Đang sao lưu…');try{
   const out=XLSX.write(wb,{bookType:'xlsx',type:'array'});saveFile(nm+'.xlsx',new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))
  }catch(e){const csv=(rows)=>{if(!rows.length)return '';const k=Object.keys(rows[0]);return k.join(',')+'\n'+rows.map(r=>k.map(c=>'"'+String(r[c]).replace(/"/g,'""')+'"').join(',')).join('\n')};saveFile(nm+'-congno.csv',new Blob(['﻿'+csv(N)],{type:'text/csv'}));saveFile(nm+'-hoadon.csv',new Blob(['﻿'+csv(I)],{type:'text/csv'}))}
  toast('Đã sao lưu '+all.length.toLocaleString('vi-VN')+' bản ghi')}catch(e){toast('Lỗi sao lưu: '+(e&&e.message||'?'))}}
+async function restoreFile(file){try{let rows;
+ if(/\.json$/i.test(file.name)){const j=JSON.parse(await file.text());rows=(j.rows||[]).map(r=>({coll:r.coll,id:String(r.id),data:r.data,ts:r.ts==null?null:r.ts}))}
+ else{await loadXlsx();const wb=XLSX.read(await file.arrayBuffer(),{type:'array'}),ws=wb.Sheets['Dữ liệu gốc'];if(!ws)throw new Error('không thấy trang "Dữ liệu gốc"');rows=XLSX.utils.sheet_to_json(ws).map(r=>{const d=JSON.parse(r['Dữ liệu gốc (JSON)']);return{coll:r['Bảng'],id:String(r['Mã']),data:d,ts:typeof d.ts==='number'?d.ts:null}})}
+ rows=rows.filter(r=>r.coll&&r.id&&r.data&&!r.data.del);if(!rows.length)throw new Error('file không có dữ liệu');
+ window.__rs=rows;const n=c=>rows.filter(r=>r.coll===c).length;
+ M(`<h3 style="margin:0">Khôi phục dữ liệu</h3><p>File có <b>${n('it').toLocaleString('vi-VN')}</b> mặt hàng và <b>${n('inv').toLocaleString('vi-VN')}</b> hóa đơn.</p><p style="color:var(--bad)"><b>Toàn bộ dữ liệu đang có trong app sẽ bị xóa</b> rồi thay bằng dữ liệu trong file này.</p><div class="ac"><button class="btn" data-act="close">Hủy</button><button class="btn d" id="rs_ok">Xóa và nạp</button></div>`);
+ $('#rs_ok').onclick=restoreRun}catch(e){toast('File không hợp lệ: '+(e&&e.message||''))}}
+async function restoreRun(){const rows=window.__rs||[];closeM();M('<h3 style="margin:0">Đang khôi phục…</h3><p id="rs_p">Đang xóa dữ liệu cũ…</p><p class="mu">Đừng đóng trang cho đến khi xong.</p>');
+ try{const d=await sb.from('docs').delete().neq('coll','__none__');if(d.error)throw d.error;
+  for(let i=0;i<rows.length;i+=500){const r=await sb.from('docs').upsert(rows.slice(i,i+500).map(x=>({coll:x.coll,id:x.id,data:x.data,ts:x.ts,updated_at:new Date().toISOString()})));if(r.error)throw r.error;const p=$('#rs_p');if(p)p.textContent='Đã nạp '+Math.min(i+500,rows.length).toLocaleString('vi-VN')+' / '+rows.length.toLocaleString('vi-VN')}
+  toast('Khôi phục xong');setTimeout(()=>location.reload(),900)
+ }catch(e){closeM();toast('Lỗi khôi phục: '+(e&&e.message||'?'))}}
 async function refreshInv(id){try{const s=await DB.collection('inv').doc(id).get();if(s.exists){INV[id]=s.data();rebuildInv()}}catch(e){}}
 function ensureLogin(){return new Promise(async res=>{
  try{const {data}=await sb.auth.getSession();if(data&&data.session)return res(data.session)}catch(e){}
@@ -187,7 +199,7 @@ function ensureLogin(){return new Promise(async res=>{
  await ensureLogin();
  DB=mkDB();ui.ready=true;st.textContent='Đang đồng bộ…';
  $('.hd').insertAdjacentHTML('beforeend','<button class="btn sm" id="lo">Thoát</button>');
- $('#lo').insertAdjacentHTML('beforebegin','<button class="btn sm" id="bk" title="Sao lưu dữ liệu">💾 Sao lưu</button> ');$('#bk').onclick=backupAll;$('#lo').onclick=async()=>{await sb.auth.signOut();location.reload()};
+ $('#lo').insertAdjacentHTML('beforebegin','<button class="btn sm" id="bk" title="Sao lưu ra Excel">💾</button> <button class="btn sm" id="rs" title="Khôi phục từ file">📥</button><input type="file" id="rs_f" accept=".json,.xlsx" hidden> ');$('#bk').onclick=backupAll;$('#rs').onclick=()=>$('#rs_f').click();$('#rs_f').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)restoreFile(f)};$('#lo').onclick=async()=>{await sb.auth.signOut();location.reload()};
  const ok=()=>{st.textContent='Đã đồng bộ';st.className='st ok'},er=e=>{const m=e&&(e.message||e.code)?String(e.message||e.code).slice(0,70):'';st.textContent='Mất kết nối'+(m?': '+m:'');st.className='st';console.error('sync',e)};
  DB.collection('it').onSnapshot(s=>{s.docChanges().forEach(c=>{const id=c.doc.id;if(c.type==='removed')delete OV[id];else{OV[id]=c.doc.data();nsSet(OV[id])}});rbItems()},er,ok);
  DB.collection('carts').onSnapshot(s=>{S.carts=s.docs.map(d=>({id:d.id,...d.data()}));sched()},er,ok);
@@ -212,7 +224,7 @@ return `<div class="mu" style="margin:0 2px 6px">${S.items.length.toLocaleString
 function invRow(i){const send=i.status==='pending',d=i.total-i.paid;return `<div class="row" data-act="inv" data-v="${esc(i.id)}"><div class="g"><b>${esc(i.cust)}</b><small>${dt(i.ts)}</small><small>${i.status==='pending'?'<span class="tg w">Chờ gửi</span>':'<span class="tg o">✔ Đã gửi</span>'}${d>0?`<span class="tg b">Nợ ${money(d)}</span>`:''}</small>${i.note?`<div style="margin-top:4px;padding:4px 8px;border-radius:6px;background:var(--bd);color:var(--tx);font-weight:700;font-size:13.5px">Ghi chú: ${esc(i.note)}</div>`:''}</div><div class="p">${money(i.total)}</div>${send?`<button class="btn sm" data-act="bill" data-v="${esc(i.id)}">In bill</button><button class="btn sm p" data-act="sentcf" data-v="${esc(i.id)}">Đã gửi</button>`:''}</div>`}
 const fi=i=>!ui.q||nrm(i.no+' '+i.cust).includes(nrm(ui.q));
 const L={hang:()=>itemRows(0),kho:()=>itemRows(1),
-hd(){const a=S.inv.filter(fi),r=a.slice(0,ui.lim);return (r.length?r.map(invRow).join(''):empty('Chưa có hóa đơn'))+(a.length>r.length?'<button class="btn" style="width:100%" data-act="more">Hiện thêm</button>':'')+`<p class="mu" style="text-align:center">Đang nạp ${ui.days} hóa đơn gần nhất. <a href="#" data-act="moredays">Tải thêm 500 hóa đơn</a></p>`},
+hd(){const a=S.inv.filter(fi),r=a.slice(0,ui.lim);return (r.length?r.map(invRow).join(''):empty('Chưa có hóa đơn'))+(a.length>r.length?'<button class="btn" style="width:100%" data-act="more">Hiện thêm</button>':'')},
 cho(){const a=S.inv.filter(i=>i.status==='pending'&&fi(i));return a.length?a.map(i=>invRow(i,1)).join(''):empty('Không có hóa đơn chờ xử lý')}};
 const V={
 hang:()=>bar('Tìm mã, tên hàng…','<button class="btn" data-act="scan" aria-label="Quét mã">📷</button>'),
