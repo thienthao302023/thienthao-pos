@@ -150,6 +150,25 @@ function coll(name,cfg){cfg=cfg||{};return{
 }}
 return{collection:n=>coll(n),bulk:async(name,docs)=>{chk(await sb.from(T).upsert(docs.map(d=>row(name,d))))}};
 }
+function loadXlsx(){return window.XLSX?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';e.onload=ok;e.onerror=no;document.head.appendChild(e)})}
+async function backupAll(){toast('Đang sao lưu…');try{
+ const all=[];let from=0;for(;;){const r=await sb.from('docs').select('coll,id,data,ts').order('coll').order('id').range(from,from+999);if(r.error)throw r.error;all.push(...r.data);if(r.data.length<1000)break;from+=1000}
+ const it=all.filter(x=>x.coll==='it'&&!x.data.del).map(x=>x.data).sort((a,b)=>String(a.code).localeCompare(String(b.code))),
+  inv=all.filter(x=>x.coll==='inv').map(x=>x.data).sort((a,b)=>b.ts-a.ts),
+  d=new Date(),p=n=>String(n).padStart(2,'0'),fd=t=>{const x=new Date(t);return p(x.getDate())+'/'+p(x.getMonth()+1)+'/'+x.getFullYear()+' '+p(x.getHours())+':'+p(x.getMinutes())},
+  st=i=>i.status==='sent'?'Đã gửi':'Chờ gửi',
+  H=it.map(i=>({'Mã hàng':i.code,'Tên hàng':i.name,'Giá gốc':i.cost||0,'Giá bán':i.price||0,'Giá đề xuất':i.sug||0,'Ghi chú':i.note||''})),
+  I=inv.map(i=>({'Số đơn':i.no||i.id,'Ngày giờ':fd(i.ts),'Khách hàng':i.cust||'','Tổng tiền':i.total||0,'Khách trả':i.paid||0,'Còn nợ':(i.total||0)-(i.paid||0),'Tiền lời':i.profit||0,'Trạng thái':st(i),'Ghi chú':i.note||''})),
+  D=[];inv.forEach(i=>(i.lines||[]).forEach(l=>D.push({'Số đơn':i.no||i.id,'Ngày giờ':fd(i.ts),'Khách hàng':i.cust||'','Mã hàng':l.code,'Tên hàng':l.name,'Số lượng':l.qty,'Giá bán':l.price,'Giá gốc':l.cost||0,'Thành tiền':l.price*l.qty})));
+ const m={};inv.forEach(i=>{const c=i.cust||'Khách lẻ',o=m[c]=m[c]||{'Khách hàng':c,'Số đơn':0,'Tổng mua':0,'Đã trả':0,'Công nợ':0};o['Số đơn']++;o['Tổng mua']+=i.total||0;o['Đã trả']+=i.paid||0;o['Công nợ']+=(i.total||0)-(i.paid||0)});
+ const N=Object.values(m).sort((a,b)=>b['Công nợ']-a['Công nợ']),
+  R=all.map(x=>({'Bảng':x.coll,'Mã':x.id,'Dữ liệu gốc (JSON)':JSON.stringify(x.data).slice(0,32000)})),
+  nm='sao-luu-'+d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes());
+ try{await loadXlsx();const wb=XLSX.utils.book_new(),add=(n,r,w)=>{const ws=XLSX.utils.json_to_sheet(r);ws['!cols']=w.map(x=>({wch:x}));XLSX.utils.book_append_sheet(wb,ws,n)};
+  add('Công nợ',N,[26,8,14,14,14]);add('Hóa đơn',I,[18,17,24,14,14,14,14,11,28]);add('Chi tiết hóa đơn',D,[18,17,24,14,36,9,13,13,14]);add('Hàng',H,[14,40,13,13,13,24]);add('Dữ liệu gốc',R,[10,22,80]);
+  const out=XLSX.write(wb,{bookType:'xlsx',type:'array'});saveFile(nm+'.xlsx',new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))
+ }catch(e){const csv=(rows)=>{if(!rows.length)return '';const k=Object.keys(rows[0]);return k.join(',')+'\n'+rows.map(r=>k.map(c=>'"'+String(r[c]).replace(/"/g,'""')+'"').join(',')).join('\n')};saveFile(nm+'-congno.csv',new Blob(['﻿'+csv(N)],{type:'text/csv'}));saveFile(nm+'-hoadon.csv',new Blob(['﻿'+csv(I)],{type:'text/csv'}))}
+ toast('Đã sao lưu '+all.length.toLocaleString('vi-VN')+' bản ghi')}catch(e){toast('Lỗi sao lưu: '+(e&&e.message||'?'))}}
 async function refreshInv(id){try{const s=await DB.collection('inv').doc(id).get();if(s.exists){INV[id]=s.data();rebuildInv()}}catch(e){}}
 function ensureLogin(){return new Promise(async res=>{
  try{const {data}=await sb.auth.getSession();if(data&&data.session)return res(data.session)}catch(e){}
@@ -168,7 +187,7 @@ function ensureLogin(){return new Promise(async res=>{
  await ensureLogin();
  DB=mkDB();ui.ready=true;st.textContent='Đang đồng bộ…';
  $('.hd').insertAdjacentHTML('beforeend','<button class="btn sm" id="lo">Thoát</button>');
- $('#lo').onclick=async()=>{await sb.auth.signOut();location.reload()};
+ $('#lo').insertAdjacentHTML('beforebegin','<button class="btn sm" id="bk" title="Sao lưu dữ liệu">💾 Sao lưu</button> ');$('#bk').onclick=backupAll;$('#lo').onclick=async()=>{await sb.auth.signOut();location.reload()};
  const ok=()=>{st.textContent='Đã đồng bộ';st.className='st ok'},er=e=>{const m=e&&(e.message||e.code)?String(e.message||e.code).slice(0,70):'';st.textContent='Mất kết nối'+(m?': '+m:'');st.className='st';console.error('sync',e)};
  DB.collection('it').onSnapshot(s=>{s.docChanges().forEach(c=>{const id=c.doc.id;if(c.type==='removed')delete OV[id];else{OV[id]=c.doc.data();nsSet(OV[id])}});rbItems()},er,ok);
  DB.collection('carts').onSnapshot(s=>{S.carts=s.docs.map(d=>({id:d.id,...d.data()}));sched()},er,ok);
