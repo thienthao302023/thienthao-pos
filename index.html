@@ -120,6 +120,10 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 #modal.kb{align-items:flex-start}
 #modal.kb .mb{max-height:100%;margin-bottom:0;border-radius:0 0 14px 14px;padding-bottom:65vh}
 
+/* Nhật ký */
+.log ul{margin:4px 0 0;padding-left:18px;font-size:12.5px}
+.log.del{box-shadow:inset 3px 0 0 var(--bad),0 1px 0 var(--bd)}
+
 /* Danh sách thay đổi + lịch sử */
 .chg{margin:6px 0;padding-left:18px}.chg li{margin:3px 0}
 .hsl{margin-top:4px}.hs{border-top:1px solid var(--bd);padding:4px 0}.hs ul{margin:2px 0;padding-left:18px;font-size:12.5px}
@@ -177,6 +181,9 @@ function invDiff(o,n){const key=l=>l.code+'|'+l.name,used=new Set(),ch=[],ol=o.l
  return ch}
 const IF=[['code','Mã hàng'],['name','Tên hàng'],['cost','Giá gốc',1],['price','Giá bán',1],['note','Ghi chú']];
 function itemDiff(o,n){const v=(x,m)=>x===''||x==null?'(trống)':m?money(x):x;return IF.filter(([k,,m])=>m?num(o[k])!==num(n[k]):String(o[k]??'')!==String(n[k]??'')).map(([k,l,m])=>`${l}: ${v(o[k],m)} → ${v(n[k],m)}`)}
+/* ---- Nhật ký toàn app (bảng docs, coll = log). Bản ghi xóa lưu kèm bản sao (snap) để khôi phục ---- */
+function logAct(o){const e={id:'l'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),ts:Date.now(),by:ui.me||'',...o};
+ S.log=[e,...S.log.filter(x=>x.id!==e.id)];if(DB)DB.collection('log').doc(e.id).set(e).catch(()=>{})}
 const chgList=ch=>`<ul class="chg">${ch.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>`;
 const histHtml=h=>h&&h.length?`<div class="hsl">${h.slice().reverse().map(e=>`<div class="hs"><small>${dt(e.ts)}${e.by?' · '+esc(e.by):''}</small><ul>${(e.ch||[]).map(c=>`<li>${esc(c)}</li>`).join('')}</ul></div>`).join('')}</div>`:'<div class="mu" style="margin-top:4px">Chưa có thay đổi nào</div>';
 const histBtn=(k,h)=>`<button class="btn sm" data-act="hs" data-v="${k}">${ui.hs===k?'🙈 Ẩn lịch sử':'🕘 Lịch sử'}${h&&h.length?' ('+h.length+')':''}</button>`;
@@ -191,8 +198,8 @@ const loadLib=()=>loadScript(()=>window.Html5Qrcode,'https://cdnjs.cloudflare.co
 /* =========================================================
    2. DỮ LIỆU
    ========================================================= */
-const SUB=[['hd','Hóa đơn'],['cho','Chờ xử lý'],['no','Công nợ'],['gan','Đã bán'],['kho','Kho'],['loi','Lợi nhuận'],['top','Bán chạy']];
-const S={items:[],carts:[],inv:[]},OV={},INV={},NS=new Map();let IDX=new Map();
+const SUB=[['hd','Hóa đơn'],['cho','Chờ xử lý'],['no','Công nợ'],['gan','Đã bán'],['kho','Kho'],['loi','Lợi nhuận'],['top','Bán chạy'],['log','Nhật ký']];
+const S={items:[],carts:[],inv:[],log:[]},OV={},INV={},NS=new Map();let IDX=new Map();
 const ui={tab:'hang',sub:'hd',q:'',lim:60,cart:null,lm:'day',d1:dk(Date.now()),d2:dk(Date.now()),mo:dk(Date.now()).slice(0,7),ino:'',tm:'week',ready:false,cd:null,days:1000000,eye:false,ad:null,sk:{},mv:null};
 let DB=null,dirty=false,raf=0,rt=0,it=0,unI=null;
 /* Nhớ tab đang mở để tải lại trang (vuốt xuống) vẫn ở tab cũ */
@@ -216,7 +223,7 @@ function recent(code){const r=[],s=new Set();for(const i of S.inv){const l=i.lin
 function rebuildInv(){const a=Object.values(INV);a.sort((x,y)=>y.ts-x.ts);S.inv=a;sched()}
 const rbInv=()=>{clearTimeout(it);it=setTimeout(rebuildInv,60)};
 function putInv(i){INV[i.id]=i;rebuildInv();if(DB)DB.collection('inv').doc(i.id).set(i).catch(wer)}
-function updInv(id,p,ch){const i=INV[id];if(!i)return;if(ch&&ch.length)p={...p,hist:addHist(i,ch)};INV[id]={...i,...p};rebuildInv();if(DB)DB.collection('inv').doc(id).update(p).catch(wer)}
+function updInv(id,p,ch){const i=INV[id];if(!i)return;if(ch&&ch.length){p={...p,hist:addHist(i,ch)};logAct({k:'inv',ref:id,name:i.cust||'Khách lẻ',ch})}INV[id]={...i,...p};rebuildInv();if(DB)DB.collection('inv').doc(id).update(p).catch(wer)}
 function rmInv(id){delete INV[id];rebuildInv();if(DB)DB.collection('inv').doc(id).delete().catch(wer)}
 function subInv(){if(!DB)return;unI&&unI();unI=DB.collection('inv').orderBy('ts','desc').limit(ui.days).onSnapshot(s=>{s.docChanges().forEach(c=>{if(c.type==='removed')delete INV[c.doc.id];else INV[c.doc.id]=c.doc.data()});rbInv()},()=>{})}
 async function refreshInv(id){try{const s=await DB.collection('inv').doc(id).get();if(s.exists){INV[id]=s.data();rebuildInv()}}catch(e){}}
@@ -306,6 +313,7 @@ function ensureLogin(){return new Promise(async res=>{
  $('#lo').onclick=async()=>{await sb.auth.signOut();location.reload()};
  const ok=()=>{st.textContent='Đã đồng bộ';st.className='st ok'},er=e=>{const m=e&&(e.message||e.code)?String(e.message||e.code).slice(0,70):'';st.textContent='Mất kết nối'+(m?': '+m:'');st.className='st';console.error('sync',e)};
  DB.collection('it').onSnapshot(s=>{s.docChanges().forEach(c=>{const id=c.doc.id;if(c.type==='removed')delete OV[id];else{OV[id]=c.doc.data();nsSet(OV[id])}});rbItems()},er,ok);
+ DB.collection('log').orderBy('ts','desc').limit(500).onSnapshot(s=>{s.docChanges().forEach(c=>{const id=c.doc.id;S.log=S.log.filter(x=>x.id!==id);if(c.type!=='removed')S.log.push(c.doc.data())});S.log.sort((a,b)=>b.ts-a.ts);if(ui.tab==='sys'&&ui.sub==='log')sched()},()=>{});
  DB.collection('carts').onSnapshot(s=>{S.carts=s.docs.map(d=>({id:d.id,...d.data()}));sched()},er,ok);
  subInv();render();
 })();
@@ -367,6 +375,8 @@ const fi=i=>!ui.q||nrm(i.no+' '+i.cust).includes(nrm(ui.q));
 const lineCard=(l,o)=>`<div class="card ln"><div class="lh"><b>${esc(l.name)}</b>${o.rp||''}<small>${esc(l.code)}</small><button class="btn sm d" data-act="${o.a[0]}" data-v="${o.v}">Xóa</button></div><div class="lq"><div class="q"><button class="btn" data-act="${o.a[1]}" data-v="${o.v},-1000">−</button><input inputmode="numeric" ${o.inp} value="${fmt(l.price)}"><button class="btn" data-act="${o.a[1]}" data-v="${o.v},1000">+</button></div><div class="q"><button class="btn" data-act="${o.a[2]}" data-v="${o.v},-1">−</button><span>${l.qty}</span><button class="btn" data-act="${o.a[2]}" data-v="${o.v},1">+</button></div></div>${o.x||''}</div>`;
 
 const L={hang:()=>itemRows(0),kho:()=>itemRows(1),
+ log(){const q=nrm(ui.q),a=S.log.filter(e=>!q||nrm(e.name+' '+(e.ch||[]).join(' ')).includes(q)),r=a.slice(0,ui.lim),ic={inv:'🧾',it:'📦',imp:'📥'};
+  return (r.length?r.map(e=>`<div class="card log${e.del?' del':''}"><div style="display:flex;gap:8px;align-items:flex-start"><div class="g"><b>${ic[e.k]||'•'} ${e.del?'Đã xóa · ':''}${esc(e.name||'')}</b><small>${dt(e.ts)}${e.by?' · '+esc(e.by):''}</small></div>${e.del?(e.restored?'<small>✔ Đã khôi phục</small>':`<button class="btn sm p" data-act="logrs" data-v="${e.id}">Khôi phục</button>`):(e.ref&&(e.k==='inv'?INV[e.ref]:IDX.get(e.ref))?`<button class="btn sm" data-act="logopen" data-v="${e.id}">Xem</button>`:'')}</div><ul>${(e.ch||[]).slice(0,6).map(c=>`<li>${esc(c)}</li>`).join('')}${(e.ch||[]).length>6?`<li>… ${e.ch.length-6} thay đổi khác</li>`:''}</ul></div>`).join(''):empty(ui.ready?'Chưa có thay đổi nào được ghi lại':'Đang tải…'))+(a.length>r.length?moreBtn:'')},
  hd(){const a=S.inv.filter(fi),r=a.slice(0,ui.lim);return (r.length?r.map(invRow).join(''):empty('Chưa có hóa đơn'))+(a.length>r.length?moreBtn:'')},
  gan(){const tk=nrm(ui.q).split(/\s+/).filter(Boolean),r=[];let more=false;
   for(const i of S.inv){for(const l of i.lines||[]){const s=nrm(l.name+' '+l.code);if(tk.every(t=>s.includes(t))){if(r.length>=ui.lim){more=true;break}r.push({...l,id:i.id,ts:i.ts,cust:i.cust})}}if(more)break}
@@ -377,6 +387,7 @@ const V={
 hang:()=>bar('Tìm mã, tên hàng…',scanBtn),
 kho:()=>bar('Tìm trong kho…',scanBtn+'<button class="btn p" data-act="new">+ Thêm</button><button class="btn" data-act="imp">Import / sửa hàng loạt</button><button class="btn" data-act="gdxm">Giá đề xuất</button>'),
 hd:()=>bar('Tìm số đơn, khách hàng…'),
+log:()=>bar('Tìm trong nhật ký (tên khách, tên hàng, mã…)'),
 cho:()=>bar('Tìm đơn chờ xử lý…'),
 gio(){const c=curCart();
  const chips=`<div class="chips">${sortedCarts().map(x=>`<button class="btn chip ${c&&x.id===c.id?'on':''}" data-act="selcart" data-v="${x.id}">${esc(x.name)} (${sum(x.lines,l=>l.qty)})</button>`).join('')}<button class="btn chip" data-act="newcart">+ Giỏ mới</button></div>`;
@@ -433,6 +444,12 @@ A.discard=()=>{ui.dr=null;A.close()};
 A.tab=v=>{ui.tab=v;ui.q='';ui.lim=60;render();scrollTo(0,0)};
 A.sub=v=>{ui.sub=v;ui.q='';ui.lim=60;render()};
 A.more=()=>{ui.lim+=60;renderList()};
+A.logopen=id=>{const e=S.log.find(x=>x.id===id);if(!e)return;e.k==='inv'?A.inv(e.ref):A.view(e.ref)};
+A.logrs=id=>{const e=S.log.find(x=>x.id===id);if(!e||!e.snap||e.restored)return;const o=e.snap,note=['Khôi phục sau khi xóa'];
+ if(e.k==='inv'){if(INV[o.id])return toast('Hóa đơn này đang có, không cần khôi phục');putInv({...o,hist:addHist(o,note)})}
+ else{if(IDX.has(slug(o.code)))return toast('Mã hàng '+o.code+' đang có trong kho');putItem({...o,hist:addHist(o,note)})}
+ e.restored=Date.now();if(DB)DB.collection('log').doc(e.id).update({restored:e.restored}).catch(()=>{});
+ logAct({k:e.k,ref:e.ref,name:e.name,ch:['Khôi phục: '+(e.ch||[''])[0]]});render();toast('Đã khôi phục')};
 A.lday=d=>{ui.lm='day';ui.d1=d;render();scrollTo(0,0)};
 
 /* ---- Chi tiết sản phẩm ---- */
@@ -447,7 +464,7 @@ ${ui.eye?`<table style="margin-top:6px"><tr><td>Giá gốc</td><td class="r">${m
 A.eye=id=>{ui.eye=!ui.eye;A.view(id,true)};
 A.hs=v=>{ui.hs=ui.hs===v?null:v;const id=v.slice(2);v[0]==='i'?A.inv(id):A.view(id,true)};
 const mk=(i,p)=>{const c=num(i.cost),d=p-c;return i.xm==='pct'&&c?'+'+Math.round(d/c*1e4)/100+'%':'+'+money(d)};
-A.cpok=async id=>{const i=IDX.get(id),p=ui.sk[id];if(!i||!p)return toast('Không có giá mới để đổi');const pr=putItem({...i,price:p,hist:addHist(i,[`Giá bán: ${money(i.price)} → ${money(p)} (đổi theo giá bán gần đây)`])},i.id);toast('Đã đổi giá bán thành '+money(p)+' ('+mk(i,p)+')');closeM();
+A.cpok=async id=>{const i=IDX.get(id),p=ui.sk[id];if(!i||!p)return toast('Không có giá mới để đổi');const pr=putItem({...i,price:p,hist:addHist(i,[`Giá bán: ${money(i.price)} → ${money(p)} (đổi theo giá bán gần đây)`])},i.id);logAct({k:'it',ref:id,name:i.name,ch:[`Giá bán: ${money(i.price)} → ${money(p)} (đổi theo giá bán gần đây)`]});toast('Đã đổi giá bán thành '+money(p)+' ('+mk(i,p)+')');closeM();
  if(DB&&pr){try{await pr;const s=await DB.collection('it').doc(id).get(),sv=(s.data()||{}).price;if(sv!==p)setTimeout(()=>toast('Lỗi: máy chủ vẫn giữ giá '+money(sv)),2400)}catch(e){setTimeout(()=>toast('Lỗi lưu giá: '+(e&&(e.code||e.message)||'?')),2400)}}};
 
 /* ---- Thêm vào giỏ ---- */
@@ -483,7 +500,7 @@ A.rmline=v=>{const c=curCart();if(c)upCart(c,{lines:c.lines.filter((_,i)=>i!==+v
 A.order=()=>{const c=curCart();if(!c||!c.lines.length)return toast('Giỏ trống');
  const cust=(c.cust||'').trim()||'Khách lẻ',lines=c.lines.map(l=>({code:l.code,name:l.name,cost:l.cost,price:l.price,qty:l.qty})),total=sum(lines,l=>l.price*l.qty),profit=sum(lines,lineProfit),
   paid=c.pm==='full'?total:c.pm==='all'?total+Math.max(0,bal(cust)):c.pm==='custom'?Math.min(num(c.paid),total):0,ts=Date.now(),no=newNo(ts);
- putInv({id:no,no,ts,cust,lines,total,profit,paid,status:'pending',note:(c.note||'').trim(),hist:[H(['Tạo đơn'])]});rmCart(c.id);ui.cart=null;ui.tab='sys';ui.sub='cho';render();A.inv(no);toast('Đã lên đơn '+no)};
+ putInv({id:no,no,ts,cust,lines,total,profit,paid,status:'pending',note:(c.note||'').trim(),hist:[H(['Tạo đơn'])]});logAct({k:'inv',ref:no,name:cust,ch:[`Tạo đơn ${money(total)}`]});rmCart(c.id);ui.cart=null;ui.tab='sys';ui.sub='cho';render();A.inv(no);toast('Đã lên đơn '+no)};
 
 /* ---- Hóa đơn ---- */
 function dv(id){const b=INV[id];if(!b)return null;const dr=ui.dr&&ui.dr.id===id?ui.dr:null,lines=dr?dr.lines:(b.lines||[]);return {...b,lines,paid:dr?dr.paid:(b.paid||0),total:sum(lines,l=>l.price*l.qty),profit:sum(lines,lineProfit)}}
@@ -530,12 +547,12 @@ A.sentok=id=>{updInv(id,{status:'sent'},['Chuyển sang Đã gửi']);A.inv(id);
 A.sent=id=>{updInv(id,{status:'sent'},['Chuyển sang Đã gửi']);closeM();toast('Đã chuyển sang đã gửi')};
 A.unsent=id=>{updInv(id,{status:'pending'},['Chuyển về Chờ gửi']);A.inv(id);toast('Đã chuyển về chờ gửi')};
 A.sentcf=id=>{const i=INV[id];if(!i)return;M(`<h3>Xác nhận đã gửi</h3><p>Chuyển hóa đơn của <b>${esc(i.cust||'Khách lẻ')}</b> sang <b>Đã gửi</b>?</p><div class="ac"><button class="btn" data-act="close">Hủy</button><button class="btn p" data-act="sent" data-v="${esc(id)}">Xác nhận</button></div>`)};
-A.delinv=id=>{if(ui.cd!==id){ui.cd=id;return A.inv(id)}rmInv(id);closeM()};
+A.delinv=id=>{if(ui.cd!==id){ui.cd=id;return A.inv(id)}const b=INV[id];if(b)logAct({k:'inv',ref:id,name:b.cust||'Khách lẻ',del:1,ch:[`Xóa hóa đơn ${money(b.total)} (${dt(b.ts)})`],snap:b});rmInv(id);closeM();toast('Đã xóa. Có thể khôi phục trong Hệ thống → Nhật ký')};
 
 /* ---- Thu tiền công nợ ---- */
 A.pay=c=>{const t=Math.max(0,bal(c));M(`<h3>Thu tiền: ${esc(c)}</h3><div class="mu">Đang nợ ${money(t)}</div><label>Số tiền thu</label><input id="amt" inputmode="numeric" placeholder="Nhập số tiền"><div class="ac"><button class="btn" data-act="close">Hủy</button><button class="btn p" data-act="dopay" data-v="${esc(c)}">Xác nhận</button></div>`);setTimeout(()=>$('#amt')&&$('#amt').focus(),50)};
 A.dopay=c=>{const a=num($('#amt').value);if(a<=0)return toast('Nhập số tiền thu');const p=S.inv.filter(i=>i.cust===c&&i.status==='pending').sort((x,y)=>y.ts-x.ts)[0];
- if(p)updInv(p.id,{paid:p.paid+a},[`Thu tiền ${money(a)} (tab Công nợ): khách trả ${money(p.paid)} → ${money(p.paid+a)}`]);else{const ts=Date.now(),no=newNo(ts);putInv({id:no,no,ts,cust:c,lines:[],total:0,profit:0,paid:a,status:'pending',note:'Trả tiền',hist:[H([`Tạo đơn trả tiền ${money(a)}`])]})}
+ if(p)updInv(p.id,{paid:p.paid+a},[`Thu tiền ${money(a)} (tab Công nợ): khách trả ${money(p.paid)} → ${money(p.paid+a)}`]);else{const ts=Date.now(),no=newNo(ts);putInv({id:no,no,ts,cust:c,lines:[],total:0,profit:0,paid:a,status:'pending',note:'Trả tiền',hist:[H([`Tạo đơn trả tiền ${money(a)}`])]});logAct({k:'inv',ref:no,name:c,ch:[`Tạo đơn trả tiền ${money(a)}`]})}
  closeM();toast(p?'Đã ghi vào hóa đơn chờ gửi':'Đã tạo hóa đơn Trả tiền')};
 
 /* ---- Thêm / sửa hàng ---- */
@@ -551,16 +568,16 @@ A.chk=()=>{const c=$('#f_code'),n=$('#f_name'),sv=$('.mb [data-act=saveitem]');i
  $('#w_code').textContent=dc?'Mã hàng này đã có: '+IDX.get(slug(cv)).name:'';$('#w_name').textContent=dn?'Tên hàng này đã có, hãy đặt tên khác':''};
 A.new=()=>form({});
 A.edit=id=>{const i=IDX.get(id);if(i)form(i,id)};
-A.delitem=id=>{OV[id]={id,code:id,name:'',del:true};wOv(id);rebuildItems();closeM()};
+A.delitem=id=>{const o=IDX.get(id);if(o)logAct({k:'it',ref:id,name:o.name,del:1,ch:[`Xóa hàng ${o.code} · ${money(o.price)}`],snap:o});OV[id]={id,code:id,name:'',del:true};toast('Đã xóa. Có thể khôi phục trong Hệ thống → Nhật ký');wOv(id);rebuildItems();closeM()};
 A.saveitem=old=>{const g=k=>$('#f_'+k).value.trim(),code=g('code');if(!code||!g('name'))return toast('Cần có mã và tên hàng');const nn=nrm(g('name')),me=old||slug(code);
  if(slug(code)!==old&&IDX.has(slug(code)))return toast('Mã hàng này đã có');
  if(S.items.some(x=>x.id!==me&&nrm(x.name)===nn))return toast('Tên hàng này đã có, hãy đặt tên khác');
  const cost=num(g('cost')),d={code,name:g('name'),cost,price:num(g('price')),note:g('note'),xm:ui.xm==='pct'?'pct':'amt'};
- if(!old){d.hist=[H(['Tạo hàng'])];putItem(d);closeM();return toast('Đã lưu')}
+ if(!old){d.hist=[H(['Tạo hàng'])];putItem(d);logAct({k:'it',ref:slug(code),name:d.name,ch:[`Tạo hàng ${code} · ${money(d.price)}`]});closeM();return toast('Đã lưu')}
  const o=IDX.get(old)||{};if(o.sug!=null)d.sug=o.sug;const ch=itemDiff(o,d);if(!ch.length){closeM();return toast('Không có thay đổi')}
  ui.pend={d,old,ch};M(`<h3>Xác nhận lưu thay đổi?</h3><div class="mu">${esc(o.name||'')}</div>${chgList(ch)}<div class="ac"><button class="btn" data-act="pendback">Quay lại sửa</button><button class="btn p" data-act="pendok">Xác nhận lưu</button></div>`)};
 A.pendback=()=>{const p=ui.pend;if(p)form(p.d,p.old)};
-A.pendok=()=>{const p=ui.pend;if(!p)return;p.d.hist=addHist(IDX.get(p.old),p.ch);putItem(p.d,p.old);ui.pend=null;closeM();toast('Đã lưu')};
+A.pendok=()=>{const p=ui.pend;if(!p)return;p.d.hist=addHist(IDX.get(p.old),p.ch);putItem(p.d,p.old);logAct({k:'it',ref:slug(p.d.code),name:p.d.name,ch:p.ch});ui.pend=null;closeM();toast('Đã lưu')};
 /* ---- Đọc file Excel / CSV (dùng chung cho Import hàng và bảng giá đề xuất) ---- */
 /* Excel hay biến mã kiểu 90105088E100 thành số mũ 9.0105088E+107 → khôi phục lại */
 function sciFix(v){const [m,e]=v.toExponential().split('e'),dg=m.replace(/[.-]/g,''),E=+e;return dg.length<=8?dg.padEnd(8,'0')+'E'+(E-7):dg+'E'+(E-dg.length+1)}
@@ -603,6 +620,7 @@ A.doimp=async()=>{let rows,start=0,ix={code:0,name:1,cost:2,price:3,note:-1};
 A.impok=async()=>{const P=ui.impPlan;if(!P)return;ui.impPlan=null;closeM();const ids=[];
  for(const {nd,ch} of P.upd){nd.hist=addHist(OV[slug(nd.code)],ch.map(c=>'Sửa hàng loạt · '+c));ids.push(setItem(nd))}
  for(const d of P.add){d.hist=[H(['Tạo hàng (import)'])];ids.push(setItem(d))}
+ logAct({k:'imp',name:'Import / sửa hàng loạt',ch:[`Cập nhật ${P.upd.length} mã, thêm mới ${P.add.length} mã`,...P.upd.slice(0,30).map(u=>u.nd.code+' · '+u.ch.join(' · ')),...(P.upd.length>30?[`… và ${P.upd.length-30} mã khác`]:[])]});
  rebuildItems();if(DB)for(let i=0;i<ids.length;i+=500){try{await DB.bulk('it',ids.slice(i,i+500).map(x=>OV[x]))}catch(e){return wer(e)}toast(`Đang đồng bộ ${Math.min(i+500,ids.length)}/${ids.length}`)}
  toast(`Đã cập nhật ${P.upd.length} mã, thêm ${P.add.length} mã`)};
 
