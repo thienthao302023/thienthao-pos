@@ -120,6 +120,10 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 #modal.kb{align-items:flex-start}
 #modal.kb .mb{max-height:100%;margin-bottom:0;border-radius:0 0 14px 14px;padding-bottom:65vh}
 
+/* Danh sách thay đổi + lịch sử */
+.chg{margin:6px 0;padding-left:18px}.chg li{margin:3px 0}
+.hsl{margin-top:4px}.hs{border-top:1px solid var(--bd);padding:4px 0}.hs ul{margin:2px 0;padding-left:18px;font-size:12.5px}
+
 /* Đăng nhập, thông báo */
 #login{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px}
 #login[hidden]{display:none}
@@ -161,6 +165,21 @@ const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
    - bán thấp hơn giá gốc → bỏ qua, không tính lời lỗ */
 const lineProfit=l=>{const c=Number(l.cost)||0,p=Number(l.price)||0,q=Number(l.qty)||0;if(!c)return Math.round(p*q*.3);return p<c?0:(p-c)*q};
 const invProfit=i=>sum(i.lines||[],lineProfit);
+/* ---- Lịch sử thay đổi (lưu ngay trong hóa đơn / sản phẩm, giữ 100 lần gần nhất) ---- */
+const H=ch=>({ts:Date.now(),by:ui.me||'',ch});
+const addHist=(o,ch)=>[...((o&&o.hist)||[]),H(ch)].slice(-100);
+function invDiff(o,n){const key=l=>l.code+'|'+l.name,used=new Set(),ch=[],ol=o.lines||[],nl=n.lines||[];
+ ol.forEach(a=>{const j=nl.findIndex((b,k)=>!used.has(k)&&key(b)===key(a));if(j<0){ch.push(`Xóa: ${a.name} (${a.qty} × ${money(a.price)})`);return}used.add(j);const b=nl[j];
+  if(a.qty!==b.qty)ch.push(`${a.name}: số lượng ${a.qty} → ${b.qty}`);if(a.price!==b.price)ch.push(`${a.name}: giá ${money(a.price)} → ${money(b.price)}`)});
+ nl.forEach((b,k)=>{if(!used.has(k))ch.push(`Thêm: ${b.name} (${b.qty} × ${money(b.price)})`)});
+ if((o.paid||0)!==(n.paid||0))ch.push(`Khách trả: ${money(o.paid)} → ${money(n.paid)}`);
+ if(ch.length&&(o.total||0)!==(n.total||0))ch.push(`Tổng tiền: ${money(o.total)} → ${money(n.total)}`);
+ return ch}
+const IF=[['code','Mã hàng'],['name','Tên hàng'],['cost','Giá gốc',1],['price','Giá bán',1],['sug','Giá đề xuất',1],['note','Ghi chú']];
+function itemDiff(o,n){const v=(x,m)=>x===''||x==null?'(trống)':m?money(x):x;return IF.filter(([k,,m])=>m?num(o[k])!==num(n[k]):String(o[k]??'')!==String(n[k]??'')).map(([k,l,m])=>`${l}: ${v(o[k],m)} → ${v(n[k],m)}`)}
+const chgList=ch=>`<ul class="chg">${ch.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>`;
+const histHtml=h=>h&&h.length?`<div class="hsl">${h.slice().reverse().map(e=>`<div class="hs"><small>${dt(e.ts)}${e.by?' · '+esc(e.by):''}</small><ul>${(e.ch||[]).map(c=>`<li>${esc(c)}</li>`).join('')}</ul></div>`).join('')}</div>`:'<div class="mu" style="margin-top:4px">Chưa có thay đổi nào</div>';
+const histBtn=(k,h)=>`<button class="btn sm" data-act="hs" data-v="${k}">${ui.hs===k?'🙈 Ẩn lịch sử':'🕘 Lịch sử'}${h&&h.length?' ('+h.length+')':''}</button>`;
 const empty=m=>`<div class="em">${m}</div>`;
 const newNo=ts=>'HD'+dk(ts).replace(/-/g,'').slice(2)+'-'+ts.toString(36).slice(-4).toUpperCase();
 function toast(m){const t=$('#toast');t.textContent=m;t.className='s';clearTimeout(toast.t);toast.t=setTimeout(()=>t.className='',2200)}
@@ -195,7 +214,7 @@ function recent(code){const r=[],s=new Set();for(const i of S.inv){const l=i.lin
 function rebuildInv(){const a=Object.values(INV);a.sort((x,y)=>y.ts-x.ts);S.inv=a;sched()}
 const rbInv=()=>{clearTimeout(it);it=setTimeout(rebuildInv,60)};
 function putInv(i){INV[i.id]=i;rebuildInv();if(DB)DB.collection('inv').doc(i.id).set(i).catch(wer)}
-function updInv(id,p){const i=INV[id];if(!i)return;INV[id]={...i,...p};rebuildInv();if(DB)DB.collection('inv').doc(id).update(p).catch(wer)}
+function updInv(id,p,ch){const i=INV[id];if(!i)return;if(ch&&ch.length)p={...p,hist:addHist(i,ch)};INV[id]={...i,...p};rebuildInv();if(DB)DB.collection('inv').doc(id).update(p).catch(wer)}
 function rmInv(id){delete INV[id];rebuildInv();if(DB)DB.collection('inv').doc(id).delete().catch(wer)}
 function subInv(){if(!DB)return;unI&&unI();unI=DB.collection('inv').orderBy('ts','desc').limit(ui.days).onSnapshot(s=>{s.docChanges().forEach(c=>{if(c.type==='removed')delete INV[c.doc.id];else INV[c.doc.id]=c.doc.data()});rbInv()},()=>{})}
 async function refreshInv(id){try{const s=await DB.collection('inv').doc(id).get();if(s.exists){INV[id]=s.data();rebuildInv()}}catch(e){}}
@@ -277,7 +296,7 @@ function ensureLogin(){return new Promise(async res=>{
 (async()=>{
  const st=$('#st');
  try{sb=supabase.createClient(SB_URL,SB_KEY)}catch(e){st.textContent='Lỗi tải thư viện';render();return}
- await ensureLogin();
+ const ses=await ensureLogin();ui.me=((ses&&ses.user&&ses.user.email)||'').split('@')[0];
  DB=mkDB();ui.ready=true;st.textContent='Đang đồng bộ…';
  $('.hd').insertAdjacentHTML('beforeend','<span><button class="btn sm" id="bk" title="Sao lưu ra Excel">💾</button><button class="btn sm" id="rs" title="Khôi phục từ file">📥</button><input type="file" id="rs_f" accept=".json,.xlsx" hidden><button class="btn sm" id="lo">Thoát</button></span>');
  $('#bk').onclick=backupAll;$('#rs').onclick=()=>$('#rs_f').click();
@@ -401,7 +420,7 @@ top(){const n=Date.now();let f;
 const A={};
 let scn=null;
 const M=h=>{const m=$('#modal');m.innerHTML=`<div class="mb">${h}</div>`;m.hidden=false;ui.mv=null;document.body.classList.add('mo');fitVV()};
-function closeM(){const m=$('#modal');m.hidden=true;m.classList.remove('kb');m.style.top=m.style.height=m.style.bottom='';document.body.classList.remove('mo');ui.cd=null;ui.dr=null;ui.mv=null;ui.autoSend=false;if(scn){const s=scn;scn=null;s.stop().then(()=>s.clear()).catch(()=>{})}}
+function closeM(){const m=$('#modal');m.hidden=true;m.classList.remove('kb');m.style.top=m.style.height=m.style.bottom='';document.body.classList.remove('mo');ui.cd=null;ui.dr=null;ui.mv=null;ui.autoSend=false;ui.hs=null;if(scn){const s=scn;scn=null;s.stop().then(()=>s.clear()).catch(()=>{})}}
 function fitVV(){const m=$('#modal'),v=window.visualViewport;if(!m||m.hidden||!v)return;m.style.top=v.offsetTop+'px';m.style.height=v.height+'px';m.style.bottom='auto'}
 if(window.visualViewport){visualViewport.addEventListener('resize',fitVV);visualViewport.addEventListener('scroll',fitVV)}
 const pick=t=>t.parentNode.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===t));
@@ -417,13 +436,15 @@ A.lday=d=>{ui.lm='day';ui.d1=d;render();scrollTo(0,0)};
 A.view=(id,keep)=>{if(keep!==true)ui.eye=false;const i=IDX.get(id);if(!i)return;const rp=recent(i.code),E=esc(id);
  M(`<h3>${esc(i.name)}</h3><div class="mu">Mã: ${esc(i.code)}</div><div class="p" style="font-size:22px;margin:4px 0">${money(i.price)}</div>${i.note?`<div class="mu" style="margin-bottom:4px">Ghi chú: ${esc(i.note)}</div>`:''}
 <label>Giá bán gần đây</label>${rp.length?`<table>${rp.map(r=>`<tr><td>${esc(r.c)} (${dd(r.t)})</td><td class="r"><b>${money(r.p)}</b></td></tr>`).join('')}</table>`:'<div class="mu">Chưa có</div>'}
-<div style="margin-top:8px"><button class="btn sm" data-act="eye" data-v="${E}">${ui.eye?'🙈 Ẩn chi tiết':'👁 Hiện chi tiết'}</button> <button class="btn sm" data-act="edit" data-v="${E}">✏️ Sửa</button></div>
+<div style="margin-top:8px"><button class="btn sm" data-act="eye" data-v="${E}">${ui.eye?'🙈 Ẩn chi tiết':'👁 Hiện chi tiết'}</button> <button class="btn sm" data-act="edit" data-v="${E}">✏️ Sửa</button> ${histBtn('p:'+id,i.hist)}</div>
+${ui.hs==='p:'+id?histHtml(i.hist):''}
 ${ui.eye?`<table style="margin-top:6px"><tr><td>Giá gốc</td><td class="r">${money(i.cost)}</td></tr><tr><td>Giá đề xuất</td><td class="r">${money(i.sug)}</td></tr><tr><td>Lời / cái</td><td class="r">${money(i.price-i.cost)}</td></tr></table>`:''}
 <div class="ac"><button class="btn" data-act="close">Đóng</button><button class="btn" data-act="tem" data-v="${E}">🏷 In tem</button><button class="btn p" data-act="add" data-v="${E}">+ Giỏ</button></div>`);
  ui.mv=id};
 A.eye=id=>{ui.eye=!ui.eye;A.view(id,true)};
+A.hs=v=>{ui.hs=ui.hs===v?null:v;const id=v.slice(2);v[0]==='i'?A.inv(id):A.view(id,true)};
 const mk=(i,p)=>{const c=num(i.cost),d=p-c;return i.xm==='pct'&&c?'+'+Math.round(d/c*1e4)/100+'%':'+'+money(d)};
-A.cpok=async id=>{const i=IDX.get(id),p=ui.sk[id];if(!i||!p)return toast('Không có giá mới để đổi');const pr=putItem({...i,price:p},i.id);toast('Đã đổi giá bán thành '+money(p)+' ('+mk(i,p)+')');closeM();
+A.cpok=async id=>{const i=IDX.get(id),p=ui.sk[id];if(!i||!p)return toast('Không có giá mới để đổi');const pr=putItem({...i,price:p,hist:addHist(i,[`Giá bán: ${money(i.price)} → ${money(p)} (đổi theo giá bán gần đây)`])},i.id);toast('Đã đổi giá bán thành '+money(p)+' ('+mk(i,p)+')');closeM();
  if(DB&&pr){try{await pr;const s=await DB.collection('it').doc(id).get(),sv=(s.data()||{}).price;if(sv!==p)setTimeout(()=>toast('Lỗi: máy chủ vẫn giữ giá '+money(sv)),2400)}catch(e){setTimeout(()=>toast('Lỗi lưu giá: '+(e&&(e.code||e.message)||'?')),2400)}}};
 
 /* ---- Thêm vào giỏ ---- */
@@ -459,7 +480,7 @@ A.rmline=v=>{const c=curCart();if(c)upCart(c,{lines:c.lines.filter((_,i)=>i!==+v
 A.order=()=>{const c=curCart();if(!c||!c.lines.length)return toast('Giỏ trống');
  const cust=(c.cust||'').trim()||'Khách lẻ',lines=c.lines.map(l=>({code:l.code,name:l.name,cost:l.cost,price:l.price,qty:l.qty})),total=sum(lines,l=>l.price*l.qty),profit=sum(lines,lineProfit),
   paid=c.pm==='full'?total:c.pm==='all'?total+Math.max(0,bal(cust)):c.pm==='custom'?Math.min(num(c.paid),total):0,ts=Date.now(),no=newNo(ts);
- putInv({id:no,no,ts,cust,lines,total,profit,paid,status:'pending',note:(c.note||'').trim()});rmCart(c.id);ui.cart=null;ui.tab='sys';ui.sub='cho';render();A.inv(no);toast('Đã lên đơn '+no)};
+ putInv({id:no,no,ts,cust,lines,total,profit,paid,status:'pending',note:(c.note||'').trim(),hist:[H(['Tạo đơn'])]});rmCart(c.id);ui.cart=null;ui.tab='sys';ui.sub='cho';render();A.inv(no);toast('Đã lên đơn '+no)};
 
 /* ---- Hóa đơn ---- */
 function dv(id){const b=INV[id];if(!b)return null;const dr=ui.dr&&ui.dr.id===id?ui.dr:null,lines=dr?dr.lines:(b.lines||[]);return {...b,lines,paid:dr?dr.paid:(b.paid||0),total:sum(lines,l=>l.price*l.qty),profit:sum(lines,lineProfit)}}
@@ -481,12 +502,15 @@ A.inv=id=>{if(ui.dr&&ui.dr.id!==id)ui.dr=null;const i0=S.inv.find(x=>x.id===id)|
 <tr><td><b>Tổng nợ</b></td><td class="r" style="color:${(od+d)<0?'var(--ok)':'var(--bad)'}"><b>${money(od+d)}</b></td></tr>
 <tr><td>Tiền lời</td><td class="r">${ui.pf?money(i.profit):'•••'} <button class="btn sm" data-act="pf" data-v="${E}">${ui.pf?'🙈':'👁'}</button></td></tr></table>
 ${i.note?`<div style="margin-top:6px"><small>Ghi chú</small><br>${esc(i.note)}</div>`:''}
+<div style="margin-top:6px">${histBtn('i:'+id,i0.hist)}</div>${ui.hs==='i:'+id?histHtml(i0.hist):''}
 <div class="ac">${d>0&&pd?`<button class="btn" data-act="pay" data-v="${esc(i.cust)}">Thu tiền</button>`:''}<button class="btn p" data-act="bill" data-v="${E}">🧾 In bill</button>${pd?`<button class="btn p" data-act="sentask" data-v="${E}">${ui.cd==='s'+id?'Xác nhận đã gửi?':'Đã gửi khách'}</button>`:`<button class="btn" style="color:var(--ok)" data-act="unsent" data-v="${E}">✔ Đã gửi</button>`}<button class="btn" data-act="close">Đóng</button>${dr?`<button class="btn p" data-act="dsave" data-v="${E}">💾 Lưu thay đổi</button>`:''}</div>`)};
 A.pe=id=>{ui.pe=ui.pe===id?null:id;A.inv(id)};
 A.pf=id=>{ui.pf=!ui.pf;A.inv(id)};
 A.pset=v=>{const [id,k]=v.split(','),i=dv(id);if(!i)return;const b=INV[id],od=bal(i.cust)-(b.total-b.paid);setDr(id,{paid:k==='all1'?i.total:i.total+Math.max(0,od)})};
 A.pstep=v=>{const [id,s]=v.split(','),i=dv(id);if(i)setDr(id,{paid:Math.max(0,i.paid+Number(s))})};
-A.dsave=id=>{const d=dv(id);if(!d)return;ui.dr=null;updInv(id,{lines:d.lines,total:d.total,profit:d.profit,paid:d.paid});A.inv(id);toast('Đã lưu thay đổi')};
+A.dsave=id=>{const d=dv(id),b=INV[id];if(!d)return;const ch=invDiff(b,d);if(!ch.length){ui.dr=null;A.inv(id);return toast('Không có thay đổi')}
+ M(`<h3>Xác nhận lưu thay đổi?</h3><div class="mu">${esc(b.cust||'Khách lẻ')} · ${dt(b.ts)}</div>${chgList(ch)}<div class="ac"><button class="btn" data-act="inv" data-v="${esc(id)}">Quay lại sửa</button><button class="btn p" data-act="dsaveok" data-v="${esc(id)}">Xác nhận lưu</button></div>`)};
+A.dsaveok=id=>{const d=dv(id),b=INV[id];if(!d)return;const ch=invDiff(b,d);ui.dr=null;updInv(id,{lines:d.lines,total:d.total,profit:d.profit,paid:d.paid},ch);A.inv(id);toast('Đã lưu thay đổi')};
 A.rpx=v=>{ui.rp=ui.rp===v?null:v;A.inv(v.split(',')[0])};
 A.rpset=v=>{const [id,k,p]=v.split(',');ui.rp=null;editInv(id,ls=>ls[+k].price=Number(p))};
 A.iq=v=>{const [id,k,d]=v.split(',');editInv(id,ls=>ls[+k].qty=Math.max(1,ls[+k].qty+Number(d)))};
@@ -499,16 +523,16 @@ A.irs=()=>{const q=$('#iq'),r=$('#ir');if(!q||!r)return;const tk=nrm(q.value).sp
 A.ipick=v=>{const it=IDX.get(v);if(!it)return;editInv(ui.ia,ls=>{const l=ls.find(x=>x.code===it.code&&x.price===it.price);if(l)l.qty++;else ls.push({code:it.code,name:it.name,cost:it.cost,price:it.price,qty:1})})};
 A.itmp=id=>{const n=$('#iq').value.trim(),p=num($('#tp_').value);if(!n||!p)return toast('Cần tên và giá bán');editInv(id,ls=>ls.push({code:'TẠM',name:n,cost:0,price:p,qty:1}))};
 A.sentask=id=>{if(ui.cd!=='s'+id){ui.cd='s'+id;return A.inv(id)}ui.cd=null;A.sentok(id)};
-A.sentok=id=>{updInv(id,{status:'sent'});A.inv(id);toast('Đã chuyển sang đã gửi')};
-A.sent=id=>{updInv(id,{status:'sent'});closeM();toast('Đã chuyển sang đã gửi')};
-A.unsent=id=>{updInv(id,{status:'pending'});A.inv(id);toast('Đã chuyển về chờ gửi')};
+A.sentok=id=>{updInv(id,{status:'sent'},['Chuyển sang Đã gửi']);A.inv(id);toast('Đã chuyển sang đã gửi')};
+A.sent=id=>{updInv(id,{status:'sent'},['Chuyển sang Đã gửi']);closeM();toast('Đã chuyển sang đã gửi')};
+A.unsent=id=>{updInv(id,{status:'pending'},['Chuyển về Chờ gửi']);A.inv(id);toast('Đã chuyển về chờ gửi')};
 A.sentcf=id=>{const i=INV[id];if(!i)return;M(`<h3>Xác nhận đã gửi</h3><p>Chuyển hóa đơn của <b>${esc(i.cust||'Khách lẻ')}</b> sang <b>Đã gửi</b>?</p><div class="ac"><button class="btn" data-act="close">Hủy</button><button class="btn p" data-act="sent" data-v="${esc(id)}">Xác nhận</button></div>`)};
 A.delinv=id=>{if(ui.cd!==id){ui.cd=id;return A.inv(id)}rmInv(id);closeM()};
 
 /* ---- Thu tiền công nợ ---- */
 A.pay=c=>{const t=Math.max(0,bal(c));M(`<h3>Thu tiền: ${esc(c)}</h3><div class="mu">Đang nợ ${money(t)}</div><label>Số tiền thu</label><input id="amt" inputmode="numeric" placeholder="Nhập số tiền"><div class="ac"><button class="btn" data-act="close">Hủy</button><button class="btn p" data-act="dopay" data-v="${esc(c)}">Xác nhận</button></div>`);setTimeout(()=>$('#amt')&&$('#amt').focus(),50)};
 A.dopay=c=>{const a=num($('#amt').value);if(a<=0)return toast('Nhập số tiền thu');const p=S.inv.filter(i=>i.cust===c&&i.status==='pending').sort((x,y)=>y.ts-x.ts)[0];
- if(p)updInv(p.id,{paid:p.paid+a});else{const ts=Date.now(),no=newNo(ts);putInv({id:no,no,ts,cust:c,lines:[],total:0,profit:0,paid:a,status:'pending',note:'Trả tiền'})}
+ if(p)updInv(p.id,{paid:p.paid+a},[`Thu tiền ${money(a)} (tab Công nợ): khách trả ${money(p.paid)} → ${money(p.paid+a)}`]);else{const ts=Date.now(),no=newNo(ts);putInv({id:no,no,ts,cust:c,lines:[],total:0,profit:0,paid:a,status:'pending',note:'Trả tiền',hist:[H([`Tạo đơn trả tiền ${money(a)}`])]})}
  closeM();toast(p?'Đã ghi vào hóa đơn chờ gửi':'Đã tạo hóa đơn Trả tiền')};
 
 /* ---- Thêm / sửa hàng ---- */
@@ -528,10 +552,17 @@ A.delitem=id=>{OV[id]={id,code:id,name:'',del:true};wOv(id);rebuildItems();close
 A.saveitem=old=>{const g=k=>$('#f_'+k).value.trim(),code=g('code');if(!code||!g('name'))return toast('Cần có mã và tên hàng');const nn=nrm(g('name')),me=old||slug(code);
  if(slug(code)!==old&&IDX.has(slug(code)))return toast('Mã hàng này đã có');
  if(S.items.some(x=>x.id!==me&&nrm(x.name)===nn))return toast('Tên hàng này đã có, hãy đặt tên khác');
- const cost=num(g('cost'));putItem({code,name:g('name'),cost,price:num(g('price')),sug:g('sug')===''?Math.round(cost*1.3/1000)*1000:num(g('sug')),note:g('note'),xm:ui.xm==='pct'?'pct':'amt'},old);closeM();toast('Đã lưu')};
+ const cost=num(g('cost')),d={code,name:g('name'),cost,price:num(g('price')),sug:g('sug')===''?Math.round(cost*1.3/1000)*1000:num(g('sug')),note:g('note'),xm:ui.xm==='pct'?'pct':'amt'};
+ if(!old){d.hist=[H(['Tạo hàng'])];putItem(d);closeM();return toast('Đã lưu')}
+ const o=IDX.get(old)||{},ch=itemDiff(o,d);if(!ch.length){closeM();return toast('Không có thay đổi')}
+ ui.pend={d,old,ch};M(`<h3>Xác nhận lưu thay đổi?</h3><div class="mu">${esc(o.name||'')}</div>${chgList(ch)}<div class="ac"><button class="btn" data-act="pendback">Quay lại sửa</button><button class="btn p" data-act="pendok">Xác nhận lưu</button></div>`)};
+A.pendback=()=>{const p=ui.pend;if(p)form(p.d,p.old)};
+A.pendok=()=>{const p=ui.pend;if(!p)return;p.d.hist=addHist(IDX.get(p.old),p.ch);putItem(p.d,p.old);ui.pend=null;closeM();toast('Đã lưu')};
 A.imp=()=>M(`<h3>Import hàng loạt</h3><p class="mu">Chọn file .csv/.txt (nên dùng cho số lượng lớn) hoặc dán từ Excel. Cột: Mã, Tên, Giá gốc, Giá bán, Giá đề xuất. Trùng mã sẽ được cập nhật.</p><input type="file" id="fl" accept=".csv,.tsv,.txt"><textarea id="imp" rows="6" placeholder="MH01&#9;Bugi NGK&#9;25000&#9;40000&#9;45000"></textarea><div class="ac"><button class="btn" data-act="close">Hủy</button><button class="btn p" data-act="doimp">Import</button></div>`);
 A.doimp=async()=>{const txt=$('#imp').value;closeM();toast('Đang xử lý…');await new Promise(r=>setTimeout(r,40));const ch=new Set();let n=0;
- for(const r of txt.split(/\r?\n/)){if(!r.trim())continue;const d=r.includes('\t')?'\t':r.includes(';')?';':',',p=r.split(d).map(s=>s.trim().replace(/^"|"$/g,''));if(p.length<3||!/\d/.test(p[2]))continue;const cost=num(p[2]);ch.add(setItem({code:p[0],name:p[1],cost,price:p[3]?num(p[3]):Math.round(cost*1.2/1000)*1000,sug:p[4]?num(p[4]):Math.round(cost*1.3/1000)*1000}));n++}
+ for(const r of txt.split(/\r?\n/)){if(!r.trim())continue;const d=r.includes('\t')?'\t':r.includes(';')?';':',',p=r.split(d).map(s=>s.trim().replace(/^"|"$/g,''));if(p.length<3||!/\d/.test(p[2]))continue;const cost=num(p[2]),nd={code:p[0],name:p[1],cost,price:p[3]?num(p[3]):Math.round(cost*1.2/1000)*1000,sug:p[4]?num(p[4]):Math.round(cost*1.3/1000)*1000},ex=OV[slug(p[0])];
+  if(ex&&!ex.del){const c2=itemDiff(ex,nd);nd.hist=c2.length?addHist(ex,c2.map(x=>'Import · '+x)):ex.hist}else nd.hist=[H(['Tạo hàng (import)'])];
+  if(!nd.hist)delete nd.hist;ch.add(setItem(nd));n++}
  if(!n)return toast('Không đọc được dòng nào (cần ít nhất 3 cột)');rebuildItems();const a=[...ch];
  if(DB)for(let i=0;i<a.length;i+=500){await DB.bulk('it',a.slice(i,i+500).map(x=>OV[x]));toast(`Đang đồng bộ ${Math.min(i+500,a.length)}/${a.length}`)}
  toast('Đã import '+n.toLocaleString('vi-VN')+' hàng')};
