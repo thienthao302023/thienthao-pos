@@ -547,7 +547,7 @@ A.sentok=id=>{updInv(id,{status:'sent'},['Chuyển sang Đã gửi']);A.inv(id);
 A.sent=id=>{updInv(id,{status:'sent'},['Chuyển sang Đã gửi']);closeM();toast('Đã chuyển sang đã gửi')};
 A.unsent=id=>{updInv(id,{status:'pending'},['Chuyển về Chờ gửi']);A.inv(id);toast('Đã chuyển về chờ gửi')};
 A.sentcf=id=>{const i=INV[id];if(!i)return;M(`<h3>Xác nhận đã gửi</h3><p>Chuyển hóa đơn của <b>${esc(i.cust||'Khách lẻ')}</b> sang <b>Đã gửi</b>?</p><div class="ac"><button class="btn" data-act="close">Hủy</button><button class="btn p" data-act="sent" data-v="${esc(id)}">Xác nhận</button></div>`)};
-A.delinv=id=>{if(ui.cd!==id){ui.cd=id;return A.inv(id)}const b=INV[id];if(b)logAct({k:'inv',ref:id,name:b.cust||'Khách lẻ',del:1,ch:[`Xóa hóa đơn ${money(b.total)} (${dt(b.ts)})`],snap:b});rmInv(id);closeM();toast('Đã xóa. Có thể khôi phục trong Hệ thống → Nhật ký')};
+A.delinv=id=>{if(ui.cd!==id){ui.cd=id;return A.inv(id)}const b=INV[id];if(b)logAct({k:'inv',ref:id,name:b.cust||'Khách lẻ',del:1,ch:[`Xóa hóa đơn ${money(b.total)} (${dt(b.ts)})`],snap:b});rmInv(id);closeM()};
 
 /* ---- Thu tiền công nợ ---- */
 A.pay=c=>{const t=Math.max(0,bal(c));M(`<h3>Thu tiền: ${esc(c)}</h3><div class="mu">Đang nợ ${money(t)}</div><label>Số tiền thu</label><input id="amt" inputmode="numeric" placeholder="Nhập số tiền"><div class="ac"><button class="btn" data-act="close">Hủy</button><button class="btn p" data-act="dopay" data-v="${esc(c)}">Xác nhận</button></div>`);setTimeout(()=>$('#amt')&&$('#amt').focus(),50)};
@@ -568,7 +568,7 @@ A.chk=()=>{const c=$('#f_code'),n=$('#f_name'),sv=$('.mb [data-act=saveitem]');i
  $('#w_code').textContent=dc?'Mã hàng này đã có: '+IDX.get(slug(cv)).name:'';$('#w_name').textContent=dn?'Tên hàng này đã có, hãy đặt tên khác':''};
 A.new=()=>form({});
 A.edit=id=>{const i=IDX.get(id);if(i)form(i,id)};
-A.delitem=id=>{const o=IDX.get(id);if(o)logAct({k:'it',ref:id,name:o.name,del:1,ch:[`Xóa hàng ${o.code} · ${money(o.price)}`],snap:o});OV[id]={id,code:id,name:'',del:true};toast('Đã xóa. Có thể khôi phục trong Hệ thống → Nhật ký');wOv(id);rebuildItems();closeM()};
+A.delitem=id=>{const o=IDX.get(id);if(o)logAct({k:'it',ref:id,name:o.name,del:1,ch:[`Xóa hàng ${o.code} · ${money(o.price)}`],snap:o});OV[id]={id,code:id,name:'',del:true};wOv(id);rebuildItems();closeM()};
 A.saveitem=old=>{const g=k=>$('#f_'+k).value.trim(),code=g('code');if(!code||!g('name'))return toast('Cần có mã và tên hàng');const nn=nrm(g('name')),me=old||slug(code);
  if(slug(code)!==old&&IDX.has(slug(code)))return toast('Mã hàng này đã có');
  if(S.items.some(x=>x.id!==me&&nrm(x.name)===nn))return toast('Tên hàng này đã có, hãy đặt tên khác');
