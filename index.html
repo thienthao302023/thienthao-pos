@@ -89,12 +89,12 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 .k b{display:block;font-size:16px}
 .bdr{height:6px;background:var(--ac);border-radius:3px;margin-top:4px}
 
-/* Nhãn trạng thái */
-.tg{font-size:11px;padding:1px 7px;border-radius:9px;margin-left:4px;font-weight:600}
-.tg.b{color:#9b1c22;background:#fde8e8}
-.tg.o{color:#14633b;background:#e3f3ea}
-.tg.w{color:#8a4a06;background:#fff1de}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tg.b{background:#4a1d20;color:#ffb4b8}:root:not([data-theme="light"]) .tg.o{background:#17382a;color:#8be0b0}:root:not([data-theme="light"]) .tg.w{background:#40300f;color:#f6c981}}
+/* Dòng hóa đơn: tối giản màu, chỉ tô đỏ số tiền nợ */
+.inv .g small{font-size:11.5px;white-space:nowrap}
+.inv .r2{text-align:right;white-space:nowrap}
+.inv .debt{display:block;color:var(--bad);font-size:11.5px;font-weight:600}
+.inv .nt{margin-top:2px;font-size:12px;color:var(--tx);opacity:.85}
+.inv .btn.sm{padding:3px 8px}
 
 /* Một sản phẩm trong giỏ / hóa đơn: 2 dòng */
 .ln .lh{display:flex;align-items:center;gap:6px}
@@ -335,7 +335,7 @@ function itemRows(kho){
  if(!S.items.length)return ui.ready?empty('Chưa có hàng. Vào <b>Hệ thống → Kho</b> để thêm/import, hoặc<br><br><button class="btn p" data-act="seed">Nạp dữ liệu mẫu</button>'):empty('Đang tải…');
  const {out,more}=matchItems(ui.lim);if(!out.length)return empty('Không tìm thấy');
  return `<div class="mu" style="margin:0 2px 4px">${S.items.length.toLocaleString('vi-VN')} mặt hàng</div>`+out.map(i=>`<div class="row" data-act="${kho?'edit':'view'}" data-v="${esc(i.id)}"><div class="g"><b>${esc(i.name)}</b><small>${esc(i.code)}</small></div><div class="p">${money(i.price)}</div>${kho?'':`<button class="btn sm p" data-act="add" data-v="${esc(i.id)}" aria-label="Thêm vào giỏ">+</button>`}</div>`).join('')+(more?moreBtn:'')}
-function invRow(i){const send=i.status==='pending',d=i.total-i.paid,E=esc(i.id);return `<div class="row" data-act="inv" data-v="${E}"><div class="g"><b>${esc(i.cust)}</b><small>${dt(i.ts)}</small><small>${send?'<span class="tg w">Chờ gửi</span>':'<span class="tg o">✔ Đã gửi</span>'}${d>0?`<span class="tg b">Nợ ${money(d)}</span>`:''}</small>${i.note?`<div style="margin-top:4px;padding:3px 8px;border-radius:6px;background:var(--bd);color:var(--tx);font-weight:700;font-size:13px">Ghi chú: ${esc(i.note)}</div>`:''}</div><div class="p">${money(i.total)}</div>${send?`<button class="btn sm" data-act="bill" data-v="${E}">In bill</button><button class="btn sm p" data-act="sentcf" data-v="${E}">Đã gửi</button>`:''}</div>`}
+function invRow(i){const send=i.status==='pending',d=i.total-i.paid,E=esc(i.id);return `<div class="row inv" data-act="inv" data-v="${E}"><div class="g"><b>${esc(i.cust)}</b><small>${dt(i.ts)}${send?'':' · ✔ Đã gửi'}</small>${i.note?`<div class="nt">📝 ${esc(i.note)}</div>`:''}</div><div class="r2"><div class="p">${money(i.total)}</div>${d>0?`<small class="debt">Nợ ${money(d)}</small>`:''}</div>${send?`<button class="btn sm" data-act="bill" data-v="${E}">In bill</button><button class="btn sm" data-act="sentcf" data-v="${E}">Đã gửi</button>`:''}</div>`}
 const fi=i=>!ui.q||nrm(i.no+' '+i.cust).includes(nrm(ui.q));
 /* Một sản phẩm trong giỏ / hóa đơn (2 dòng). o.a = [hành động Xóa, đổi giá, đổi số lượng] */
 const lineCard=(l,o)=>`<div class="card ln"><div class="lh"><b>${esc(l.name)}</b>${o.rp||''}<small>${esc(l.code)}</small><button class="btn sm d" data-act="${o.a[0]}" data-v="${o.v}">Xóa</button></div><div class="lq"><div class="q"><button class="btn" data-act="${o.a[1]}" data-v="${o.v},-1000">−</button><input inputmode="numeric" ${o.inp} value="${fmt(l.price)}"><button class="btn" data-act="${o.a[1]}" data-v="${o.v},1000">+</button></div><div class="q"><button class="btn" data-act="${o.a[2]}" data-v="${o.v},-1">−</button><span>${l.qty}</span><button class="btn" data-act="${o.a[2]}" data-v="${o.v},1">+</button></div></div>${o.x||''}</div>`;
