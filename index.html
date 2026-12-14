@@ -729,18 +729,41 @@ const cvs=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;
 const blobOf=(c,t,q)=>new Promise(r=>c.toBlob(r,t,q));
 const jpgOf=async(c,q)=>new Uint8Array(await (await blobOf(c,'image/jpeg',q||.92)).arrayBuffer());
 function wrapT(x,t,w){const o=[];let l='';for(const wd of String(t).split(' ')){const s=l?l+' '+wd:wd;if(x.measureText(s).width>w&&l){o.push(l);l=wd}else l=s}o.push(l);return o}
-function drawB(x,i,title,W,P,dry){let y=P;x.fillStyle='#000';x.textBaseline='top';
- const T=(t,sz,al,b)=>{x.font=(b?'bold ':'')+sz+'px Arial,sans-serif';x.textAlign=al;for(const s of wrapT(x,t,W-2*P)){if(!dry)x.fillText(s,al==='center'?W/2:P,y);y+=Math.round(sz*1.3)}};
- const LR=(a,b,sz,bd)=>{x.font=(bd?'bold ':'')+sz+'px Arial,sans-serif';if(!dry){x.textAlign='left';x.fillText(a,P,y);x.textAlign='right';x.fillText(b,W-P,y)}y+=Math.round(sz*1.3)};
- const HR=()=>{if(!dry){x.setLineDash([6,4]);x.lineWidth=2;x.beginPath();x.moveTo(P,y+4);x.lineTo(W-P,y+4);x.stroke()}y+=14};
+/* ---- Tài khoản nhận tiền (in mã QR VietQR dưới bill) ---- */
+const BANKS=[['NGUYEN PHI THIEN',[['thien-hkd','HKD MB Bank','MB Bank','970422','9918667365'],['thien-mb','MB Bank','MB Bank','970422','918667365'],['thien-tp','TP Bank','TP Bank','970415','0918667365'],['thien-vtb','VietinBank','VietinBank','970415','0918667365']]],
+ ['NGUYEN THU THAO',[['thao-tp','TP Bank','TP Bank','970423','00918369284'],['thao-mb','MB Bank','MB Bank','970422','301120003979'],['thao-vtb','VietinBank','VietinBank','970415','109887493576']]]];
+const bankOf=k=>{for(const [o,a] of BANKS)for(const b of a)if(b[0]===k)return{name:o,bank:b[2],bin:b[3],stk:b[4]};return null};
+const tlv=(id,v)=>id+String(v.length).padStart(2,'0')+v;
+const crc16=s=>{let c=0xFFFF;for(let i=0;i<s.length;i++){c^=s.charCodeAt(i)<<8;for(let k=0;k<8;k++)c=c&0x8000?((c<<1)^0x1021)&0xFFFF:(c<<1)&0xFFFF}return c.toString(16).toUpperCase().padStart(4,'0')};
+const vietqr=(bin,acc)=>{const s=tlv('00','01')+tlv('01','11')+tlv('38',tlv('00','A000000727')+tlv('01',tlv('00',bin)+tlv('01',acc))+tlv('02','QRIBFTTA'))+tlv('53','704')+tlv('58','VN')+'6304';return s+crc16(s)};
+const loadQR=()=>loadScript(()=>window.QRGen,'qr.js');
+/* Bill giống mẫu: tiêu đề, thông tin khách, bảng kẻ ô SẢN PHẨM | SL | Đ.GIÁ | T.TIỀN, các dòng tổng, mã QR */
+function drawB(x,i,title,W,P,dry){let y=P;const L=(c)=>{if(!dry)c()};x.fillStyle='#000';x.strokeStyle='#000';x.textBaseline='top';
+ const FN=(sz,b)=>x.font=(b?'bold ':'')+sz+'px Roboto,Arial,sans-serif';
+ const T=(t,sz,al,b)=>{FN(sz,b);x.textAlign=al;for(const s of wrapT(x,t,W-2*P)){L(()=>x.fillText(s,al==='center'?W/2:P,y));y+=Math.round(sz*1.25)}};
  const d0=new Date(i.ts);
- T(title==='BÁO GIÁ'?'BÁO GIÁ':'HOÁ ĐƠN',40,'center',1);T('Khách hàng: '+i.cust,28,'left');T('Ngày bán: '+p2(d0.getDate())+'/'+p2(d0.getMonth()+1)+'/'+d0.getFullYear()+' '+p2(d0.getHours())+':'+p2(d0.getMinutes()),28,'left');HR();
- for(const l of i.lines){T(l.name,24,'left',1);LR(l.qty+' x '+money(l.price),money(l.price*l.qty),24)}
- if(i.note){HR();T('Ghi chú: '+i.note,22,'left')}
- HR();LR('Tổng cộng:',money(i.total),28,1);
- if(i.id){const o=sum(S.inv.filter(x=>x.cust===i.cust&&x.id!==i.id&&x.ts<i.ts),x=>x.total-x.paid);LR('Đơn cũ còn:',money(o),24);LR('Khách trả:',money(i.paid),24);LR('Tổng cộng còn:',money(i.total+o-i.paid),28,1)}
- HR();T('Cảm ơn quý khách!',24,'center');return y+P}
-function billCanvas(i,title){const W=576,h=drawB(cvs(W,10).getContext('2d'),i,title,W,12,true),c=cvs(W,h),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,h);drawB(x,i,title,W,12,false);return c}
+ T(title==='BÁO GIÁ'?'BÁO GIÁ':'HOÁ ĐƠN',46,'center',1);y+=8;
+ if(i.cust)T('Khách hàng: '+i.cust,30,'left');
+ T('Ngày bán: '+p2(d0.getDate())+'/'+p2(d0.getMonth()+1)+'/'+d0.getFullYear()+' '+p2(d0.getHours())+':'+p2(d0.getMinutes()),30,'left');
+ if(i.note)T('Ghi chú: '+i.note,30,'left');y+=6;
+ const F=28,pd=6,lh=Math.round(F*1.25),rows=(i.lines||[]).slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'vi',{sensitivity:'base'}));
+ const mw=(t,b)=>{FN(F,b);return x.measureText(String(t)).width};
+ const cw=(h,vals)=>Math.ceil(Math.max(mw(h,1),...vals.map(v=>mw(v))))+2*pd;
+ const w1=cw('SL',rows.map(l=>l.qty)),w2=cw('Đ.GIÁ',rows.map(l=>fmt(l.price))),w3=cw('T.TIỀN',rows.map(l=>fmt(l.price*l.qty))),w0=W-2*P-w1-w2-w3,X=[P,P+w0,P+w0+w1,P+w0+w1+w2,W-P];
+ const box=(x0,x1,h)=>L(()=>{x.lineWidth=2;x.strokeRect(x0,y,x1-x0,h)});
+ const cell=(t,c0,c1,al,b,h)=>{FN(F,b);x.textAlign=al;const ls=wrapT(x,String(t),X[c1]-X[c0]-2*pd);ls.forEach((s,k)=>L(()=>x.fillText(s,al==='left'?X[c0]+pd:al==='right'?X[c1]-pd:(X[c0]+X[c1])/2,y+pd+k*lh+(h?(h-2*pd-ls.length*lh)/2:0))));return ls.length*lh+2*pd};
+ const lineH=(t,c0,c1,b)=>{FN(F,b);return wrapT(x,String(t),X[c1]-X[c0]-2*pd).length*lh+2*pd};
+ if(rows.length){const h=lh+2*pd;['SẢN PHẨM','SL','Đ.GIÁ','T.TIỀN'].forEach((t,k)=>{box(X[k],X[k+1],h);cell(t,k,k+1,'center',1,h)});y+=h;
+  for(const l of rows){const h=lineH(l.name,0,1);[[l.name,'left'],[l.qty,'right'],[fmt(l.price),'right'],[fmt(l.price*l.qty),'right']].forEach(([t,al],k)=>{box(X[k],X[k+1],h);cell(t,k,k+1,al,0,h)});y+=h}}
+ const sumRow=(a,v)=>{const h=Math.max(lineH(a,0,1,1),lh+2*pd);box(X[0],X[1],h);box(X[1],X[4],h);cell(a,0,1,'right',1,h);cell(fmt(v)+' VNĐ',1,4,'right',1,h);y+=h};
+ if(rows.length&&i.total)sumRow('Tổng cộng:',i.total);
+ if(i.id){const o=sum(S.inv.filter(z=>z.cust===i.cust&&z.id!==i.id&&z.ts<i.ts),z=>z.total-z.paid);if(o)sumRow('Đơn cũ còn:',o);if(i.paid)sumRow('Khách trả:',i.paid);if(o||i.paid)sumRow('Tổng cộng còn:',i.total+o-i.paid)}
+ const bk=ui.bank&&bankOf(ui.bank);
+ if(bk&&window.QRGen){y+=16;const q=new QRGen(-1,QRGen.ECL.M);q.addData(vietqr(bk.bin,bk.stk));q.make();const n=q.getModuleCount(),m=Math.floor(464/(n+8)),sz=m*(n+8),ox=Math.round((W-sz)/2);
+  L(()=>{x.fillStyle='#fff';x.fillRect(ox,y,sz,sz);x.fillStyle='#000';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))x.fillRect(ox+(c+4)*m,y+(r+4)*m,m,m)});y+=sz+4;
+  T(bk.bank+' - '+bk.stk,26,'center',1);T(bk.name,26,'center',1)}
+ return y+P}
+function billCanvas(i,title){const W=576,h=drawB(cvs(W,10).getContext('2d'),i,title,W,8,true),c=cvs(W,h),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,h);drawB(x,i,title,W,8,false);return c}
 function mkPdf(pages,wmm){const enc=s=>new TextEncoder().encode(s),parts=[],offs=[],n=pages.length,pw=wmm*72/25.4;let len=0;
  const add=d=>{const u=typeof d==='string'?enc(d):d;parts.push(u);len+=u.length};
  const obj=(k,fn)=>{offs[k]=len;add(k+' 0 obj\n');fn();add('\nendobj\n')};
@@ -755,14 +778,19 @@ function mkPdf(pages,wmm){const enc=s=>new TextEncoder().encode(s),parts=[],offs
 async function shareFiles(fs){try{if(navigator.share){await navigator.share({files:fs});return true}}catch(e){if(e&&e.name==='AbortError')return false}
  try{for(const f of fs)saveFile(f.name,f);toast('Thiết bị này không hỗ trợ chia sẻ trực tiếp nên đã tải file về');return true}catch(e){toast('Không chia sẻ được trên thiết bị này');return false}}
 function doneShare(ok){const i=ui.cur;if(!(ok&&i&&i.id&&i.status==='pending'))return;if(ui.autoSend){ui.autoSend=false;A.sent(i.id);return}M(`<h3>Đã in bill?</h3><p>Chuyển hóa đơn của <b>${esc(i.cust)}</b> sang <b>Đã gửi</b>?</p><div class="ac"><button class="btn" data-act="close">Chưa</button><button class="btn p" data-act="sent" data-v="${esc(i.id)}">✔ Đã gửi</button></div>`)}
-function shareModal(i,title,auto){ui.cur=i;ui.ct=title;M(`<h3>${i.id?'In bill':'In báo giá'}</h3><div id="pv" style="text-align:center;margin:6px 0"></div><div class="ac"><button class="btn p" data-act="shimg">Chia sẻ hình ảnh</button><button class="btn p" data-act="shpdf">Chia sẻ PDF</button></div><div class="ac"><button class="btn" data-act="${i.id&&!auto?'inv':'close'}" data-v="${esc(i.id||'')}">Quay lại</button></div>`);const c=billCanvas(i,title);c.style.cssText='width:100%;max-width:300px;border:1px dashed #999';$('#pv').appendChild(c)}
+function shareModal(i,title,auto){ui.cur=i;ui.ct=title;
+ const bks=BANKS.map(([o,a])=>`<div style="margin-top:6px"><small><b>${o}</b></small><div class="chips wrap" style="margin:3px 0 0">${a.map(b=>`<button class="btn chip${ui.bank===b[0]?' on':''}" data-act="bank" data-v="${b[0]}">${b[1]}</button>`).join('')}</div></div>`).join('');
+ M(`<h3>${i.id?'In bill':'In báo giá'}</h3><label>Mã QR chuyển khoản <small>· bấm lại để bỏ</small></label>${bks}<div id="pv" style="text-align:center;margin:8px 0 6px"></div><div class="ac"><button class="btn p" data-act="shimg">Chia sẻ hình ảnh</button><button class="btn p" data-act="shpdf">Chia sẻ PDF</button></div><div class="ac"><button class="btn" data-act="${i.id&&!auto?'inv':'close'}" data-v="${esc(i.id||'')}">Quay lại</button></div>`);pvBill()}
+async function pvBill(){if(ui.bank)try{await loadQR()}catch(e){toast('Không tải được bộ tạo mã QR')}const pv=$('#pv');if(!pv||!ui.cur)return;const c=billCanvas(ui.cur,ui.ct);c.style.cssText='width:100%;max-width:300px;border:1px dashed #999';pv.innerHTML='';pv.appendChild(c)}
+A.bank=(v,t)=>{ui.bank=ui.bank===v?'':v;try{localStorage.setItem('tt_bank',ui.bank)}catch(e){}t.parentNode.parentNode.parentNode.querySelectorAll('[data-act=bank]').forEach(b=>b.classList.toggle('on',b.dataset.v===ui.bank));pvBill()};
+try{ui.bank=localStorage.getItem('tt_bank')||''}catch(e){}
 async function freshCur(){const i=ui.cur;if(i&&i.id){await refreshInv(i.id);if(INV[i.id])ui.cur=INV[i.id]}}
 A.bill=async(id,auto)=>{auto=auto===true;await refreshInv(id);const i=S.inv.find(x=>x.id===id);if(i){shareModal(i,'HÓA ĐƠN BÁN HÀNG',auto);ui.autoSend=auto}};
 /* Gửi & in bill: chia sẻ bill xong thì tự chuyển đơn sang Đã gửi */
 A.sendbill=id=>A.bill(id,true);
 A.quote=()=>{const c=curCart();if(!c||!c.lines.length)return toast('Giỏ trống');shareModal({ts:Date.now(),cust:tcName(c.cust)||'Khách lẻ',lines:c.lines,total:sum(c.lines,l=>l.price*l.qty),paid:0,note:(c.note||'').trim()},'BÁO GIÁ')};
-A.shimg=async()=>{await freshCur();const b=await blobOf(billCanvas(ui.cur,ui.ct),'image/png');doneShare(await shareFiles([new File([b],'bill.png',{type:'image/png'})]))};
-A.shpdf=async()=>{await freshCur();const c=billCanvas(ui.cur,ui.ct),j=await jpgOf(c);doneShare(await shareFiles([new File([mkPdf([{b:j,w:c.width,h:c.height}],72)],'bill.pdf',{type:'application/pdf'})]))};
+A.shimg=async()=>{await freshCur();if(ui.bank)await loadQR().catch(()=>{});const b=await blobOf(billCanvas(ui.cur,ui.ct),'image/png');doneShare(await shareFiles([new File([b],'bill.png',{type:'image/png'})]))};
+A.shpdf=async()=>{await freshCur();if(ui.bank)await loadQR().catch(()=>{});const c=billCanvas(ui.cur,ui.ct),j=await jpgOf(c);doneShare(await shareFiles([new File([mkPdf([{b:j,w:c.width,h:c.height}],72)],'bill.pdf',{type:'application/pdf'})]))};
 /* Tem: mỗi trang = 1 hàng tem (mặc định 2 tem 35×22 mm) */
 const TC=()=>{let t=null;try{t=JSON.parse(localStorage.getItem('tem'))}catch(e){}return t||{w:35,h:22,c:2,g:3}};
 function drawLabel(x,i,ox,w,h){x.fillStyle='#000';x.textBaseline='top';x.textAlign='center';const cx=ox+w/2;x.font='bold 21px Arial,sans-serif';let y=6;wrapT(x,i.name,w-12).slice(0,2).forEach(s=>{x.fillText(s,cx,y);y+=24});x.font='bold 20px Arial,sans-serif';x.fillText(i.code,cx,h-68);x.font='bold 36px Arial,sans-serif';x.fillText(money(i.price),cx,h-42)}
