@@ -1,0 +1,23 @@
+# Ghi chú cho Claude – App bán hàng Phụ tùng Thiên Thảo
+
+App POS chạy trên GitHub Pages (`index.html` một file), dữ liệu trên Supabase (gói miễn phí). Chủ tiệm nói tiếng Việt: luôn trả lời bằng tiếng Việt, dễ hiểu, không dùng từ kỹ thuật khi không cần.
+
+## Quy tắc bắt buộc
+
+1. **Egress Supabase:** với MỌI yêu cầu, trước khi làm phải nói rõ thay đổi đó có ảnh hưởng tới Egress (lưu lượng tải xuống) của Supabase hay không. Nếu có: ước lượng tốn khoảng bao nhiêu và đưa cách làm tiết kiệm hơn để chủ tiệm chọn. Gói miễn phí chỉ có 5 GB egress/tháng.
+2. Không tự ý tải toàn bộ bảng lớn từ Supabase khi kiểm tra (ví dụ bảng `gia_de_xuat` ~55.000 dòng) – chỉ truy vấn đúng phần cần.
+3. Thay đổi dữ liệu hàng loạt (xóa, đổi tên, kết sổ…) phải hỏi trước.
+4. Trước khi sửa code luôn lấy bản mới nhất từ GitHub (có thể có người khác vừa sửa), sửa xong chạy thử rồi mới đẩy lên.
+
+## Cách app đồng bộ dữ liệu (đừng làm hỏng)
+
+- Mọi dữ liệu nằm trong bảng `docs` (cột `coll`, `id`, `data`, `ts`, `updated_at`). Các `coll`: `it` (hàng), `inv` (hóa đơn), `carts` (giỏ), `log` (nhật ký), `cfg` (cài đặt cửa hàng, `epoch`).
+- Dữ liệu được lưu sẵn trên máy (IndexedDB). Mở app / vuốt xuống chỉ tải phần mới (`updated_at` mới hơn, lùi 15 phút), tải toàn bộ tối đa 6 tiếng/lần. `carts` và `cfg` nhỏ nên luôn tải đủ.
+- Hóa đơn bị xóa/gộp ở máy khác được nhận biết qua `log` (vì tải phần mới không thấy dòng đã xóa). Xóa hàng loạt / khôi phục thì gọi `bumpEpoch()` để các máy khác tải lại toàn bộ.
+- Mọi lệnh ghi đi qua hàng đợi `tt_wq` (localStorage), tự gửi lại khi lỗi. Dòng trạng thái báo "Đang lưu…" / "Chưa lưu lên máy chủ".
+
+## Lưu ý khác
+
+- Mã 13 số cũ do app tạo không đúng số kiểm tra EAN-13; quét mã vạch khớp theo 12 số đầu (`scanItem`). Mã mới tạo đã đúng chuẩn.
+- Giá bán gần đây (`recent`) tìm theo mã hàng hoặc đúng tên hàng.
+- Kiểu giao diện, cỡ chữ… lưu trong trình duyệt từng máy (`tt_set`), không tốn Supabase.
