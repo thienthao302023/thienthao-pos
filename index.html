@@ -350,6 +350,10 @@ const cartCount=()=>{const c=curCart();return c?sum(c.lines,l=>l.qty):0};
 const SB_URL='https://jggcjxyelgoomsgtyifb.supabase.co',SB_KEY='sb_publishable_mWGYVUBiYdNqbodk8bizGA_CEQihXue';
 let sb=null;
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+/* Bộ nhớ đệm trên máy (IndexedDB): mở app / F5 lấy dữ liệu từ máy, chỉ tải phần mới từ Supabase → tiết kiệm lưu lượng */
+const IDB=(()=>{let dbp=null;const open=()=>dbp||(dbp=new Promise((ok,no)=>{const r=indexedDB.open('ttpos',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}));
+ const tx=(m,f)=>open().then(db=>new Promise((ok,no)=>{const t=db.transaction('kv',m),q=f(t.objectStore('kv'));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>no(t.error)}));
+ return{get:k=>tx('readonly',st=>st.get(k)).catch(()=>null),set:(k,v)=>tx('readwrite',st=>st.put(v,k)).catch(()=>{}),clear:()=>tx('readwrite',st=>st.clear()).catch(()=>{})}})();
 function mkDB(){
  const T='docs',pend=new Map(),caches=new Map(),subs=new Set();
  const own=(k,p)=>{pend.set(k,Infinity);return p.finally(()=>pend.set(k,Date.now()+1500))};
@@ -368,15 +372,16 @@ function mkDB(){
   onSnapshot(cb,err,ok){
    const cache=new Map();let alive=true,subd=false;
    if(!caches.has(name))caches.set(name,new Set());caches.get(name).add(cache);
-   const emit=ch=>{if(!alive)return;cb({docChanges:()=>ch.map(c=>({type:c.type,doc:{id:c.id,data:()=>c.data}})),docs:[...cache].map(([id,data])=>({id,data:()=>data}))})};
+   const emit=ch=>{if(!alive)return;if(typeof persist==='function')persist();cb({docChanges:()=>ch.map(c=>({type:c.type,doc:{id:c.id,data:()=>c.data}})),docs:[...cache].map(([id,data])=>({id,data:()=>data}))})};
    const busy=id=>pend.get(name+'/'+id)>Date.now();
-   /* Tải dữ liệu: lần đầu và mỗi 30 phút tải toàn bộ (để bắt cả dòng bị xóa);
-      các lần đồng bộ khác chỉ tải dòng có updated_at mới hơn lần trước (lùi 15 phút phòng lệch giờ máy) */
-   let since=0,lastFull=0;
+   /* Tải dữ liệu: chưa có bộ nhớ đệm hoặc quá 6 tiếng thì tải toàn bộ (để bắt cả dòng bị xóa);
+      còn lại chỉ tải dòng có updated_at mới hơn lần trước (lùi 15 phút phòng lệch giờ máy) */
+   let since=0,lastFull=0,saveT=0;const ck='c1:'+(ui.me||'')+':'+name;
+   const persist=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{if(alive)IDB.set(ck,{since,lastFull,rows:[...cache]})},2000)};
    const upd=x=>{const t=Date.parse(x.updated_at);if(t>since)since=t};
    async function load(full){
     try{
-     if(full!==true&&(!since||Date.now()-lastFull>30*60e3))full=true;
+     if(full!==true&&(!since||Date.now()-lastFull>6*3600e3))full=true;
      const PG=1000,lim=cfg.lim||1e9,seen=new Set(),gt=full?null:new Date(since-15*60e3).toISOString();let from=0,got=0;
      while(alive&&got<lim){
       let q=sb.from(T).select('id,data,updated_at').eq('coll',name);
@@ -387,7 +392,7 @@ function mkDB(){
       if(ch.length)emit(ch);
       if(r.data.length<to-from+1)break;from+=PG;
      }
-     if(full){lastFull=Date.now();if(alive&&seen.size<lim){const gone=[];for(const id of [...cache.keys()])if(!seen.has(id)&&!busy(id)){cache.delete(id);gone.push({type:'removed',id})}if(gone.length)emit(gone)}}
+     persist();if(full){lastFull=Date.now();if(alive&&seen.size<lim){const gone=[];for(const id of [...cache.keys()])if(!seen.has(id)&&!busy(id)){cache.delete(id);gone.push({type:'removed',id})}if(gone.length)emit(gone)}}
      if(ok)ok();
     }catch(e){if(err)err(e)}
    }
@@ -399,12 +404,12 @@ function mkDB(){
     .subscribe((s,e)=>{if(!alive||c!==ch)return;if(s==='SUBSCRIBED'){if(subd)load();subd=true}else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT'||s==='CLOSED'){if(err)err({message:'Realtime '+s+(e&&e.message?' '+e.message:'')})}});return c};
    let ch=mkCh();
    /* Đồng bộ lại: kênh thời gian thực bị ngắt (app chạy nền, mất mạng…) thì tạo lại kênh, rồi tải lại toàn bộ dữ liệu */
-   const sub={live:()=>ch.state==='joined'||ch.state==='joining',resync(){if(!alive)return;if(!sub.live()){try{sb.removeChannel(ch)}catch(e){}subd=true;ch=mkCh()}else load()}};
-   subs.add(sub);load();
+   const sub={full(){lastFull=0;load(true)},live:()=>ch.state==='joined'||ch.state==='joining',resync(){if(!alive)return;if(!sub.live()){try{sb.removeChannel(ch)}catch(e){}subd=true;ch=mkCh()}else load()}};
+   subs.add(sub);IDB.get(ck).then(v=>{if(!alive)return;if(v&&v.rows&&v.rows.length){for(const [id,d] of v.rows)if(!cache.has(id))cache.set(id,d);since=v.since||0;lastFull=v.lastFull||0;emit(v.rows.map(([id,data])=>({type:'added',id,data})));if(ok)ok()}load()});
    return()=>{alive=false;subs.delete(sub);const cs=caches.get(name);if(cs)cs.delete(cache);sb.removeChannel(ch)};
   }
  }}
- return{resync:()=>subs.forEach(x=>x.resync()),allLive:()=>[...subs].every(x=>x.live()),collection:n=>coll(n),bulk:async(name,docs)=>{chk(await sb.from(T).upsert(docs.map(d=>row(name,d))))}};
+ return{full:()=>subs.forEach(x=>x.full()),resync:()=>subs.forEach(x=>x.resync()),allLive:()=>[...subs].every(x=>x.live()),collection:n=>coll(n),bulk:async(name,docs)=>{chk(await sb.from(T).upsert(docs.map(d=>row(name,d))))}};
 }
 function ensureLogin(){return new Promise(async res=>{
  try{const {data}=await sb.auth.getSession();if(data&&data.session)return res(data.session)}catch(e){}
@@ -424,11 +429,14 @@ function ensureLogin(){return new Promise(async res=>{
  DB=mkDB();ui.ready=true;st.textContent='Đang đồng bộ…';
  $('.hd').insertAdjacentHTML('beforeend',`<span style="display:flex;align-items:center"><input type="file" id="rs_f" accept=".json,.xlsx" hidden><button class="btn sm gear" id="gear" data-act="tab" data-v="cfg" title="Hệ thống" aria-label="Hệ thống">${ico(IC.gear)}</button><button class="btn sm" id="lo">Thoát</button></span>`);
  $('#rs_f').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)restoreFile(f)};
- $('#lo').onclick=async()=>{await sb.auth.signOut();location.reload()};
+ $('#lo').onclick=async()=>{await IDB.clear();await sb.auth.signOut();location.reload()};
  const ok=()=>{st.textContent='Đã đồng bộ';st.className='st ok'},er=e=>{const m=e&&(e.message||e.code)?String(e.message||e.code).slice(0,70):'';st.textContent='Mất kết nối'+(m?': '+m:'');st.className='st';console.error('sync',e)};
  DB.collection('it').onSnapshot(s=>{s.docChanges().forEach(c=>{const id=c.doc.id;if(c.type==='removed')delete OV[id];else{OV[id]=c.doc.data();nsSet(OV[id])}});rbItems()},er,ok);
- DB.collection('log').orderBy('ts','desc').limit(500).onSnapshot(s=>{s.docChanges().forEach(c=>{const id=c.doc.id;S.log=S.log.filter(x=>x.id!==id);if(c.type!=='removed')S.log.push(c.doc.data())});S.log.sort((a,b)=>b.ts-a.ts);if(ui.tab==='cfg'&&ui.sub==='log')sched()},()=>{});
- DB.collection('cfg').onSnapshot(s=>{const d=s.docs.find(x=>x.id==='shop');S.cfg=d?d.data():{};if(ui.tab==='cfg'&&ui.sub==='cd')sched()},()=>{});
+ DB.collection('log').orderBy('ts','desc').limit(500).onSnapshot(s=>{s.docChanges().forEach(c=>{const id=c.doc.id;S.log=S.log.filter(x=>x.id!==id);if(c.type!=='removed')S.log.push(c.doc.data())});S.log.sort((a,b)=>b.ts-a.ts);
+  /* Hóa đơn bị xóa / gộp ở máy khác: dựa vào nhật ký để bỏ khỏi máy này (tải phần mới không thấy được dòng đã xóa) */
+  let rm=0;s.docChanges().forEach(c=>{if(c.type==='removed')return;const e=c.doc.data();if(e.k!=='inv'||e.restored)return;const ids=e.del?[e.ref]:e.mrg&&e.snaps?e.snaps.slice(1).map(x=>x.id):[];ids.forEach(id=>{const i=INV[id];if(i&&(i.ts||0)<=e.ts){delete INV[id];rm++}})});if(rm)rbInv();
+  if(ui.tab==='cfg'&&ui.sub==='log')sched()},()=>{});
+ DB.collection('cfg').onSnapshot(s=>{const d=s.docs.find(x=>x.id==='shop');S.cfg=d?d.data():{};const ep=s.docs.find(x=>x.id==='epoch'),et=ep?ep.data().ts||0:0;if(et>(+localStorage.getItem('tt_epoch')||0)){try{localStorage.setItem('tt_epoch',et)}catch(e){}DB.full()}if(ui.tab==='cfg'&&ui.sub==='cd')sched()},()=>{});
  DB.collection('carts').onSnapshot(s=>{S.carts=s.docs.map(d=>({id:d.id,...d.data()}));sched()},er,ok);
  subInv();render();
  /* Quay lại app (mở từ nền), có mạng lại, hoặc kênh bị ngắt → đồng bộ lại, không cần tải lại trang */
@@ -438,6 +446,8 @@ function ensureLogin(){return new Promise(async res=>{
 })();
 
 /* ---- Sao lưu / khôi phục ---- */
+/* Báo các máy khác tải lại toàn bộ (sau khi xóa hàng loạt / khôi phục) */
+async function bumpEpoch(){const ts=Date.now();try{localStorage.setItem('tt_epoch',ts)}catch(e){}try{await DB.collection('cfg').doc('epoch').set({id:'epoch',ts})}catch(e){}}
 async function backupAll(){toast('Đang sao lưu…');let ok=false;try{
  const all=[];let from=0;for(;;){const r=await sb.from('docs').select('coll,id,data,ts').order('coll').order('id').range(from,from+999);if(r.error)throw r.error;all.push(...r.data);if(r.data.length<1000)break;from+=1000}
  const its=all.filter(x=>x.coll==='it'&&!x.data.del).map(x=>x.data).sort((a,b)=>String(a.code).localeCompare(String(b.code))),
@@ -465,7 +475,7 @@ async function restoreFile(file){try{let rows;
 async function restoreRun(){const rows=window.__rs||[];closeM();M('<h3>Đang khôi phục…</h3><p id="rs_p">Đang xóa dữ liệu cũ…</p><p class="mu">Đừng đóng trang cho đến khi xong.</p>');
  try{const d=await sb.from('docs').delete().neq('coll','__none__');if(d.error)throw d.error;
   for(let i=0;i<rows.length;i+=500){const r=await sb.from('docs').upsert(rows.slice(i,i+500).map(x=>({coll:x.coll,id:x.id,data:x.data,ts:x.ts,updated_at:new Date().toISOString()})));if(r.error)throw r.error;const p=$('#rs_p');if(p)p.textContent='Đã nạp '+Math.min(i+500,rows.length).toLocaleString('vi-VN')+' / '+rows.length.toLocaleString('vi-VN')}
-  toast('Khôi phục xong');setTimeout(()=>location.reload(),900)
+  await bumpEpoch();await IDB.clear();toast('Khôi phục xong');setTimeout(()=>location.reload(),900)
  }catch(e){closeM();toast('Lỗi khôi phục: '+(e&&e.message||'?'))}}
 
 /* =========================================================
@@ -634,6 +644,7 @@ A.ksok=async()=>{if(ui.cd!=='ks'){ui.cd='ks';return A.ksgo()}ui.cd=null;const k=
   const ids=k.del.map(i=>i.id);
   for(let n=0;n<ids.length;n+=200){const r=await sb.from('docs').delete().eq('coll','inv').in('id',ids.slice(n,n+200));if(r.error)throw r.error;pg(`Đã xóa ${Math.min(n+200,ids.length).toLocaleString('vi-VN')} / ${ids.length.toLocaleString('vi-VN')} hóa đơn`)}
   ids.forEach(id=>delete INV[id]);rebuildInv();
+  bumpEpoch();
   logAct({k:'inv',name:`Kết sổ năm ${y}`,ch:[`Xóa ${ids.length} hóa đơn đã gửi`,`Chuyển nợ cũ cho ${made.length} khách: ${money(sum(made,i=>i.total-i.paid))}`,`File sao lưu: ${ui.ksBk}`]});
   ui.ksBk=null;closeM();A.sub('no');toast('Đã kết sổ năm '+y)
  }catch(e){closeM();M(`<h3>Kết sổ chưa xong</h3><p>Lỗi: ${esc(e&&e.message||'?')}</p><p>Một phần hóa đơn có thể đã bị xóa. Hãy dùng nút <b>📥 Khôi phục</b> với file <b>${esc(ui.ksBk)}</b> để đưa dữ liệu về như trước khi kết sổ, rồi thử lại.</p><div class="ac"><button class="btn" data-act="close">Đóng</button></div>`)}};
