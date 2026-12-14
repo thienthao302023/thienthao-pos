@@ -514,10 +514,10 @@ const pick=t=>t.parentNode.querySelectorAll('.chip').forEach(x=>x.classList.togg
 A.close=()=>{if(ui.dr){const id=ui.dr.id;return M(`<h3>Thoát mà không lưu?</h3><p>Các thay đổi sẽ không được thực hiện.</p><div class="ac"><button class="btn" data-act="inv" data-v="${esc(id)}">Tiếp tục sửa</button><button class="btn p" data-act="discard">Thoát</button></div>`)}ui.pe=null;ui.pf=false;ui.rp=null;closeM()};
 A.discard=()=>{ui.dr=null;A.close()};
 A.tab=v=>{ui.tab=v;ui.nc=null;ui.q='';ui.lim=60;render();scrollTo(0,0)};
-/* Gộp các đơn chờ của 1 khách vào đơn mới nhất: cộng sản phẩm (trùng mã + giá thì cộng số lượng), cộng tiền khách trả, nối ghi chú */
+/* Gộp các đơn chờ của 1 khách vào đơn cũ nhất: cộng sản phẩm (trùng mã + giá thì cộng số lượng), cộng tiền khách trả, nối ghi chú */
 A.mrg=c=>{if(ui.cd!=='m'+c){ui.cd='m'+c;return renderList()}ui.cd=null;
  const l=S.inv.filter(i=>i.status==='pending'&&(i.cust||'Khách lẻ')===c).sort((x,y)=>x.ts-y.ts);if(l.length<2)return renderList();
- const tg=l[l.length-1],rest=l.slice(0,-1),lines=[];
+ const tg=l[0],rest=l.slice(1),lines=[];
  for(const i of l)for(const x of i.lines||[]){const o=lines.find(y=>y.code===x.code&&y.name===x.name&&y.price===x.price);if(o)o.qty+=x.qty;else lines.push({...x})}
  const total=sum(lines,x=>x.price*x.qty),paid=sum(l,i=>i.paid||0),note=[...new Set(l.map(i=>(i.note||'').trim()).filter(Boolean))].join('; ');
  updInv(tg.id,{lines,total,profit:sum(lines,lineProfit),paid,note},[`Gộp đơn: ${rest.map(i=>(i.no||i.id)+' ('+money(i.total)+')').join(', ')}`,`Tổng tiền: ${money(tg.total)} → ${money(total)}`]);
