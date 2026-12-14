@@ -252,7 +252,7 @@ function wOv(id){return DB?DB.collection('it').doc(id).set(OV[id]).catch(wer):Pr
 function putItem(d,old){const id=setItem(d),ps=[];if(old&&old!==id){OV[old]={id:old,code:old,name:'',del:true};ps.push(wOv(old))}ps.push(wOv(id));rebuildItems();return Promise.all(ps)}
 /* Lọc hàng theo ô tìm kiếm (dùng cho danh sách và khi vuốt qua lại) */
 function matchItems(lim){const tk=phr(ui.q),out=[];for(const i of S.items){const s=NS.get(i.id)||'';if(hit(s,tk)){if(out.length>=lim)return{out,more:true};out.push(i)}}return{out,more:false}}
-function recent(code){const r=[],s=new Set();for(const i of S.inv){const l=i.lines.find(x=>x.code===code);if(l&&!s.has(i.cust+'|'+l.price)){s.add(i.cust+'|'+l.price);r.push({p:l.price,c:i.cust,t:i.ts});if(r.length>=20)break}}return r}
+function recent(code,ex){const r=[],s=new Set();for(const i of S.inv){if(ex&&i.id===ex)continue;const l=i.lines.find(x=>x.code===code);if(l&&!s.has(i.cust+'|'+l.price)){s.add(i.cust+'|'+l.price);r.push({p:l.price,c:i.cust,t:i.ts});if(r.length>=20)break}}return r}
 
 /* ---- Hóa đơn ---- */
 function rebuildInv(){const a=Object.values(INV);a.sort((x,y)=>y.ts-x.ts);S.inv=a;sched();fixNames()}
@@ -416,9 +416,9 @@ const fi=i=>!ui.q||nrm(i.no+' '+i.cust).includes(nrm(ui.q));
 /* Một sản phẩm trong giỏ / hóa đơn (2 dòng). o.a = [hành động Xóa, đổi giá, đổi số lượng] */
 const lineCard=(l,o)=>`<div class="card ln" data-act="${o.e}" data-v="${o.v}" style="cursor:pointer"><div class="lh"><b>${esc(l.name)}</b><small>${esc(l.code)}</small><button class="btn sm d" data-act="${o.a[0]}" data-v="${o.v}">Xóa</button></div><div class="lq"><div class="lp"><b>${money(l.price)}</b><small class="tt">= ${money(l.price*l.qty)}</small></div><div class="q"><button class="btn" data-act="${o.a[2]}" data-v="${o.v},-1">−</button><span>${l.qty}</span><button class="btn" data-act="${o.a[2]}" data-v="${o.v},1">+</button></div></div></div>`;
 /* Bảng sửa 1 sản phẩm (đơn giá + số lượng) — dùng chung cho giỏ hàng và hóa đơn */
-function lineEdit(l,save,back){const rp=recent(l.code).slice(0,ui.leAll?20:5),stp=(a,v,t)=>`<button class="btn" style="width:44px;height:44px;padding:0;flex:none;font-size:18px" data-act="${a}" data-v="${v}">${t}</button>`;
+function lineEdit(l,save,back,ex){ui.leCost=Number(l.cost)||Number((S.items.find(x=>x.code===l.code)||{}).cost)||0;const rp=recent(l.code,ex).slice(0,ui.leAll?20:5),stp=(a,v,t)=>`<button class="btn" style="width:44px;height:44px;padding:0;flex:none;font-size:18px" data-act="${a}" data-v="${v}">${t}</button>`;
  M(`<h3>${esc(l.name)}</h3><div class="mu">${esc(l.code)}</div>
-<label>Đơn giá</label><div class="q" style="gap:6px">${stp('lep',-1000,'−')}<input id="le_p" inputmode="numeric" value="${fmt(l.price)}" style="flex:1;height:44px;font-size:18px;text-align:center">${stp('lep',1000,'+')}</div>
+<div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px"><label style="margin:0">Đơn giá</label><button class="btn sm" data-act="lecost">👁 Giá gốc</button></div><div id="le_c" class="mu" hidden style="margin:2px 0 4px;font-size:14px"></div><div class="q" style="gap:6px">${stp('lep',-1000,'−')}<input id="le_p" inputmode="numeric" value="${fmt(l.price)}" style="flex:1;height:44px;font-size:18px;text-align:center">${stp('lep',1000,'+')}</div>
 <label>Số lượng</label><div class="q" style="gap:6px">${stp('leq',-1,'−')}<input id="le_q" inputmode="numeric" value="${l.qty}" style="flex:1;height:44px;font-size:18px;text-align:center">${stp('leq',1,'+')}</div>
 ${rp.length?`<label>Giá bán gần đây <small>· bấm để chọn</small></label><table>${rp.map(r=>`<tr data-act="lepick" data-v="${r.p}" style="cursor:pointer"><td>${esc(r.c)} (${dd(r.t)})</td><td class="r"><b>${money(r.p)}</b></td></tr>`).join('')}</table>`:''}
 <div class="ac"><button class="btn" data-act="${back[0]}" data-v="${back[1]}">Hủy</button><button class="btn p" data-act="${save[0]}" data-v="${save[1]}">Lưu</button></div>`)}
@@ -562,9 +562,12 @@ A.delcart=()=>{const c=curCart();if(!c)return;if(ui.cd!==c.id){ui.cd=c.id;render
 const editCart=(k,f)=>{const c=curCart();if(!c)return;const lines=c.lines.map(x=>({...x}));f(lines[+k],lines);upCart(c,{lines})};
 A.qty=v=>{const [i,d]=v.split(',');editCart(i,l=>l.qty=Math.max(1,l.qty+Number(d)))};
 A.cpp=v=>{const [i,d]=v.split(',');editCart(i,l=>l.price=Math.max(0,l.price+Number(d)))};
-A.lep=v=>{const e=$('#le_p');e.value=fmt(Math.max(0,num(e.value)+Number(v)))};
+A.lep=v=>{const e=$('#le_p');e.value=fmt(Math.max(0,num(e.value)+Number(v)));leCostShow()};
+/* Ẩn / hiện giá gốc trong bảng sửa sản phẩm: "Giá gốc 250.000đ (+31.000)" */
+function leCostShow(){const b=$('#le_c'),e=$('#le_p');if(!b||!e||b.hidden)return;const c=ui.leCost,d=num(e.value)-c;b.innerHTML=c?`Giá gốc <b style="color:var(--tx)">${money(c)}</b> <span style="color:${d<0?'var(--bad)':'var(--ok)'}">(${d<0?'−':'+'}${fmt(Math.abs(d))})</span>`:'Chưa có giá gốc'}
+A.lecost=(v,t)=>{const b=$('#le_c');if(!b)return;b.hidden=!b.hidden;t.textContent=b.hidden?'👁 Giá gốc':'🙈 Ẩn giá gốc';leCostShow()};
 A.leq=v=>{const e=$('#le_q');e.value=Math.max(1,(num(e.value)||1)+Number(v))};
-A.lepick=v=>{$('#le_p').value=fmt(v)};
+A.lepick=v=>{$('#le_p').value=fmt(v);leCostShow()};
 A.cedit=v=>{const c=curCart(),l=c&&c.lines[+v];if(l)lineEdit(l,['cesave',v],['close',''])};
 A.cesave=v=>{const {price,qty}=leVal();editCart(v,l=>{l.price=price;l.qty=qty});closeM()};
 A.rmline=v=>{const c=curCart();if(c)upCart(c,{lines:c.lines.filter((_,i)=>i!==+v)})};
@@ -606,7 +609,7 @@ A.dsave=id=>{const d=dv(id),b=INV[id];if(!d)return;const ch=invDiff(b,d);if(!ch.
 A.dsaveok=id=>{const d=dv(id),b=INV[id];if(!d)return;const ch=invDiff(b,d);ui.dr=null;updInv(id,{lines:d.lines,total:d.total,profit:d.profit,paid:d.paid,cust:d.cust},ch);A.inv(id);toast('Đã lưu thay đổi')};
 A.rpx=v=>{ui.rp=ui.rp===v?null:v;A.inv(v.split(',')[0])};
 A.rpset=v=>{const [id,k,p]=v.split(',');ui.rp=null;editInv(id,ls=>ls[+k].price=Number(p))};
-A.iedit=v=>{const [id,k]=v.split(','),i=ipd(id),l=i&&i.lines[+k];if(l)lineEdit(l,['iesave',v],['inv',id])};
+A.iedit=v=>{const [id,k]=v.split(','),i=ipd(id),l=i&&i.lines[+k];if(l)lineEdit(l,['iesave',v],['inv',id],id)};
 A.iesave=v=>{const [id,k]=v.split(','),{price,qty}=leVal();editInv(id,ls=>{ls[+k].price=price;ls[+k].qty=qty})};
 A.iq=v=>{const [id,k,d]=v.split(',');editInv(id,ls=>ls[+k].qty=Math.max(1,ls[+k].qty+Number(d)))};
 A.ipp=v=>{const [id,k,d]=v.split(',');editInv(id,ls=>ls[+k].price=Math.max(0,ls[+k].price+Number(d)))};
@@ -844,6 +847,7 @@ document.addEventListener('input',e=>{const t=e.target,id=t.id;
  if(id==='ap'||id==='le_p'||id==='amt'||id==='tp_'||t.dataset.ip||t.dataset.lf==='price'){const n=num(t.value);t.value=n?fmt(n):''}   // tự thêm dấu chấm ngăn cách tiền
  if(id==='q'){ui.q=t.value;ui.lim=60;clearTimeout(qt);qt=setTimeout(renderList,150)}
  else if(id==='iq')A.irs();
+ else if(id==='le_p')leCostShow();
  else if(id==='f_cost'||id==='f_ex')A.xcalc();
  if(id==='f_code'||id==='f_name')A.chk();
  if(isCI(t))showCl(t,false)});
