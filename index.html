@@ -772,36 +772,30 @@ const tlv=(id,v)=>id+String(v.length).padStart(2,'0')+v;
 const crc16=s=>{let c=0xFFFF;for(let i=0;i<s.length;i++){c^=s.charCodeAt(i)<<8;for(let k=0;k<8;k++)c=c&0x8000?((c<<1)^0x1021)&0xFFFF:(c<<1)&0xFFFF}return c.toString(16).toUpperCase().padStart(4,'0')};
 const vietqr=(bin,acc)=>{const s=tlv('00','01')+tlv('01','11')+tlv('38',tlv('00','A000000727')+tlv('01',tlv('00',bin)+tlv('01',acc))+tlv('02','QRIBFTTA'))+tlv('53','704')+tlv('58','VN')+'6304';return s+crc16(s)};
 const loadQR=()=>loadScript(()=>window.QRGen,'qr.js');
-/* Bill giống mẫu: tiêu đề, thông tin khách, bảng kẻ ô SẢN PHẨM | SL | Đ.GIÁ | T.TIỀN, các dòng tổng, mã QR */
-function drawB(x,i,title,W,P,dry){let y=P;const L=(c)=>{if(!dry)c()};x.fillStyle='#000';x.strokeStyle='#000';x.textBaseline='top';
+/* Bill kiểu siêu thị (mẫu A): đầu căn giữa, mỗi sản phẩm 2 dòng, khối tổng tiền, mã QR nếu chọn */
+function drawB(x,i,title,W,P,dry){let y=P;const L=f=>{if(!dry)f()};x.fillStyle='#000';x.strokeStyle='#000';x.textBaseline='top';
  const FN=(sz,b)=>x.font=(b?'bold ':'')+sz+'px Roboto,Arial,sans-serif';
  const T=(t,sz,al,b)=>{FN(sz,b);x.textAlign=al;for(const s of wrapT(x,t,W-2*P)){L(()=>x.fillText(s,al==='center'?W/2:P,y));y+=Math.round(sz*1.25)}};
- const d0=new Date(i.ts);
- T(title==='BÁO GIÁ'?'BÁO GIÁ':'HOÁ ĐƠN',46,'center',1);y+=8;
- if(i.cust)T('Khách hàng: '+i.cust,30,'left');
- T('Ngày bán: '+p2(d0.getDate())+'/'+p2(d0.getMonth()+1)+'/'+d0.getFullYear()+' '+p2(d0.getHours())+':'+p2(d0.getMinutes()),30,'left');
- if(i.note)T('Ghi chú: '+i.note,30,'left');y+=6;
- const F=28,pd=6,lh=Math.round(F*1.25),rows=(i.lines||[]).slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'vi',{sensitivity:'base'}));
- const X=[P,P+Math.round((W-2*P)*.5),0,0,W-P];
- const box=(x0,x1,h)=>L(()=>{x.lineWidth=2;x.strokeRect(x0,y,x1-x0,h)});
- const cell=(t,c0,c1,al,b,h,sz)=>{FN(sz||F,b);x.textAlign=al;const l2=Math.round((sz||F)*1.25),ls=wrapT(x,String(t),X[c1]-X[c0]-2*pd);ls.forEach((s,k)=>L(()=>x.fillText(s,al==='left'?X[c0]+pd:al==='right'?X[c1]-pd:(X[c0]+X[c1])/2,y+pd+k*l2+(h?(h-2*pd-ls.length*l2)/2:0))));return ls.length*l2+2*pd};
- const lineH=(t,c0,c1,b,sz)=>{FN(sz||F,b);return wrapT(x,String(t),X[c1]-X[c0]-2*pd).length*Math.round((sz||F)*1.25)+2*pd};
- /* Mỗi sản phẩm 2 dòng: "1. Tên hàng" (in đậm, đủ bề ngang) rồi "SL × Đơn giá ........ Thành tiền" */
- if(rows.length){const y0=y,iw=W-2*P-2*pd;
-  L(()=>{x.fillStyle='#000';x.fillRect(P,y,W-2*P,lh+2*pd);x.fillStyle='#fff';FN(F,1);x.textAlign='left';x.fillText('SẢN PHẨM',P+pd,y+pd);x.textAlign='right';x.fillText('T.TIỀN',W-P-pd,y+pd);x.fillStyle='#000'});y+=lh+2*pd;
-  rows.forEach((l,k)=>{FN(F,1);x.textAlign='left';const ls=wrapT(x,(k+1)+'. '+l.name,iw);y+=pd;ls.forEach(s=>{L(()=>x.fillText(s,P+pd,y));y+=lh});
-   FN(F,0);L(()=>{x.textAlign='left';x.fillText('    '+l.qty+' × '+fmt(l.price),P+pd,y)});FN(F,1);L(()=>{x.textAlign='right';x.fillText(fmt(l.price*l.qty),W-P-pd,y)});y+=lh+pd;
-   if(k<rows.length-1)L(()=>{x.lineWidth=1;x.setLineDash([4,4]);x.beginPath();x.moveTo(P+pd,y+.5);x.lineTo(W-P-pd,y+.5);x.stroke();x.setLineDash([])})});
-  L(()=>{x.lineWidth=2;x.strokeRect(P,y0,W-2*P,y-y0)})}
- const sumRow=(a,v,sz)=>{const h=Math.max(lineH(a,0,1,1,sz),Math.round((sz||F)*1.25)+2*pd);box(X[0],X[1],h);box(X[1],X[4],h);cell(a,0,1,'right',1,h,sz);cell(fmt(v)+' VNĐ',1,4,'right',1,h,sz);y+=h};
- if(rows.length&&i.total)sumRow('Tổng cộng:',i.total);
- if(i.id){const o=sum(S.inv.filter(z=>z.cust===i.cust&&z.id!==i.id&&z.ts<i.ts),z=>z.total-z.paid);if(o)sumRow('Đơn cũ còn:',o);if(i.paid)sumRow('Khách trả:',i.paid);if(o||i.paid)sumRow('Tổng cộng còn:',i.total+o-i.paid,32)}
+ const LR=(a,b,sz,bd,bb)=>{FN(sz,bd);L(()=>{x.textAlign='left';x.fillText(a,P,y)});FN(sz,bb??bd);L(()=>{x.textAlign='right';x.fillText(b,W-P,y)});y+=Math.round(sz*1.3)};
+ const HR=(dash,w)=>{L(()=>{x.lineWidth=w||2;x.setLineDash(dash?[8,6]:[]);x.beginPath();x.moveTo(P,y+6);x.lineTo(W-P,y+6);x.stroke();x.setLineDash([])});y+=14};
+ const d0=new Date(i.ts),rows=(i.lines||[]).slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'vi',{sensitivity:'base'}));
+ T(title==='BÁO GIÁ'?'BÁO GIÁ':'HOÁ ĐƠN',48,'center',1);
+ T(p2(d0.getDate())+'/'+p2(d0.getMonth()+1)+'/'+d0.getFullYear()+' '+p2(d0.getHours())+':'+p2(d0.getMinutes()),26,'center');
+ if(i.cust)T('Khách: '+i.cust,30,'center',1);
+ if(i.note)T('Ghi chú: '+i.note,26,'center');
+ HR(1);
+ for(const l of rows){T(l.name,28,'left',1);LR('   '+l.qty+' x '+fmt(l.price),fmt(l.price*l.qty),28,0,1)}
+ if(rows.length)HR(1);
+ if(rows.length&&i.total)LR('Tổng cộng',fmt(i.total),30,1);
+ if(i.id){const o=sum(S.inv.filter(z=>z.cust===i.cust&&z.id!==i.id&&z.ts<i.ts),z=>z.total-z.paid);if(o)LR('Đơn cũ còn',fmt(o),30,0);if(i.paid)LR('Khách trả',fmt(i.paid),30,0);
+  if(o||i.paid){HR(0,3);LR('TỔNG CÔNG NỢ',fmt(i.total+o-i.paid),36,1)}}
  const bk=ui.bank&&bankOf(ui.bank);
  if(bk&&window.QRGen){y+=16;const q=new QRGen(-1,QRGen.ECL.M);q.addData(vietqr(bk.bin,bk.stk));q.make();const n=q.getModuleCount(),m=Math.floor(464/(n+8)),sz=m*(n+8),ox=Math.round((W-sz)/2);
   L(()=>{x.fillStyle='#fff';x.fillRect(ox,y,sz,sz);x.fillStyle='#000';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))x.fillRect(ox+(c+4)*m,y+(r+4)*m,m,m)});y+=sz+4;
   T(bk.bank+' - '+bk.stk,26,'center',1);T(bk.name,26,'center',1)}
+ y+=10;T('Cảm ơn quý khách!',24,'center');
  return y+P}
-function billCanvas(i,title){const W=576,h=drawB(cvs(W,10).getContext('2d'),i,title,W,8,true),c=cvs(W,h),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,h);drawB(x,i,title,W,8,false);return c}
+function billCanvas(i,title){const W=576,h=drawB(cvs(W,10).getContext('2d'),i,title,W,12,true),c=cvs(W,h),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,h);drawB(x,i,title,W,12,false);return c}
 function mkPdf(pages,wmm){const enc=s=>new TextEncoder().encode(s),parts=[],offs=[],n=pages.length,pw=wmm*72/25.4;let len=0;
  const add=d=>{const u=typeof d==='string'?enc(d):d;parts.push(u);len+=u.length};
  const obj=(k,fn)=>{offs[k]=len;add(k+' 0 obj\n');fn();add('\nendobj\n')};
