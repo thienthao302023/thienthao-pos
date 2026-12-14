@@ -78,21 +78,22 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 /* Kho: thanh tìm kiếm + nút luôn dính trên đầu khi cuộn */
 /* Nhãn lỗi trong tab Cần sửa */
 .iss{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}.iss span{font-size:11px;padding:1px 6px;border-radius:8px;background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad)}
-/* Bảng Thêm/Sửa hàng: khung giá */
-.pbox{border:1px solid var(--bd);border-radius:14px;padding:6px 12px 8px;margin-top:12px}
-.pr{display:grid;grid-template-columns:76px 1fr;align-items:center;gap:8px;margin:6px 0}
-.pr>span{color:var(--mu);font-size:13px}
+/* Bảng Thêm/Sửa hàng: phần giá — kiểu nhẹ, ít khung viền */
+.pbox{margin-top:4px}
+.pr{margin:0}
+.pr>span{display:block;margin:8px 0 3px;color:var(--mu);font-size:13px}
 .pr .q{display:flex;gap:6px;align-items:center}
-.pr .q input{flex:1;min-width:0;height:40px;text-align:center;margin:0}
-.pr .q>.btn{width:44px;height:40px;padding:0;flex:none;font-size:18px}
-.seg{display:flex;flex:none;border:1px solid var(--bd);border-radius:10px;overflow:hidden}
-.seg .btn{border:0;border-radius:0;height:38px;min-width:40px;padding:0 10px;margin:0}
-.pr.sell{border-top:1px dashed var(--bd);padding-top:10px;margin-top:10px}
-.pr.sell>span{color:var(--tx);font-weight:700}
-.pr.sell input{height:46px;font-size:20px;font-weight:700;text-align:center;margin:0}
-.psum{text-align:right;font-size:13px;font-weight:600;color:var(--mu);margin-top:2px}
+.pr .q input{flex:1;min-width:0;margin:0}
+.pr .q>.btn{width:40px;padding:0;flex:none;font-size:17px;background:transparent}
+.seg{display:flex;flex:none;gap:2px;padding:2px;border-radius:10px;background:var(--bd)}
+.seg .btn{border:0;height:auto;min-height:0;padding:6px 12px;margin:0;background:transparent;color:var(--mu);font-weight:600;border-radius:8px}
+.seg .btn.on{background:var(--card);color:var(--tx);border:0;box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.pr.sell input{font-weight:700;margin:0}
+.psum{font-size:12.5px;color:var(--mu);margin-top:4px}
 .psum.ok{color:var(--ok)}.psum.bad{color:var(--bad)}.psum.wn{color:var(--wn)}
-.fx{display:flex;gap:6px;margin-top:10px}.fx .btn{flex:1}.fx .btn.on{border-color:var(--ac);color:var(--ac)}
+.fx{display:flex;gap:14px;margin-top:12px}
+.fx .btn{flex:none;border:0;background:transparent;padding:2px 0;color:var(--mu);font-weight:500;text-decoration:underline dotted;text-underline-offset:3px}
+.fx .btn.on{color:var(--tx)}
 .fxb{margin-top:6px}
 .bar.kbar{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--toph,0px));z-index:8;background:var(--bg);margin:-8px -10px 8px;padding:8px 10px;box-shadow:0 6px 8px -8px rgba(0,0,0,.25)}
 .bar input[type=search]{flex:1;min-width:140px;height:38px;border-radius:12px}
@@ -908,7 +909,7 @@ function psumSet(){const e=$('#f_lb');if(!e)return;const r=psum(num($('#f_cost')
 function xf(i,isNew){const c=num(i.cost),p=num(i.price);ui.xm=isNew?'pct':(i.xm==='pct'?'pct':'amt');const d=p?p-c:0,pc=ui.xm==='pct',ex=!p?'':pc?(c?r2(d/c*100):''):d,sm=psum(c,p),stp=v=>`<button class="btn" data-act="fcstep" data-v="${v}">${v<0?'−':'+'}</button>`;
  return `<div class="pbox">
 <div class="pr"><span>Giá gốc</span><div class="q">${stp(-1000)}<input id="f_cost" inputmode="numeric" placeholder="0" value="${c?fmt(c):''}">${stp(1000)}</div></div>
-<div class="pr"><span>Cộng thêm</span><div class="q"><div class="seg"><button class="btn chip${pc?' on':''}" data-act="xm" data-v="pct">%</button><button class="btn chip${pc?'':' on'}" data-act="xm" data-v="amt">đ</button></div><input id="f_ex" inputmode="decimal" placeholder="${pc?'Số %':'Số tiền'}" value="${ex}"></div></div>
+<div class="pr"><span style="display:flex;justify-content:space-between;align-items:center">Cộng thêm vào giá gốc<span class="seg"><button class="btn chip${pc?' on':''}" data-act="xm" data-v="pct">%</button><button class="btn chip${pc?'':' on'}" data-act="xm" data-v="amt">đ</button></span></span><input id="f_ex" inputmode="decimal" placeholder="${pc?'Số %':'Số tiền'}" value="${ex}" style="margin:0"></div>
 <div class="pr sell"><span>Giá bán</span><input id="f_price" inputmode="numeric" placeholder="Để trống" value="${p?fmt(p):''}"></div>
 <div id="f_lb" class="psum ${sm.k}">${sm.t}</div></div>`}
 A.xm=(v,t)=>{if(v!==ui.xm){const c=num($('#f_cost').value),p=num($('#f_price').value),d=p-c,e=$('#f_ex');e.value=!p?'':v==='pct'?(c?r2(d/c*100):''):d;e.placeholder=v==='pct'?'Số %':'Số tiền'}ui.xm=v;pick(t);A.xcalc()};
