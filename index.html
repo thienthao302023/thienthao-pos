@@ -75,6 +75,8 @@ td.r,th.r{text-align:right}
 /* Ô nhập, nút */
 input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:6px 9px;min-width:0}
 .bar{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+/* Kho: thanh tìm kiếm + nút luôn dính trên đầu khi cuộn */
+.bar.kbar{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--toph,0px));z-index:8;background:var(--bg);margin:-8px -10px 8px;padding:8px 10px;box-shadow:0 6px 8px -8px rgba(0,0,0,.25)}
 .bar input[type=search]{flex:1;min-width:140px;height:38px;border-radius:12px}
 .btn{border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;padding:5px 9px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
 .btn.p{background:var(--ac);color:#fff;border-color:var(--ac)}
@@ -547,8 +549,10 @@ function render(){
  $('#main').innerHTML=pk&&!ui.unl[pk]?`<div class="lockc" data-act="unlock" data-v="${pk}">${ico(IC.lock)}<b>Nội dung riêng tư</b><small>Bấm để xem</small></div>`:V[vk]();dirty=false;
  try{sessionStorage.setItem('tt_tab',JSON.stringify({tab:ui.tab,sub:ui.sub}))}catch(e){}}
 const lk=()=>ui.tab==='hang'?'hang':ui.sub;
+/* Đo chiều cao thanh trên cùng để thanh tìm kiếm kho dính ngay bên dưới */
+(()=>{const t=document.getElementById('top');if(!t)return;const f=()=>document.documentElement.style.setProperty('--toph',t.offsetHeight+'px');f();try{new ResizeObserver(f).observe(t)}catch(e){addEventListener('resize',f)}})();
 function renderList(){const l=$('#list');if(l)l.innerHTML=L[lk()]()}
-const bar=(ph,extra='')=>`<div class="bar"><input id="q" type="search" placeholder="${ph}" value="${esc(ui.q)}" autocomplete="off">${extra}</div><div id="list">${L[lk()]()}</div>`;
+const bar=(ph,extra='',cls='')=>`<div class="bar${cls?' '+cls:''}"><input id="q" type="search" placeholder="${ph}" value="${esc(ui.q)}" autocomplete="off">${extra}</div><div id="list">${L[lk()]()}</div>`;
 const moreBtn='<button class="btn" style="width:100%" data-act="more">Hiện thêm</button>';
 const scanBtn='<button class="btn" data-act="scan" aria-label="Quét mã">📷</button>';
 
@@ -586,7 +590,7 @@ const L={hang:()=>itemRows(0),kho:()=>itemRows(1),
 
 const V={
 hang:()=>bar('Tìm mã, tên hàng…',scanBtn),
-kho:()=>bar('Tìm trong kho…',scanBtn+'<button class="btn p" data-act="new">+ Thêm</button><button class="btn" data-act="imp">Import / sửa hàng loạt</button><button class="btn" data-act="gdxm">Giá đề xuất</button>'),
+kho:()=>bar('Tìm trong kho…',scanBtn+'<button class="btn p" data-act="new">+ Thêm</button><button class="btn" data-act="imp">Import / sửa hàng loạt</button><button class="btn" data-act="gdxm">Giá đề xuất</button>','kbar'),
 hd:()=>bar('Tìm số đơn, khách hàng…'),
 log:()=>bar('Tìm trong nhật ký (tên khách, tên hàng, mã…)'),
 cd(){const ch=(k,v,t)=>`<button class="btn chip ${String(SET[k])===String(v)?'on':''}" data-act="set" data-v="${k}:${v}">${t}</button>`,sh=S.cfg||{},fi=(k,l,ph)=>`<label class="mu" style="display:block;margin:6px 0 3px">${l}</label><input id="sh_${k}" value="${esc(sh[k]||'')}" placeholder="${ph}" style="width:100%">`;
