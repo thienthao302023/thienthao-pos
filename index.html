@@ -498,7 +498,7 @@ A.view=(id,keep)=>{if(keep!==true)ui.eye=false;const i=IDX.get(id);if(!i)return;
 <label>Giá bán gần đây</label>${rp.length?`<table>${rp.map(r=>`<tr><td>${esc(r.c)} (${dd(r.t)})</td><td class="r"><b>${money(r.p)}</b></td></tr>`).join('')}</table>`:'<div class="mu">Chưa có</div>'}
 <div style="margin-top:8px"><button class="btn sm" data-act="eye" data-v="${E}">${ui.eye?'🙈 Ẩn chi tiết':'👁 Hiện chi tiết'}</button> <button class="btn sm" data-act="edit" data-v="${E}">✏️ Sửa</button> ${histBtn('p:'+id,i.hist)}</div>
 ${ui.hs==='p:'+id?histHtml(i.hist):''}
-${ui.eye?`<table style="margin-top:6px"><tr><td>Giá gốc</td><td class="r">${money(i.cost)}</td></tr><tr><td>Lời / cái</td><td class="r">${money(i.price-i.cost)}</td></tr></table>`:''}
+${ui.eye?`<table style="margin-top:6px"><tr><td>Giá gốc</td><td class="r">${money(i.cost)} <span style="color:${i.price-i.cost<0?'var(--bad)':'var(--ok)'}">(${i.price-i.cost<0?'−':'+'}${fmt(Math.abs(i.price-i.cost))})</span></td></tr></table>`:''}
 <div class="ac"><button class="btn" data-act="close">Đóng</button><button class="btn" data-act="tem" data-v="${E}">🏷 In tem</button><button class="btn p" data-act="add" data-v="${E}">+ Giỏ</button></div>`);
  ui.mv=id;gdxShow(i.code,id)};
 A.eye=id=>{ui.eye=!ui.eye;A.view(id,true)};
