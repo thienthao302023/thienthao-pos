@@ -461,7 +461,7 @@ const leVal=()=>({price:num($('#le_p').value),qty:Math.max(1,num($('#le_q').valu
 
 const L={hang:()=>itemRows(0),kho:()=>itemRows(1),
  log(){const q=nrm(ui.q),a=S.log.filter(e=>!q||nrm(e.name+' '+(e.ch||[]).join(' ')).includes(q)),r=a.slice(0,ui.lim),ic={inv:'🧾',it:'📦',imp:'📥'};
-  return (r.length?r.map(e=>`<div class="card log${e.del?' del':''}"><div style="display:flex;gap:8px;align-items:flex-start"><div class="g"><b>${ic[e.k]||'•'} ${e.del?'Đã xóa · ':''}${esc(e.name||'')}</b><small>${dt(e.ts)}${e.by?' · '+esc(e.by):''}</small></div>${e.del?(e.restored?'<small>✔ Đã khôi phục</small>':`<button class="btn sm p" data-act="logrs" data-v="${e.id}">Khôi phục</button>`):(e.ref&&(e.k==='inv'?INV[e.ref]:IDX.get(e.ref))?`<button class="btn sm" data-act="logopen" data-v="${e.id}">Xem</button>`:'')}</div><ul>${(e.ch||[]).slice(0,6).map(c=>`<li>${esc(c)}</li>`).join('')}${(e.ch||[]).length>6?`<li>… ${e.ch.length-6} thay đổi khác</li>`:''}</ul></div>`).join(''):empty(ui.ready?'Chưa có thay đổi nào được ghi lại':'Đang tải…'))+(a.length>r.length?moreBtn:'')},
+  return (r.length?r.map(e=>`<div class="card log${e.del?' del':''}"><div style="display:flex;gap:8px;align-items:flex-start"><div class="g"><b>${ic[e.k]||'•'} ${e.del?'Đã xóa · ':''}${esc(e.name||'')}</b><small>${dt(e.ts)}${e.by?' · '+esc(e.by):''}</small></div>${e.mrg?(e.restored?'<small>✔ Đã hoàn lại</small>':`<button class="btn sm p" data-act="logundo" data-v="${e.id}">${ui.cd==='u'+e.id?'Xác nhận hoàn lại?':'↩ Hoàn lại gộp'}</button>`):e.del?(e.restored?'<small>✔ Đã khôi phục</small>':`<button class="btn sm p" data-act="logrs" data-v="${e.id}">Khôi phục</button>`):(e.ref&&(e.k==='inv'?INV[e.ref]:IDX.get(e.ref))?`<button class="btn sm" data-act="logopen" data-v="${e.id}">Xem</button>`:'')}</div><ul>${(e.ch||[]).slice(0,6).map(c=>`<li>${esc(c)}</li>`).join('')}${(e.ch||[]).length>6?`<li>… ${e.ch.length-6} thay đổi khác</li>`:''}</ul></div>`).join(''):empty(ui.ready?'Chưa có thay đổi nào được ghi lại':'Đang tải…'))+(a.length>r.length?moreBtn:'')},
  hd(){const a=S.inv.filter(fi),r=a.slice(0,ui.lim);return (r.length?r.map(invRow).join(''):empty('Chưa có hóa đơn'))+(a.length>r.length?moreBtn:'')},
  gan(){const tk=phr(ui.q),r=[];let more=false;
   for(const i of S.inv){for(const l of i.lines||[]){const s=nrm(l.name+' '+l.code).replace(/\s+/g,' ');if(hit(s,tk)){if(r.length>=ui.lim){more=true;break}r.push({...l,id:i.id,ts:i.ts,cust:i.cust})}}if(more)break}
@@ -547,8 +547,9 @@ A.mrg=c=>{if(ui.cd!=='m'+c){ui.cd='m'+c;return renderList()}ui.cd=null;
  const tg=l[0],rest=l.slice(1),lines=[];
  for(const i of l)for(const x0 of i.lines||[]){const x={...x0,at:x0.at||i.ts},o=lines.find(y=>y.code===x.code&&y.name===x.name&&y.price===x.price);if(o){o.qty+=x.qty;o.at=Math.min(o.at,x.at)}else lines.push(x)}
  const total=sum(lines,x=>x.price*x.qty),paid=sum(l,i=>i.paid||0),note=[...new Set(l.map(i=>(i.note||'').trim()).filter(Boolean))].join('; ');
- updInv(tg.id,{lines,total,profit:sum(lines,lineProfit),paid,note},[`Gộp đơn: ${rest.map(i=>(i.no||i.id)+' ('+money(i.total)+')').join(', ')}`,`Tổng tiền: ${money(tg.total)} → ${money(total)}`]);
- for(const b of rest){logAct({k:'inv',ref:b.id,name:b.cust||'Khách lẻ',del:1,ch:[`Gộp vào đơn ${tg.no||tg.id}: xóa hóa đơn ${money(b.total)} (${dt(b.ts)})`],snap:b});rmInv(b.id)}
+ updInv(tg.id,{lines,total,profit:sum(lines,lineProfit),paid,note,hist:addHist(tg,[`Gộp đơn: ${rest.map(i=>(i.no||i.id)+' ('+money(i.total)+')').join(', ')}`,`Tổng tiền: ${money(tg.total)} → ${money(total)}`])});
+ logAct({k:'inv',ref:tg.id,name:c,mrg:1,ch:[`Gộp ${l.length} đơn chờ vào đơn ${tg.no||tg.id} (${dt(tg.ts)})`,...rest.map(b=>`Xóa đơn ${b.no||b.id}: ${money(b.total)} (${dt(b.ts)})`),`Tổng sau gộp: ${money(total)}`],snaps:l.map(i=>({...i}))});
+ for(const b of rest)rmInv(b.id);
  toast(`Đã gộp ${l.length} đơn của ${c}`)};
 A.ncust=v=>{ui.nc=v||null;render();scrollTo(0,0)};
 ui.gs={};
@@ -575,6 +576,14 @@ A.grp=k=>{const g=GRP.find(x=>x[0]===k);if(g)A.sub(ui.gs[k]||g[2][0][0])};
 A.sub=v=>{ui.gs[grpOf(v)[0]]=v;ui.sub=v;ui.nc=null;ui.q='';ui.lim=60;render()};
 A.more=()=>{ui.lim+=60;renderList()};
 A.logopen=id=>{const e=S.log.find(x=>x.id===id);if(!e)return;e.k==='inv'?A.inv(e.ref):A.view(e.ref)};
+/* Hoàn lại thao tác gộp đơn: đưa đơn được gộp vào về như cũ và tạo lại các đơn đã xóa */
+A.logundo=id=>{const e=S.log.find(x=>x.id===id);if(!e||!e.snaps||e.restored)return;if(ui.cd!=='u'+id){ui.cd='u'+id;return renderList()}ui.cd=null;
+ const [tg,...rest]=e.snaps,cur=INV[tg.id];
+ if(cur){if(cur.status!=='pending')return toast('Đơn đã gửi, không hoàn lại được');updInv(tg.id,{lines:tg.lines,total:tg.total,profit:tg.profit||invProfit(tg),paid:tg.paid||0,note:tg.note||'',hist:addHist(cur,['Hoàn lại gộp đơn',`Tổng tiền: ${money(cur.total)} → ${money(tg.total)}`])})}
+ else putInv({...tg,hist:addHist(tg,['Hoàn lại gộp đơn'])});
+ for(const b of rest)if(!INV[b.id])putInv({...b,hist:addHist(b,['Tạo lại khi hoàn lại gộp đơn'])});
+ e.restored=Date.now();if(DB)DB.collection('log').doc(e.id).update({restored:e.restored}).catch(()=>{});
+ logAct({k:'inv',ref:tg.id,name:e.name,ch:[`Hoàn lại gộp: tách lại ${e.snaps.length} đơn`]});renderList();toast('Đã hoàn lại gộp đơn')};
 A.logrs=id=>{const e=S.log.find(x=>x.id===id);if(!e||!e.snap||e.restored)return;const o=e.snap,note=['Khôi phục sau khi xóa'];
  if(e.k==='inv'){if(INV[o.id])return toast('Hóa đơn này đang có, không cần khôi phục');putInv({...o,hist:addHist(o,note)})}
  else{if(IDX.has(slug(o.code)))return toast('Mã hàng '+o.code+' đang có trong kho');putItem({...o,hist:addHist(o,note)})}
