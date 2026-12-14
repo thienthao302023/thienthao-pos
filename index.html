@@ -730,7 +730,7 @@ const blobOf=(c,t,q)=>new Promise(r=>c.toBlob(r,t,q));
 const jpgOf=async(c,q)=>new Uint8Array(await (await blobOf(c,'image/jpeg',q||.92)).arrayBuffer());
 function wrapT(x,t,w){const o=[];let l='';for(const wd of String(t).split(' ')){const s=l?l+' '+wd:wd;if(x.measureText(s).width>w&&l){o.push(l);l=wd}else l=s}o.push(l);return o}
 /* ---- Tài khoản nhận tiền (in mã QR VietQR dưới bill) ---- */
-const BANKS=[['NGUYEN PHI THIEN',[['thien-hkd','HKD MB Bank','MB Bank','970422','9918667365'],['thien-mb','MB Bank','MB Bank','970422','918667365'],['thien-tp','TP Bank','TP Bank','970415','0918667365'],['thien-vtb','VietinBank','VietinBank','970415','0918667365']]],
+const BANKS=[['NGUYEN PHI THIEN',[['thien-hkd','HKD MB Bank','MB Bank','970422','9918667365'],['thien-mb','MB Bank','MB Bank','970422','918667365'],['thien-tp','TP Bank','TP Bank','970423','0918667365'],['thien-vtb','VietinBank','VietinBank','970415','0918667365']]],
  ['NGUYEN THU THAO',[['thao-tp','TP Bank','TP Bank','970423','00918369284'],['thao-mb','MB Bank','MB Bank','970422','301120003979'],['thao-vtb','VietinBank','VietinBank','970415','109887493576']]]];
 const bankOf=k=>{for(const [o,a] of BANKS)for(const b of a)if(b[0]===k)return{name:o,bank:b[2],bin:b[3],stk:b[4]};return null};
 const tlv=(id,v)=>id+String(v.length).padStart(2,'0')+v;
