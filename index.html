@@ -798,7 +798,9 @@ A.kq=(v,t)=>{if(t.querySelector('input'))return;const k=v.lastIndexOf(','),id=v.
  e.onblur=()=>{const n=num(e.value),o=IDX.get(id);if(!e.dataset.cancel&&o&&n!==num(o[f])){const nd={...o,[f]:n},ch=itemDiff(o,nd);if(ch.length){nd.hist=addHist(o,ch);putItem(nd);logAct({k:'it',ref:id,name:o.name,ch});toast('Đã lưu '+(f==='cost'?'giá gốc':'giá bán'))}}
   setTimeout(()=>{if(dirty)render();else renderList()},0)}};
 A.edit=id=>{const i=IDX.get(id);if(i)form(i,id)};
-A.delitem=id=>{const o=IDX.get(id);if(o)logAct({k:'it',ref:id,name:o.name,del:1,ch:[`Xóa hàng ${o.code} · ${money(o.price)}`],snap:o});OV[id]={id,code:id,name:'',del:true};wOv(id);rebuildItems();closeM()};
+/* Xóa hàng: hỏi xác nhận trước */
+A.delitem=id=>{const o=IDX.get(id);if(!o)return;M(`<h3>Xóa sản phẩm?</h3><p><b>${esc(o.name)}</b><br><span class="mu">Mã ${esc(o.code)} · Giá bán ${money(o.price)}</span></p><p class="mu">Sản phẩm sẽ bị xóa khỏi kho. Có thể khôi phục lại trong <b>Báo cáo → Nhật ký</b>.</p><div class="ac"><button class="btn" data-act="edit" data-v="${esc(id)}">Hủy</button><button class="btn d" style="background:var(--bad);color:#fff;border-color:var(--bad)" data-act="delitemok" data-v="${esc(id)}">Xóa sản phẩm</button></div>`)};
+A.delitemok=id=>{const o=IDX.get(id);if(o)logAct({k:'it',ref:id,name:o.name,del:1,ch:[`Xóa hàng ${o.code} · ${money(o.price)}`],snap:o});OV[id]={id,code:id,name:'',del:true};wOv(id);rebuildItems();closeM()};
 A.saveitem=old=>{const g=k=>$('#f_'+k).value.trim(),code=g('code');if(!code||!g('name'))return toast('Cần có mã và tên hàng');const nn=nrm(g('name')),me=old||slug(code);
  if(slug(code)!==old&&IDX.has(slug(code)))return toast('Mã hàng này đã có');
  if(S.items.some(x=>x.id!==me&&nrm(x.name)===nn))return toast('Tên hàng này đã có, hãy đặt tên khác');
