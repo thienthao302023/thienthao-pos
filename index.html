@@ -239,7 +239,8 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 .kh .kb small.mk{display:inline-block;margin-top:3px;white-space:nowrap;font-size:12px;font-weight:600;color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent);padding:1px 6px;border-radius:6px}.kh .kb small.mk b{margin-left:3px}.kh .kb small.mk.neg{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent)}
 .kh .kb small.mk[data-act]{cursor:pointer;text-decoration:underline dotted}
 .kh .kb small.mk input{width:100%;height:24px;font-size:12px;padding:1px 4px;text-align:right;margin-top:2px}
-.kh .kq input{width:100%;height:32px;padding:2px 6px;text-align:right;font-size:14px}
+.kh .kq input{width:100%;height:36px;padding:2px 6px;text-align:right;font-size:15px;font-weight:700}
+.kh .kc.ed{width:118px;opacity:1;text-decoration:none;padding:2px 0}
 .btn:disabled{opacity:.4;cursor:default}
 html.ptr-on,html.ptr-on body{overscroll-behavior-y:contain}
 .g small.nh{color:var(--wn);white-space:normal}
@@ -949,7 +950,7 @@ A.iss=v=>{ui.iss=v;ui.lim=60;renderList()};
 A.frppick=v=>{$('#f_price').value=fmt(v);A.pcalc()};
 /* Kho: bấm vào giá gốc / giá bán để sửa nhanh ngay trên dòng */
 A.kq=(v,t)=>{if(t.querySelector('input'))return;const k=v.lastIndexOf(','),id=v.slice(0,k),f=v.slice(k+1),it=IDX.get(id);if(!it)return;
- t.innerHTML=`<input inputmode="numeric" value="${it[f]?fmt(it[f]):''}" data-kq="${esc(v)}">`;const e=t.firstChild;e.focus();e.select();
+ t.classList.add('ed');t.innerHTML=`<input inputmode="numeric" value="${it[f]?fmt(it[f]):''}" data-kq="${esc(v)}">`;const e=t.firstChild;e.focus();e.select();
  e.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();ev.stopPropagation();e.blur()}if(ev.key==='Escape'){e.dataset.cancel=1;e.blur()}};
  e.onblur=()=>{const n=num(e.value),o=IDX.get(id);if(!e.dataset.cancel&&o&&n!==num(o[f]))kqAsk(id,{...o,[f]:n})
   setTimeout(()=>{if(dirty)render();else renderList()},0)}};
