@@ -493,9 +493,9 @@ A.logrs=id=>{const e=S.log.find(x=>x.id===id);if(!e||!e.snap||e.restored)return;
 A.lday=d=>{ui.lm='day';ui.d1=d;render();scrollTo(0,0)};
 
 /* ---- Chi tiết sản phẩm ---- */
-A.view=(id,keep)=>{if(keep!==true)ui.eye=false;const i=IDX.get(id);if(!i)return;const rp=recent(i.code),E=esc(id);
+A.view=(id,keep)=>{if(keep!==true){ui.eye=false;ui.rpAll=false}const i=IDX.get(id);if(!i)return;const rp=recent(i.code),E=esc(id);
  M(`<h3>${esc(i.name)}</h3><div class="mu">Mã: ${esc(i.code)}</div><div class="p" style="font-size:22px;margin:4px 0">${money(i.price)}</div><div class="mu" id="gdx">Giá đề xuất: …</div>${i.note?`<div class="mu" style="margin-bottom:4px">Ghi chú: ${esc(i.note)}</div>`:''}
-<label>Giá bán gần đây</label>${rp.length?`<table>${rp.map(r=>`<tr><td>${esc(r.c)} (${dd(r.t)})</td><td class="r"><b>${money(r.p)}</b></td></tr>`).join('')}</table>`:'<div class="mu">Chưa có</div>'}
+<label>Giá bán gần đây <small>· bấm 1 dòng để thêm vào giỏ với giá đó</small></label>${rp.length?`<table>${(ui.rpAll?rp:rp.slice(0,5)).map(r=>`<tr data-act="rpadd" data-v="${E},${r.p}" style="cursor:pointer"><td>${esc(r.c)} (${dd(r.t)})</td><td class="r"><b>${money(r.p)}</b> <span class="btn sm p" style="margin-left:6px">+ Giỏ</span></td></tr>`).join('')}</table>${rp.length>5?`<button class="btn sm" style="width:100%;margin-top:4px" data-act="rpmore" data-v="${E}">${ui.rpAll?'Thu gọn':'Hiện thêm ('+(rp.length-5)+')'}</button>`:''}`:'<div class="mu">Chưa có</div>'}
 <div style="margin-top:8px"><button class="btn sm" data-act="eye" data-v="${E}">${ui.eye?'🙈 Ẩn chi tiết':'👁 Hiện chi tiết'}</button> <button class="btn sm" data-act="edit" data-v="${E}">✏️ Sửa</button> ${histBtn('p:'+id,i.hist)}</div>
 ${ui.hs==='p:'+id?histHtml(i.hist):''}
 ${ui.eye?`<table style="margin-top:6px"><tr><td>Giá gốc</td><td class="r">${money(i.cost)} <span style="color:${i.price-i.cost<0?'var(--bad)':'var(--ok)'}">(${i.price-i.cost<0?'−':'+'}${fmt(Math.abs(i.price-i.cost))})</span></td></tr></table>`:''}
@@ -514,6 +514,12 @@ A.add=id=>{const it=IDX.get(id);if(!it)return;const rp=recent(it.code),cc=curCar
 <div style="display:flex;gap:10px;align-items:flex-start"><div style="flex:1;min-width:0"><label>Giá bán</label><div class="q">${stp('apd',-1000,'−')}<input id="ap" inputmode="numeric" value="${fmt(it.price)}" style="flex:1;min-width:0;height:38px;text-align:center">${stp('apd',1000,'+')}</div></div><div style="flex:none"><label>Số lượng</label><div class="q">${stp('aqd',-1,'−')}<input id="aq" inputmode="numeric" value="1" style="width:48px;height:38px;text-align:center">${stp('aqd',1,'+')}</div></div></div>
 <label>Thêm vào giỏ</label><div class="chips wrap">${sortedCarts().map(c=>`<button class="btn chip ${cc&&c.id===cc.id?'on':''}" data-act="ac" data-v="${c.id}">${esc(c.name)}</button>`).join('')}<button class="btn chip ${cc?'':'on'}" data-act="ac" data-v="new">+ Giỏ mới</button></div>
 <div class="ac"><button class="btn" data-act="close">Hủy</button><button class="btn p" data-act="addok">Thêm vào giỏ</button></div>`)};
+A.rpmore=id=>{ui.rpAll=!ui.rpAll;A.view(id,true)};
+/* Bấm 1 dòng giá gần đây → thêm 1 cái vào giỏ đang chọn với đúng giá đó */
+A.rpadd=v=>{const k=v.lastIndexOf(','),it=IDX.get(v.slice(0,k)),price=Number(v.slice(k+1));if(!it)return;
+ const c=curCart()||newCart(),lines=c.lines.map(x=>({...x})),l=lines.find(x=>x.code===it.code&&x.price===price);
+ if(l)l.qty++;else lines.push({code:it.code,name:it.name,cost:it.cost,price,qty:1});
+ upCart(c,{lines});ui.cart=c.id;closeM();toast('Đã thêm vào '+c.name+' · '+money(price))};
 A.aqd=v=>{const e=$('#aq');e.value=Math.max(1,(num(e.value)||1)+Number(v))};
 A.apd=v=>{const e=$('#ap');e.value=fmt(Math.max(0,num(e.value)+Number(v)))};
 A.ac=(v,t)=>{ui.ad.cart=v;pick(t)};
