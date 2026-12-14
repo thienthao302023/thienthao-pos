@@ -319,22 +319,28 @@ function mkDB(){
    if(!caches.has(name))caches.set(name,new Set());caches.get(name).add(cache);
    const emit=ch=>{if(!alive)return;cb({docChanges:()=>ch.map(c=>({type:c.type,doc:{id:c.id,data:()=>c.data}})),docs:[...cache].map(([id,data])=>({id,data:()=>data}))})};
    const busy=id=>pend.get(name+'/'+id)>Date.now();
-   async function load(){
+   /* Tải dữ liệu: lần đầu và mỗi 30 phút tải toàn bộ (để bắt cả dòng bị xóa);
+      các lần đồng bộ khác chỉ tải dòng có updated_at mới hơn lần trước (lùi 15 phút phòng lệch giờ máy) */
+   let since=0,lastFull=0;
+   const upd=x=>{const t=Date.parse(x.updated_at);if(t>since)since=t};
+   async function load(full){
     try{
-     const PG=1000,lim=cfg.lim||1e9,seen=new Set();let from=0;
-     while(alive&&seen.size<lim){
-      let q=sb.from(T).select('id,data').eq('coll',name);
-      q=cfg.ord==='ts'?q.order('ts',{ascending:cfg.dir==='asc',nullsFirst:false}):q.order('id');
-      const to=Math.min(from+PG,lim)-1,r=chk(await q.range(from,to)),ch=[];
-      for(const x of r.data){seen.add(x.id);if(busy(x.id))continue;const had=cache.has(x.id);cache.set(x.id,x.data);ch.push({type:had?'modified':'added',id:x.id,data:x.data})}
-      emit(ch);
+     if(full!==true&&(!since||Date.now()-lastFull>30*60e3))full=true;
+     const PG=1000,lim=cfg.lim||1e9,seen=new Set(),gt=full?null:new Date(since-15*60e3).toISOString();let from=0,got=0;
+     while(alive&&got<lim){
+      let q=sb.from(T).select('id,data,updated_at').eq('coll',name);
+      if(gt)q=q.gt('updated_at',gt).order('updated_at');
+      else q=cfg.ord==='ts'?q.order('ts',{ascending:cfg.dir==='asc',nullsFirst:false}):q.order('id');
+      const to=Math.min(from+PG,lim)-1,r=chk(await q.range(from,to)),ch=[];got+=r.data.length;
+      for(const x of r.data){seen.add(x.id);upd(x);if(busy(x.id))continue;const had=cache.has(x.id);if(had&&JSON.stringify(cache.get(x.id))===JSON.stringify(x.data))continue;cache.set(x.id,x.data);ch.push({type:had?'modified':'added',id:x.id,data:x.data})}
+      if(ch.length)emit(ch);
       if(r.data.length<to-from+1)break;from+=PG;
      }
-     if(alive&&seen.size<(cfg.lim||1e9)){const gone=[];for(const id of [...cache.keys()])if(!seen.has(id)&&!busy(id)){cache.delete(id);gone.push({type:'removed',id})}if(gone.length)emit(gone)}
+     if(full){lastFull=Date.now();if(alive&&seen.size<lim){const gone=[];for(const id of [...cache.keys()])if(!seen.has(id)&&!busy(id)){cache.delete(id);gone.push({type:'removed',id})}if(gone.length)emit(gone)}}
      if(ok)ok();
     }catch(e){if(err)err(e)}
    }
-   function apply(n){const id=n.id;if(busy(id))return;const had=cache.has(id);cache.set(id,n.data);emit([{type:had?'modified':'added',id,data:n.data}])}
+   function apply(n){const id=n.id;if(n.updated_at)upd(n);if(busy(id))return;const had=cache.has(id);cache.set(id,n.data);emit([{type:had?'modified':'added',id,data:n.data}])}
    const mkCh=()=>{const c=sb.channel('c-'+name+'-'+Math.random().toString(36).slice(2))
     .on('postgres_changes',{event:'INSERT',schema:'public',table:T,filter:'coll=eq.'+name},p=>apply(p.new))
     .on('postgres_changes',{event:'UPDATE',schema:'public',table:T,filter:'coll=eq.'+name},p=>apply(p.new))
