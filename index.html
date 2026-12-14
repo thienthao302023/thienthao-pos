@@ -92,6 +92,10 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 /* Dòng hóa đơn: tối giản màu, chỉ tô đỏ số tiền nợ */
 .inv .g small{font-size:11.5px;white-space:nowrap}
 .inv .r2{text-align:left;white-space:nowrap;width:112px;flex:none}
+.grp{background:color-mix(in srgb,var(--ac) 7%,transparent);border-radius:14px;padding:6px;margin-bottom:6px}
+.grp .gh{display:flex;align-items:center;gap:8px;padding:2px 4px 6px}
+.grp .gh b{font-size:15px}
+.grp .row{margin-bottom:4px}
 .inv .sent{color:var(--ok);font-weight:700;background:color-mix(in srgb,var(--ok) 16%,transparent);padding:1px 6px;border-radius:6px}
 .inv .debt{display:block;color:var(--bad);font-size:11.5px;font-weight:600}
 .inv .nt{margin-top:2px;font-size:12px;color:var(--tx);opacity:.85}
@@ -442,7 +446,10 @@ const L={hang:()=>itemRows(0),kho:()=>itemRows(1),
  gan(){const tk=phr(ui.q),r=[];let more=false;
   for(const i of S.inv){for(const l of i.lines||[]){const s=nrm(l.name+' '+l.code).replace(/\s+/g,' ');if(hit(s,tk)){if(r.length>=ui.lim){more=true;break}r.push({...l,id:i.id,ts:i.ts,cust:i.cust})}}if(more)break}
   return (r.length?r.map(l=>`<div class="row" data-act="inv" data-v="${esc(l.id)}"><div class="g"><b>${esc(l.name)}</b><small>${esc(l.code)} · ${esc(l.cust)} · ${dt(l.ts)}</small></div><div style="text-align:right"><div class="p">${money(l.price)}</div><small>SL ${l.qty}</small></div></div>`).join(''):empty(ui.q?'Không tìm thấy':'Chưa bán sản phẩm nào'))+(more?moreBtn:'')},
- cho(){const a=S.inv.filter(i=>i.status==='pending'&&fi(i));return a.length?a.map(invRow).join(''):empty('Không có hóa đơn chờ xử lý')}};
+ cho(){const a=S.inv.filter(i=>i.status==='pending'&&fi(i));if(!a.length)return empty('Không có hóa đơn chờ xử lý');
+  /* Gom các đơn chờ cùng tên khách; khách có từ 2 đơn trở lên có nút Gộp đơn */
+  const g=new Map();a.forEach(i=>{const k=i.cust||'Khách lẻ';if(!g.has(k))g.set(k,[]);g.get(k).push(i)});
+  return [...g].map(([c,l])=>l.length<2?invRow(l[0]):`<div class="grp"><div class="gh"><div class="g"><b>${esc(c)}</b><small>${l.length} đơn chờ · ${money(sum(l,i=>i.total))}</small></div><button class="btn sm${ui.cd==='m'+c?' d':' p'}" data-act="mrg" data-v="${esc(c)}">${ui.cd==='m'+c?'Xác nhận gộp?':'Gộp đơn'}</button></div>${l.map(invRow).join('')}</div>`).join('')}};
 
 const V={
 hang:()=>bar('Tìm mã, tên hàng…',scanBtn),
@@ -507,6 +514,15 @@ const pick=t=>t.parentNode.querySelectorAll('.chip').forEach(x=>x.classList.togg
 A.close=()=>{if(ui.dr){const id=ui.dr.id;return M(`<h3>Thoát mà không lưu?</h3><p>Các thay đổi sẽ không được thực hiện.</p><div class="ac"><button class="btn" data-act="inv" data-v="${esc(id)}">Tiếp tục sửa</button><button class="btn p" data-act="discard">Thoát</button></div>`)}ui.pe=null;ui.pf=false;ui.rp=null;closeM()};
 A.discard=()=>{ui.dr=null;A.close()};
 A.tab=v=>{ui.tab=v;ui.nc=null;ui.q='';ui.lim=60;render();scrollTo(0,0)};
+/* Gộp các đơn chờ của 1 khách vào đơn mới nhất: cộng sản phẩm (trùng mã + giá thì cộng số lượng), cộng tiền khách trả, nối ghi chú */
+A.mrg=c=>{if(ui.cd!=='m'+c){ui.cd='m'+c;return renderList()}ui.cd=null;
+ const l=S.inv.filter(i=>i.status==='pending'&&(i.cust||'Khách lẻ')===c).sort((x,y)=>x.ts-y.ts);if(l.length<2)return renderList();
+ const tg=l[l.length-1],rest=l.slice(0,-1),lines=[];
+ for(const i of l)for(const x of i.lines||[]){const o=lines.find(y=>y.code===x.code&&y.name===x.name&&y.price===x.price);if(o)o.qty+=x.qty;else lines.push({...x})}
+ const total=sum(lines,x=>x.price*x.qty),paid=sum(l,i=>i.paid||0),note=[...new Set(l.map(i=>(i.note||'').trim()).filter(Boolean))].join('; ');
+ updInv(tg.id,{lines,total,profit:sum(lines,lineProfit),paid,note},[`Gộp đơn: ${rest.map(i=>(i.no||i.id)+' ('+money(i.total)+')').join(', ')}`,`Tổng tiền: ${money(tg.total)} → ${money(total)}`]);
+ for(const b of rest){logAct({k:'inv',ref:b.id,name:b.cust||'Khách lẻ',del:1,ch:[`Gộp vào đơn ${tg.no||tg.id}: xóa hóa đơn ${money(b.total)} (${dt(b.ts)})`],snap:b});rmInv(b.id)}
+ toast(`Đã gộp ${l.length} đơn của ${c}`)};
 A.ncust=v=>{ui.nc=v||null;render();scrollTo(0,0)};
 A.sub=v=>{ui.sub=v;ui.nc=null;ui.q='';ui.lim=60;render()};
 A.more=()=>{ui.lim+=60;renderList()};
