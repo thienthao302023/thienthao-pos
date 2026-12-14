@@ -605,11 +605,8 @@ A.add=id=>{const it=IDX.get(id);if(!it)return;const rp=recent(it.code),cc=curCar
 <label>Thêm vào giỏ</label><div class="chips wrap">${sortedCarts().map(c=>`<button class="btn chip ${cc&&c.id===cc.id?'on':''}" data-act="ac" data-v="${c.id}">${esc(c.name)}</button>`).join('')}<button class="btn chip ${cc?'':'on'}" data-act="ac" data-v="new">+ Giỏ mới</button></div>
 <div class="ac"><button class="btn" data-act="close">Hủy</button><button class="btn p" data-act="addok">Thêm vào giỏ</button></div>`)};
 A.rpmore=id=>{ui.rpAll=!ui.rpAll;A.view(id,true)};
-/* Bấm 1 dòng giá gần đây → thêm 1 cái vào giỏ đang chọn với đúng giá đó */
-A.rpadd=v=>{const k=v.lastIndexOf(','),it=IDX.get(v.slice(0,k)),price=Number(v.slice(k+1));if(!it)return;
- const c=curCart()||newCart(),lines=c.lines.map(x=>({...x})),l=lines.find(x=>x.code===it.code&&x.price===price);
- if(l)l.qty++;else lines.push({code:it.code,name:it.name,cost:it.cost,price,qty:1});
- upCart(c,{lines});ui.cart=c.id;closeM();toast('Đã thêm vào '+c.name+' · '+money(price))};
+/* Bấm 1 dòng giá gần đây → mở bảng "+ Giỏ" với đơn giá đã chọn */
+A.rpadd=v=>{const k=v.lastIndexOf(','),id=v.slice(0,k),price=Number(v.slice(k+1));if(!IDX.get(id))return;A.add(id);const ap=$('#ap'),sl=$('#aps');if(ap)ap.value=fmt(price);if(sl&&[...sl.options].some(o=>Number(o.value)===price))sl.value=String(price)};
 A.aqd=v=>{const e=$('#aq');e.value=Math.max(1,(num(e.value)||1)+Number(v))};
 A.apd=v=>{const e=$('#ap');e.value=fmt(Math.max(0,num(e.value)+Number(v)))};
 A.ac=(v,t)=>{ui.ad.cart=v;pick(t)};
