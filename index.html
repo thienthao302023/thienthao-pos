@@ -43,7 +43,7 @@ td.r,th.r{text-align:right}
 .st::before{content:"●";color:var(--wn);margin-right:4px}
 .st.ok::before{color:var(--ok)}
 .st.bad{color:#fca5a5;cursor:pointer}.st.bad::before{color:var(--bad)}
-#upd{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);transform:translateX(-50%);z-index:45;background:var(--ok);color:#fff;font-weight:700;font-size:13px;padding:8px 14px;border-radius:20px;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer;white-space:nowrap}
+#upd{border:0;font-family:inherit;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);transform:translateX(-50%);z-index:45;background:var(--ok);color:#fff;font-weight:700;font-size:13px;padding:8px 14px;border-radius:20px;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer;white-space:nowrap}
 #sub{padding:0 12px 8px;max-width:960px;margin:auto}
 #sub .seg{display:flex;gap:3px;background:rgba(255,255,255,.08);border-radius:11px;padding:3px;margin-bottom:7px}
 #sub .seg button{flex:1;border:0;background:none;color:#c9cdd2;font:inherit;font-size:13.5px;font-weight:600;padding:6px 0;border-radius:8px;cursor:pointer}
@@ -487,7 +487,7 @@ function ensureLogin(){return new Promise(async res=>{
 /* Báo có bản app mới trên GitHub (so nội dung trang với lúc mở) */
 let resync=null,verH=null;
 async function chkVer(){try{const t=await (await fetch('./',{cache:'no-store'})).text();let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;
- if(verH===null)verH=h;else if(h!==verH&&!$('#upd')){const b=document.createElement('div');b.id='upd';b.textContent='Có bản cập nhật mới · Bấm để tải lại';b.onclick=()=>location.reload();document.body.appendChild(b)}}catch(e){}}
+ if(verH===null)verH=h;else if(h!==verH&&!$('#upd')){const b=document.createElement('button');b.id='upd';b.type='button';b.textContent='Có bản cập nhật mới · Bấm để tải lại';b.onclick=e=>{e.preventDefault();location.reload()};document.body.appendChild(b)}}catch(e){}}
 chkVer();setInterval(chkVer,10*60e3);
 /* Cập nhật nhanh: gửi thay đổi còn chờ, lấy phần dữ liệu mới; có bản giao diện mới thì tải lại trang */
 async function softSync(){if(!DB){location.reload();return new Promise(()=>{})}
