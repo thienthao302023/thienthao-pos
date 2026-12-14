@@ -78,6 +78,22 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 /* Kho: thanh tìm kiếm + nút luôn dính trên đầu khi cuộn */
 /* Nhãn lỗi trong tab Cần sửa */
 .iss{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}.iss span{font-size:11px;padding:1px 6px;border-radius:8px;background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad)}
+/* Bảng Thêm/Sửa hàng: khung giá */
+.pbox{border:1px solid var(--bd);border-radius:14px;padding:6px 12px 8px;margin-top:12px}
+.pr{display:grid;grid-template-columns:76px 1fr;align-items:center;gap:8px;margin:6px 0}
+.pr>span{color:var(--mu);font-size:13px}
+.pr .q{display:flex;gap:6px;align-items:center}
+.pr .q input{flex:1;min-width:0;height:40px;text-align:center;margin:0}
+.pr .q>.btn{width:44px;height:40px;padding:0;flex:none;font-size:18px}
+.seg{display:flex;flex:none;border:1px solid var(--bd);border-radius:10px;overflow:hidden}
+.seg .btn{border:0;border-radius:0;height:38px;min-width:40px;padding:0 10px;margin:0}
+.pr.sell{border-top:1px dashed var(--bd);padding-top:10px;margin-top:10px}
+.pr.sell>span{color:var(--tx);font-weight:700}
+.pr.sell input{height:46px;font-size:20px;font-weight:700;text-align:center;margin:0}
+.psum{text-align:right;font-size:13px;font-weight:600;color:var(--mu);margin-top:2px}
+.psum.ok{color:var(--ok)}.psum.bad{color:var(--bad)}.psum.wn{color:var(--wn)}
+.fx{display:flex;gap:6px;margin-top:10px}.fx .btn{flex:1}.fx .btn.on{border-color:var(--ac);color:var(--ac)}
+.fxb{margin-top:6px}
 .bar.kbar{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--toph,0px));z-index:8;background:var(--bg);margin:-8px -10px 8px;padding:8px 10px;box-shadow:0 6px 8px -8px rgba(0,0,0,.25)}
 .bar input[type=search]{flex:1;min-width:140px;height:38px;border-radius:12px}
 .btn{border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;padding:5px 9px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
@@ -885,15 +901,23 @@ A.dopay=c=>{const a=num($('#amt').value);if(a<=0)return toast('Nhập số tiề
 
 /* ---- Thêm / sửa hàng ---- */
 const f=(k,l,v='')=>`<label>${l}</label><input id="f_${k}" value="${esc(v)}"${/cost|price|sug/.test(k)?' inputmode="numeric"':''}>`;
-function xf(i,isNew){const c=num(i.cost),p=num(i.price);ui.xm=isNew?'pct':(i.xm==='pct'?'pct':'amt');const d=p?p-c:0,pc=ui.xm==='pct',ex=!p?'':pc?(c?Math.round(d/c*1e6)/1e4:''):d;
- return `<label id="f_lb">Giá bán (${pc?'+ '+(ex||0)+'% = +'+money(d):'+ '+money(d)})</label><input id="f_price" inputmode="numeric" value="${p||''}"><label>Cộng thêm vào giá gốc</label><div class="chips"><button class="btn chip${pc?' on':''}" data-act="xm" data-v="pct">+ %</button><button class="btn chip${pc?'':' on'}" data-act="xm" data-v="amt">+ Tiền</button></div><input id="f_ex" inputmode="decimal" placeholder="Nhập số % hoặc số tiền" value="${ex}">`}
-A.xm=(v,t)=>{if(v!==ui.xm){const c=num($('#f_cost').value),p=num($('#f_price').value),d=p-c;$('#f_ex').value=!p?'':v==='pct'?(c?Math.round(d/c*1e6)/1e4:''):d}ui.xm=v;pick(t);A.xcalc()};
+/* Khung giá trong bảng Thêm/Sửa hàng: Giá gốc → Cộng thêm → Giá bán (theo thứ tự tính) */
+const r2=x=>Math.round(x*100)/100,pcs=x=>String(r2(x)).replace('.',',');
+function psum(c,p){if(!p)return {t:'Chưa có giá bán',k:''};if(!c)return {t:'Chưa có giá gốc',k:'bad'};const d=p-c;return d<0?{t:`Lỗ ${money(-d)} (−${pcs(-d/c*100)}%)`,k:'bad'}:d===0?{t:'Hòa vốn (bán bằng giá gốc)',k:'wn'}:{t:`Lời ${money(d)} (${pcs(d/c*100)}%)`,k:'ok'}}
+function psumSet(){const e=$('#f_lb');if(!e)return;const r=psum(num($('#f_cost').value),num($('#f_price').value));e.textContent=r.t;e.className='psum '+r.k}
+function xf(i,isNew){const c=num(i.cost),p=num(i.price);ui.xm=isNew?'pct':(i.xm==='pct'?'pct':'amt');const d=p?p-c:0,pc=ui.xm==='pct',ex=!p?'':pc?(c?r2(d/c*100):''):d,sm=psum(c,p),stp=v=>`<button class="btn" data-act="fcstep" data-v="${v}">${v<0?'−':'+'}</button>`;
+ return `<div class="pbox">
+<div class="pr"><span>Giá gốc</span><div class="q">${stp(-1000)}<input id="f_cost" inputmode="numeric" placeholder="0" value="${c?fmt(c):''}">${stp(1000)}</div></div>
+<div class="pr"><span>Cộng thêm</span><div class="q"><div class="seg"><button class="btn chip${pc?' on':''}" data-act="xm" data-v="pct">%</button><button class="btn chip${pc?'':' on'}" data-act="xm" data-v="amt">đ</button></div><input id="f_ex" inputmode="decimal" placeholder="${pc?'Số %':'Số tiền'}" value="${ex}"></div></div>
+<div class="pr sell"><span>Giá bán</span><input id="f_price" inputmode="numeric" placeholder="Để trống" value="${p?fmt(p):''}"></div>
+<div id="f_lb" class="psum ${sm.k}">${sm.t}</div></div>`}
+A.xm=(v,t)=>{if(v!==ui.xm){const c=num($('#f_cost').value),p=num($('#f_price').value),d=p-c,e=$('#f_ex');e.value=!p?'':v==='pct'?(c?r2(d/c*100):''):d;e.placeholder=v==='pct'?'Số %':'Số tiền'}ui.xm=v;pick(t);A.xcalc()};
 /* Gõ giá bán → tự suy ra +% hoặc +tiền so với giá gốc */
-A.pcalc=()=>{setTimeout(A.fdirty,0);const c=num($('#f_cost').value),p=num($('#f_price').value),d=p-c,ex=ui.xm==='pct'?(c?Math.round(d/c*1e4)/100:0):d;$('#f_ex').value=p?ex:'';const lb=$('#f_lb');if(lb)lb.textContent=ui.xm==='pct'?`Giá bán (+ ${ex}% = +${money(d)})`:`Giá bán (+ ${money(d)})`};
-A.xcalc=()=>{setTimeout(A.fdirty,0);if(!String($('#f_ex').value).trim()){$('#f_price').value='';const lb=$('#f_lb');if(lb)lb.textContent='Giá bán';return}/* chưa nhập +% / +tiền → để trống giá bán */const c=num($('#f_cost').value),e=parseFloat(String($('#f_ex').value).replace(',','.'))||0;$('#f_price').value=ui.xm==='pct'?Math.round(c*(1+e/100)):Math.round(c+e);const lb=$('#f_lb');if(lb)lb.textContent=ui.xm==='pct'?`Giá bán (+ ${e}% = +${money(c*e/100)})`:`Giá bán (+ ${money(e)})`};
+A.pcalc=()=>{setTimeout(A.fdirty,0);const c=num($('#f_cost').value),p=num($('#f_price').value),d=p-c;$('#f_ex').value=!p?'':ui.xm==='pct'?(c?r2(d/c*100):''):d;psumSet()};
+A.xcalc=()=>{setTimeout(A.fdirty,0);const ev=String($('#f_ex').value).trim();if(!ev){$('#f_price').value='';psumSet();return}/* chưa nhập phần cộng thêm → để trống giá bán */const c=num($('#f_cost').value),e=parseFloat(ev.replace(',','.'))||0,np=Math.max(0,ui.xm==='pct'?Math.round(c*(1+e/100)):Math.round(c+e));$('#f_price').value=np?fmt(np):'';psumSet()};
 /* Mã 13 số mới có số kiểm tra EAN-13 đúng, in thành mã vạch quét ra đúng y mã */
 const genCode=()=>{let c;do{c=String(1+Math.floor(Math.random()*9));for(let k=0;k<11;k++)c+=Math.floor(Math.random()*10);let s=0;for(let k=11,w=3;k>=0;k--,w=4-w)s+=(+c[k])*w;c+=(10-s%10)%10}while(IDX.has(slug(c)));return c};
-function form(i,old){M(`<h3>${old?'Sửa hàng':'Thêm hàng'}</h3><label>Mã hàng</label><div style="display:flex;gap:6px"><input id="f_code" value="${esc(i.code||(old?'':genCode()))}" style="flex:1"><button class="btn" data-act="scanf" aria-label="Quét mã">📷</button></div><div id="w_code" class="mu" style="color:var(--bad)"></div>${f('name','Tên hàng',i.name)}<div id="w_name" class="mu" style="color:var(--bad)"></div><label>Giá gốc</label><div class="q" style="gap:6px"><button class="btn" style="width:44px;height:38px;padding:0;flex:none;font-size:18px" data-act="fcstep" data-v="-1000">−</button><input id="f_cost" inputmode="numeric" value="${esc(i.cost??'')}" style="flex:1;text-align:center"><button class="btn" style="width:44px;height:38px;padding:0;flex:none;font-size:18px" data-act="fcstep" data-v="1000">+</button></div>${xf(i,!old)}${old?frp(i)+fhs(i):''}${f('note','Ghi chú',i.note)}<div class="ac"><button class="btn" data-act="close">Hủy</button>${old?`<button class="btn d" data-act="delitem" data-v="${esc(old)}">Xóa</button>`:''}<button class="btn p" data-act="saveitem" data-v="${esc(old||'')}">Lưu</button></div>`);A.chk()}
+function form(i,old){M(`<h3>${old?'Sửa hàng':'Thêm hàng'}</h3><label>Mã hàng</label><div style="display:flex;gap:6px"><input id="f_code" value="${esc(i.code||(old?'':genCode()))}" style="flex:1"><button class="btn" data-act="scanf" aria-label="Quét mã">📷</button></div><div id="w_code" class="mu" style="color:var(--bad)"></div>${f('name','Tên hàng',i.name)}<div id="w_name" class="mu" style="color:var(--bad)"></div>${xf(i,!old)}${old?`<div class="fx">${frpBtn(i)}${fhsBtn(i)}</div>${frpBox(i)}${fhsBox(i)}`:''}${f('note','Ghi chú',i.note)}<div class="ac"><button class="btn" data-act="close">Hủy</button>${old?`<button class="btn d" data-act="delitem" data-v="${esc(old)}">Xóa</button>`:''}<button class="btn p" data-act="saveitem" data-v="${esc(old||'')}">Lưu</button></div>`);A.chk()}
 A.chk=()=>{const c=$('#f_code'),n=$('#f_name'),sv=$('.mb [data-act=saveitem]');if(!c||!n||!sv)return;const old=sv.dataset.v,cv=c.value.trim(),nv=nrm(n.value.trim());
  const dc=cv&&slug(cv)!==old&&IDX.has(slug(cv)),dn=nv&&S.items.some(x=>x.id!==old&&nrm(x.name)===nv);
  $('#w_code').textContent=dc?'Mã hàng này đã có: '+IDX.get(slug(cv)).name:'';$('#w_name').textContent=dn?'Tên hàng này đã có, hãy đặt tên khác':'';A.fdirty()};
@@ -904,17 +928,21 @@ A.fdirty=()=>{const sv=$('.mb [data-act=saveitem]');if(!sv)return;const g=k=>(($
  sv.disabled=!ok};
 A.new=()=>form({});
 /* Sửa hàng: nút ẩn/hiện giá bán gần đây, bấm 1 dòng để lấy giá đó làm giá bán */
-function frp(i){const rp=recent(i.code).slice(0,ui.frpAll?20:5),n=recent(i.code).length;return `<button class="btn sm" style="width:100%;margin-top:8px" data-act="frptog">${ui.frp?'🙈 Ẩn giá bán gần đây':'👁 Hiện giá bán gần đây'+(n?' ('+n+')':'')}</button><div id="f_rp"${ui.frp?'':' hidden'}>${n?`<table>${rp.map(r=>`<tr data-act="frppick" data-v="${r.p}" style="cursor:pointer"><td>${esc(r.c)} (${dd(r.t)})</td><td class="r"><b>${money(r.p)}</b></td></tr>`).join('')}</table><small class="mu">Bấm vào một giá để dùng làm giá bán</small>${n>5?`<button class="btn sm" style="width:100%;margin-top:4px" data-act="frpmore">${ui.frpAll?'Thu gọn':'Hiện thêm ('+(n-5)+')'}</button>`:''}`:'<div class="mu">Chưa có giá bán trước đây</div>'}</div>`}
-A.frptog=(v,t)=>{ui.frp=!ui.frp;const d=$('#f_rp');if(d)d.hidden=!ui.frp;const n=recent(($('#f_code')||{}).value||'').length;t.textContent=ui.frp?'🙈 Ẩn giá bán gần đây':'👁 Hiện giá bán gần đây'+(n?' ('+n+')':'')};
-A.frpmore=(v,t)=>{ui.frpAll=!ui.frpAll;const d=$('#f_rp'),w=document.createElement('div');w.innerHTML=frp({code:($('#f_code')||{}).value||''});d.replaceWith(w.querySelector('#f_rp'))};
+const frpTx=n=>(ui.frp?'▲ ':'▼ ')+'Giá bán gần đây'+(n?' ('+n+')':'');
+const frpBtn=i=>`<button class="btn sm${ui.frp?' on':''}" data-act="frptog">${frpTx(recent(i.code).length)}</button>`;
+function frpBox(i){const all=recent(i.code),n=all.length,rp=all.slice(0,ui.frpAll?20:5);return `<div id="f_rp" class="fxb"${ui.frp?'':' hidden'}>${n?`<table>${rp.map(r=>`<tr data-act="frppick" data-v="${r.p}" style="cursor:pointer"><td>${esc(r.c)} (${dd(r.t)})</td><td class="r"><b>${money(r.p)}</b></td></tr>`).join('')}</table><small class="mu">Bấm vào một giá để dùng làm giá bán</small>${n>5?`<button class="btn sm" style="width:100%;margin-top:4px" data-act="frpmore">${ui.frpAll?'Thu gọn':'Hiện thêm ('+(n-5)+')'}</button>`:''}`:'<div class="mu">Chưa có giá bán trước đây</div>'}</div>`}
+A.frptog=(v,t)=>{ui.frp=!ui.frp;const d=$('#f_rp');if(d)d.hidden=!ui.frp;t.classList.toggle('on',ui.frp);t.textContent=frpTx(recent(($('#f_code')||{}).value||'').length)};
+A.frpmore=()=>{ui.frpAll=!ui.frpAll;const d=$('#f_rp'),w=document.createElement('div');w.innerHTML=frpBox({code:($('#f_code')||{}).value||''});d.replaceWith(w.firstElementChild)};
 /* Sửa hàng: nút ẩn/hiện lịch sử chỉnh sửa của món hàng */
-function fhs(i){const n=(i.hist||[]).length;return `<button class="btn sm" style="width:100%;margin-top:6px" data-act="fhstog" data-v="${n}">${ui.fhs?'🙈 Ẩn lịch sử chỉnh sửa':'🕘 Lịch sử chỉnh sửa'+(n?' ('+n+')':'')}</button><div id="f_hs"${ui.fhs?'':' hidden'}>${histHtml(i.hist)}</div>`}
-A.fhstog=(v,t)=>{ui.fhs=!ui.fhs;const d=$('#f_hs');if(d)d.hidden=!ui.fhs;const n=+v;t.textContent=ui.fhs?'🙈 Ẩn lịch sử chỉnh sửa':'🕘 Lịch sử chỉnh sửa'+(n?' ('+n+')':'')};
+const fhsTx=n=>(ui.fhs?'▲ ':'▼ ')+'Lịch sử sửa'+(n?' ('+n+')':'');
+const fhsBtn=i=>`<button class="btn sm${ui.fhs?' on':''}" data-act="fhstog" data-v="${(i.hist||[]).length}">${fhsTx((i.hist||[]).length)}</button>`;
+const fhsBox=i=>`<div id="f_hs" class="fxb"${ui.fhs?'':' hidden'}>${histHtml(i.hist)}</div>`;
+A.fhstog=(v,t)=>{ui.fhs=!ui.fhs;const d=$('#f_hs');if(d)d.hidden=!ui.fhs;t.classList.toggle('on',ui.fhs);t.textContent=fhsTx(+v)};
 /* Sửa hàng: nút − / + giá gốc (bước 1.000), giữ nguyên phần cộng thêm → giá bán tính lại */
-A.fcstep=v=>{const e=$('#f_cost');if(!e)return;e.value=Math.max(0,num(e.value)+Number(v));A.xcalc()};
+A.fcstep=v=>{const e=$('#f_cost');if(!e)return;const n=Math.max(0,num(e.value)+Number(v));e.value=n?fmt(n):'';A.xcalc()};
 /* Tab Cần sửa: chọn bộ lọc lỗi */
 A.iss=v=>{ui.iss=v;ui.lim=60;renderList()};
-A.frppick=v=>{$('#f_price').value=v;A.pcalc()};
+A.frppick=v=>{$('#f_price').value=fmt(v);A.pcalc()};
 /* Kho: bấm vào giá gốc / giá bán để sửa nhanh ngay trên dòng */
 A.kq=(v,t)=>{if(t.querySelector('input'))return;const k=v.lastIndexOf(','),id=v.slice(0,k),f=v.slice(k+1),it=IDX.get(id);if(!it)return;
  t.innerHTML=`<input inputmode="numeric" value="${it[f]?fmt(it[f]):''}" data-kq="${esc(v)}">`;const e=t.firstChild;e.focus();e.select();
@@ -1120,7 +1148,7 @@ document.addEventListener('click',e=>{if(e.target.id==='modal'){const o=downOut;
 ['mousedown','pointerdown'].forEach(ev=>document.addEventListener(ev,e=>{if(e.target.closest&&e.target.closest('.cl'))e.preventDefault()}));
 let qt=0;
 document.addEventListener('input',e=>{const t=e.target,id=t.id;
- if(id==='ap'||id==='le_p'||id==='amt'||id==='tp_'||t.dataset.ip||t.dataset.kq||t.dataset.lf==='price'){const n=num(t.value);t.value=n?fmt(n):''}   // tự thêm dấu chấm ngăn cách tiền
+ if(id==='ap'||id==='le_p'||id==='f_cost'||id==='f_price'||id==='amt'||id==='tp_'||t.dataset.ip||t.dataset.kq||t.dataset.lf==='price'){const n=num(t.value);t.value=n?fmt(n):''}   // tự thêm dấu chấm ngăn cách tiền
  if(id==='q'){ui.q=t.value;ui.lim=60;clearTimeout(qt);qt=setTimeout(renderList,150)}
  else if(id==='iq')A.irs();
  else if(id==='le_p')leCostShow();
