@@ -782,17 +782,20 @@ function drawB(x,i,title,W,P,dry){let y=P;const L=(c)=>{if(!dry)c()};x.fillStyle
  T('Ngày bán: '+p2(d0.getDate())+'/'+p2(d0.getMonth()+1)+'/'+d0.getFullYear()+' '+p2(d0.getHours())+':'+p2(d0.getMinutes()),30,'left');
  if(i.note)T('Ghi chú: '+i.note,30,'left');y+=6;
  const F=28,pd=6,lh=Math.round(F*1.25),rows=(i.lines||[]).slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'vi',{sensitivity:'base'}));
- const mw=(t,b)=>{FN(F,b);return x.measureText(String(t)).width};
- const cw=(h,vals)=>Math.ceil(Math.max(mw(h,1),...vals.map(v=>mw(v))))+2*pd;
- const w1=cw('SL',rows.map(l=>l.qty)),w2=cw('Đ.GIÁ',rows.map(l=>fmt(l.price))),w3=cw('T.TIỀN',rows.map(l=>fmt(l.price*l.qty))),w0=W-2*P-w1-w2-w3,X=[P,P+w0,P+w0+w1,P+w0+w1+w2,W-P];
+ const X=[P,P+Math.round((W-2*P)*.5),0,0,W-P];
  const box=(x0,x1,h)=>L(()=>{x.lineWidth=2;x.strokeRect(x0,y,x1-x0,h)});
- const cell=(t,c0,c1,al,b,h)=>{FN(F,b);x.textAlign=al;const ls=wrapT(x,String(t),X[c1]-X[c0]-2*pd);ls.forEach((s,k)=>L(()=>x.fillText(s,al==='left'?X[c0]+pd:al==='right'?X[c1]-pd:(X[c0]+X[c1])/2,y+pd+k*lh+(h?(h-2*pd-ls.length*lh)/2:0))));return ls.length*lh+2*pd};
- const lineH=(t,c0,c1,b)=>{FN(F,b);return wrapT(x,String(t),X[c1]-X[c0]-2*pd).length*lh+2*pd};
- if(rows.length){const h=lh+2*pd;['SẢN PHẨM','SL','Đ.GIÁ','T.TIỀN'].forEach((t,k)=>{box(X[k],X[k+1],h);cell(t,k,k+1,'center',1,h)});y+=h;
-  for(const l of rows){const h=lineH(l.name,0,1);[[l.name,'left'],[l.qty,'right'],[fmt(l.price),'right'],[fmt(l.price*l.qty),'right']].forEach(([t,al],k)=>{box(X[k],X[k+1],h);cell(t,k,k+1,al,0,h)});y+=h}}
- const sumRow=(a,v)=>{const h=Math.max(lineH(a,0,1,1),lh+2*pd);box(X[0],X[1],h);box(X[1],X[4],h);cell(a,0,1,'right',1,h);cell(fmt(v)+' VNĐ',1,4,'right',1,h);y+=h};
+ const cell=(t,c0,c1,al,b,h,sz)=>{FN(sz||F,b);x.textAlign=al;const l2=Math.round((sz||F)*1.25),ls=wrapT(x,String(t),X[c1]-X[c0]-2*pd);ls.forEach((s,k)=>L(()=>x.fillText(s,al==='left'?X[c0]+pd:al==='right'?X[c1]-pd:(X[c0]+X[c1])/2,y+pd+k*l2+(h?(h-2*pd-ls.length*l2)/2:0))));return ls.length*l2+2*pd};
+ const lineH=(t,c0,c1,b,sz)=>{FN(sz||F,b);return wrapT(x,String(t),X[c1]-X[c0]-2*pd).length*Math.round((sz||F)*1.25)+2*pd};
+ /* Mỗi sản phẩm 2 dòng: "1. Tên hàng" (in đậm, đủ bề ngang) rồi "SL × Đơn giá ........ Thành tiền" */
+ if(rows.length){const y0=y,iw=W-2*P-2*pd;
+  L(()=>{x.fillStyle='#000';x.fillRect(P,y,W-2*P,lh+2*pd);x.fillStyle='#fff';FN(F,1);x.textAlign='left';x.fillText('SẢN PHẨM',P+pd,y+pd);x.textAlign='right';x.fillText('T.TIỀN',W-P-pd,y+pd);x.fillStyle='#000'});y+=lh+2*pd;
+  rows.forEach((l,k)=>{FN(F,1);x.textAlign='left';const ls=wrapT(x,(k+1)+'. '+l.name,iw);y+=pd;ls.forEach(s=>{L(()=>x.fillText(s,P+pd,y));y+=lh});
+   FN(F,0);L(()=>{x.textAlign='left';x.fillText('    '+l.qty+' × '+fmt(l.price),P+pd,y)});FN(F,1);L(()=>{x.textAlign='right';x.fillText(fmt(l.price*l.qty),W-P-pd,y)});y+=lh+pd;
+   if(k<rows.length-1)L(()=>{x.lineWidth=1;x.setLineDash([4,4]);x.beginPath();x.moveTo(P+pd,y+.5);x.lineTo(W-P-pd,y+.5);x.stroke();x.setLineDash([])})});
+  L(()=>{x.lineWidth=2;x.strokeRect(P,y0,W-2*P,y-y0)})}
+ const sumRow=(a,v,sz)=>{const h=Math.max(lineH(a,0,1,1,sz),Math.round((sz||F)*1.25)+2*pd);box(X[0],X[1],h);box(X[1],X[4],h);cell(a,0,1,'right',1,h,sz);cell(fmt(v)+' VNĐ',1,4,'right',1,h,sz);y+=h};
  if(rows.length&&i.total)sumRow('Tổng cộng:',i.total);
- if(i.id){const o=sum(S.inv.filter(z=>z.cust===i.cust&&z.id!==i.id&&z.ts<i.ts),z=>z.total-z.paid);if(o)sumRow('Đơn cũ còn:',o);if(i.paid)sumRow('Khách trả:',i.paid);if(o||i.paid)sumRow('Tổng cộng còn:',i.total+o-i.paid)}
+ if(i.id){const o=sum(S.inv.filter(z=>z.cust===i.cust&&z.id!==i.id&&z.ts<i.ts),z=>z.total-z.paid);if(o)sumRow('Đơn cũ còn:',o);if(i.paid)sumRow('Khách trả:',i.paid);if(o||i.paid)sumRow('Tổng cộng còn:',i.total+o-i.paid,32)}
  const bk=ui.bank&&bankOf(ui.bank);
  if(bk&&window.QRGen){y+=16;const q=new QRGen(-1,QRGen.ECL.M);q.addData(vietqr(bk.bin,bk.stk));q.make();const n=q.getModuleCount(),m=Math.floor(464/(n+8)),sz=m*(n+8),ox=Math.round((W-sz)/2);
   L(()=>{x.fillStyle='#fff';x.fillRect(ox,y,sz,sz);x.fillStyle='#000';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))x.fillRect(ox+(c+4)*m,y+(r+4)*m,m,m)});y+=sz+4;
