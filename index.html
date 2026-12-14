@@ -346,7 +346,7 @@ function putCart(id,d){const o=S.carts.find(x=>x.id===id);if(o)Object.assign(o,d
 function rmCart(id){S.carts=S.carts.filter(x=>x.id!==id);sched();if(DB)DB.collection('carts').doc(id).delete().catch(()=>{})}
 const sortedCarts=()=>S.carts.slice().sort((a,b)=>a.ts-b.ts);
 const curCart=()=>S.carts.find(c=>c.id===ui.cart)||sortedCarts()[0];
-function newCart(){const c={name:'Giỏ '+(S.carts.length+1),cust:'',paid:'',lines:[],ts:Date.now()};const id='c'+c.ts.toString(36);ui.cart=id;putCart(id,c);return S.carts.find(x=>x.id===id)}
+function newCart(){const used=new Set(S.carts.map(x=>x.name));let n=1;while(used.has('Giỏ '+n))n++;const c={name:'Giỏ '+n,cust:'',paid:'',lines:[],ts:Date.now()};const id='c'+c.ts.toString(36);ui.cart=id;putCart(id,c);return S.carts.find(x=>x.id===id)}
 function upCart(c,p){Object.assign(c,p);const {id,...d}=c;putCart(id,d)}
 const cartCount=()=>{const c=curCart();return c?sum(c.lines,l=>l.qty):0};
 
@@ -388,6 +388,7 @@ function mkDB(){
   }},
   orderBy:(f,dir)=>coll(name,{...cfg,ord:f,dir}),
   limit:n=>coll(name,{...cfg,lim:n}),
+  small:()=>coll(name,{...cfg,small:true}),
   onSnapshot(cb,err,ok){
    const cache=new Map();let alive=true,subd=false;
    if(!caches.has(name))caches.set(name,new Set());caches.get(name).add(cache);
@@ -400,7 +401,7 @@ function mkDB(){
    const upd=x=>{const t=Date.parse(x.updated_at);if(t>since)since=t};
    async function load(full){
     try{
-     if(full!==true&&(!since||Date.now()-lastFull>6*3600e3))full=true;
+     if(cfg.small||(full!==true&&(!since||Date.now()-lastFull>6*3600e3)))full=true;
      const PG=1000,lim=cfg.lim||1e9,seen=new Set(),gt=full?null:new Date(since-15*60e3).toISOString();let from=0,got=0;
      while(alive&&got<lim){
       let q=sb.from(T).select('id,data,updated_at').eq('coll',name);
@@ -419,7 +420,7 @@ function mkDB(){
    const mkCh=()=>{const c=sb.channel('c-'+name+'-'+Math.random().toString(36).slice(2))
     .on('postgres_changes',{event:'INSERT',schema:'public',table:T,filter:'coll=eq.'+name},p=>apply(p.new))
     .on('postgres_changes',{event:'UPDATE',schema:'public',table:T,filter:'coll=eq.'+name},p=>apply(p.new))
-    .on('postgres_changes',{event:'DELETE',schema:'public',table:T},p=>{const o=p.old||{};if(o.coll!==name||busy(o.id))return;if(cache.delete(o.id))emit([{type:'removed',id:o.id}])})
+    .on('postgres_changes',{event:'DELETE',schema:'public',table:T},p=>{const o=p.old||{};if((o.coll&&o.coll!==name)||!o.id||busy(o.id))return;if(cache.delete(o.id))emit([{type:'removed',id:o.id}])})
     .subscribe((s,e)=>{if(!alive||c!==ch)return;if(s==='SUBSCRIBED'){if(subd)load();subd=true}else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT'||s==='CLOSED'){if(err)err({message:'Realtime '+s+(e&&e.message?' '+e.message:'')})}});return c};
    let ch=mkCh();
    /* Đồng bộ lại: kênh thời gian thực bị ngắt (app chạy nền, mất mạng…) thì tạo lại kênh, rồi tải lại toàn bộ dữ liệu */
@@ -463,8 +464,8 @@ function ensureLogin(){return new Promise(async res=>{
   /* Hóa đơn bị xóa / gộp ở máy khác: dựa vào nhật ký để bỏ khỏi máy này (tải phần mới không thấy được dòng đã xóa) */
   let rm=0;s.docChanges().forEach(c=>{if(c.type==='removed')return;const e=c.doc.data();if(e.k!=='inv'||e.restored)return;const ids=e.del?[e.ref]:e.mrg&&e.snaps?e.snaps.slice(1).map(x=>x.id):[];ids.forEach(id=>{const i=INV[id];if(i&&(i.ts||0)<=e.ts){delete INV[id];rm++}})});if(rm)rbInv();
   if(ui.tab==='cfg'&&ui.sub==='log')sched()},()=>{});
- DB.collection('cfg').onSnapshot(s=>{const d=s.docs.find(x=>x.id==='shop');S.cfg=d?d.data():{};const ep=s.docs.find(x=>x.id==='epoch'),et=ep?ep.data().ts||0:0;if(et>(+localStorage.getItem('tt_epoch')||0)){try{localStorage.setItem('tt_epoch',et)}catch(e){}DB.full()}if(ui.tab==='cfg'&&ui.sub==='cd')sched()},()=>{});
- DB.collection('carts').onSnapshot(s=>{S.carts=s.docs.map(d=>({id:d.id,...d.data()}));sched()},er,ok);
+ DB.collection('cfg').small().onSnapshot(s=>{const d=s.docs.find(x=>x.id==='shop');S.cfg=d?d.data():{};const ep=s.docs.find(x=>x.id==='epoch'),et=ep?ep.data().ts||0:0;if(et>(+localStorage.getItem('tt_epoch')||0)){try{localStorage.setItem('tt_epoch',et)}catch(e){}DB.full()}if(ui.tab==='cfg'&&ui.sub==='cd')sched()},()=>{});
+ DB.collection('carts').small().onSnapshot(s=>{S.carts=s.docs.map(d=>({id:d.id,...d.data()}));sched()},er,ok);
  subInv();render();
  /* Quay lại app (mở từ nền), có mạng lại, hoặc kênh bị ngắt → đồng bộ lại, không cần tải lại trang */
  let lastRs=Date.now();resync=f=>{if(document.hidden||(f!==true&&Date.now()-lastRs<3000))return;lastRs=Date.now();DB.retry();chkVer();if(!DB.qlen()){st.textContent='Đang đồng bộ…';st.className='st'}try{sb.realtime&&sb.realtime.connect()}catch(e){}DB.resync()};
