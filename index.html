@@ -188,7 +188,10 @@ const p2=n=>String(n).padStart(2,'0');
 const dk=t=>{const d=new Date(t);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
 const dt=t=>{const d=new Date(t);return p2(d.getHours())+':'+p2(d.getMinutes())+' '+p2(d.getDate())+'/'+p2(d.getMonth()+1)+'/'+String(d.getFullYear()).slice(2)};
 const dd=t=>new Date(t).toLocaleDateString('vi-VN',{day:'2-digit',month:'2-digit'});
-const nrm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').toLowerCase();
+const nrm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
+/* Tìm đúng cụm từ (không phân biệt hoa/thường, có dấu/không dấu) */
+const phr=q=>nrm(q).trim().replace(/\s+/g,' ');
+const hit=(s,p)=>!p||s.includes(p);
 /* Viết hoa chữ cái đầu mỗi từ của tên khách: "anh tính" → "Anh Tính" (giữ nguyên "Khách lẻ") */
 const tcName=s=>{s=String(s||'').normalize('NFC').trim().replace(/\s+/g,' ');if(!s)return '';if(nrm(s)==='khach le')return 'Khách lẻ';
  return s.toLocaleLowerCase('vi').replace(/(^|[\s(\-\/.,])(\p{L})/gu,(m,a,b)=>a+b.toLocaleUpperCase('vi'))};
@@ -239,7 +242,7 @@ const wer=e=>toast('Lỗi ghi dữ liệu'+(e&&e.code?' ('+e.code+')':''));
 function sched(){cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{const a=document.activeElement;if(a&&$('#main').contains(a)&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)){if(a.id==='q')renderList();else dirty=true;return}render()})}
 
 /* ---- Hàng ---- */
-function nsSet(i){NS.set(i.id,nrm(i.name+' '+i.code))}
+function nsSet(i){NS.set(i.id,nrm(i.name+' '+i.code).replace(/\s+/g,' '))}
 function rebuildItems(){const a=Object.values(OV).filter(x=>!x.del);a.sort((x,y)=>(NS.get(x.id)||'')<(NS.get(y.id)||'')?-1:1);S.items=a;IDX=new Map(a.map(i=>[i.id,i]));sched()}
 const rbItems=()=>{clearTimeout(rt);rt=setTimeout(rebuildItems,60)};
 function setItem(d){const id=slug(d.code);d.id=id;OV[id]=d;nsSet(d);return id}
@@ -247,7 +250,7 @@ function flush(ids){rebuildItems();if(DB){const a=[...new Set(ids)];for(let i=0;
 function wOv(id){return DB?DB.collection('it').doc(id).set(OV[id]).catch(wer):Promise.resolve()}
 function putItem(d,old){const id=setItem(d),ps=[];if(old&&old!==id){OV[old]={id:old,code:old,name:'',del:true};ps.push(wOv(old))}ps.push(wOv(id));rebuildItems();return Promise.all(ps)}
 /* Lọc hàng theo ô tìm kiếm (dùng cho danh sách và khi vuốt qua lại) */
-function matchItems(lim){const tk=nrm(ui.q).split(/\s+/).filter(Boolean),out=[];for(const i of S.items){const s=NS.get(i.id)||'';if(tk.every(t=>s.includes(t))){if(out.length>=lim)return{out,more:true};out.push(i)}}return{out,more:false}}
+function matchItems(lim){const tk=phr(ui.q),out=[];for(const i of S.items){const s=NS.get(i.id)||'';if(hit(s,tk)){if(out.length>=lim)return{out,more:true};out.push(i)}}return{out,more:false}}
 function recent(code){const r=[],s=new Set();for(const i of S.inv){const l=i.lines.find(x=>x.code===code);if(l&&!s.has(i.cust+'|'+l.price)){s.add(i.cust+'|'+l.price);r.push({p:l.price,c:i.cust,t:i.ts});if(r.length>=20)break}}return r}
 
 /* ---- Hóa đơn ---- */
@@ -416,8 +419,8 @@ const L={hang:()=>itemRows(0),kho:()=>itemRows(1),
  log(){const q=nrm(ui.q),a=S.log.filter(e=>!q||nrm(e.name+' '+(e.ch||[]).join(' ')).includes(q)),r=a.slice(0,ui.lim),ic={inv:'🧾',it:'📦',imp:'📥'};
   return (r.length?r.map(e=>`<div class="card log${e.del?' del':''}"><div style="display:flex;gap:8px;align-items:flex-start"><div class="g"><b>${ic[e.k]||'•'} ${e.del?'Đã xóa · ':''}${esc(e.name||'')}</b><small>${dt(e.ts)}${e.by?' · '+esc(e.by):''}</small></div>${e.del?(e.restored?'<small>✔ Đã khôi phục</small>':`<button class="btn sm p" data-act="logrs" data-v="${e.id}">Khôi phục</button>`):(e.ref&&(e.k==='inv'?INV[e.ref]:IDX.get(e.ref))?`<button class="btn sm" data-act="logopen" data-v="${e.id}">Xem</button>`:'')}</div><ul>${(e.ch||[]).slice(0,6).map(c=>`<li>${esc(c)}</li>`).join('')}${(e.ch||[]).length>6?`<li>… ${e.ch.length-6} thay đổi khác</li>`:''}</ul></div>`).join(''):empty(ui.ready?'Chưa có thay đổi nào được ghi lại':'Đang tải…'))+(a.length>r.length?moreBtn:'')},
  hd(){const a=S.inv.filter(fi),r=a.slice(0,ui.lim);return (r.length?r.map(invRow).join(''):empty('Chưa có hóa đơn'))+(a.length>r.length?moreBtn:'')},
- gan(){const tk=nrm(ui.q).split(/\s+/).filter(Boolean),r=[];let more=false;
-  for(const i of S.inv){for(const l of i.lines||[]){const s=nrm(l.name+' '+l.code);if(tk.every(t=>s.includes(t))){if(r.length>=ui.lim){more=true;break}r.push({...l,id:i.id,ts:i.ts,cust:i.cust})}}if(more)break}
+ gan(){const tk=phr(ui.q),r=[];let more=false;
+  for(const i of S.inv){for(const l of i.lines||[]){const s=nrm(l.name+' '+l.code).replace(/\s+/g,' ');if(hit(s,tk)){if(r.length>=ui.lim){more=true;break}r.push({...l,id:i.id,ts:i.ts,cust:i.cust})}}if(more)break}
   return (r.length?r.map(l=>`<div class="row" data-act="inv" data-v="${esc(l.id)}"><div class="g"><b>${esc(l.name)}</b><small>${esc(l.code)} · ${esc(l.cust)} · ${dt(l.ts)}</small></div><div style="text-align:right"><div class="p">${money(l.price)}</div><small>SL ${l.qty}</small></div></div>`).join(''):empty(ui.q?'Không tìm thấy':'Chưa bán sản phẩm nào'))+(more?moreBtn:'')},
  cho(){const a=S.inv.filter(i=>i.status==='pending'&&fi(i));return a.length?a.map(invRow).join(''):empty('Không có hóa đơn chờ xử lý')}};
 
@@ -589,7 +592,7 @@ A.iq=v=>{const [id,k,d]=v.split(',');editInv(id,ls=>ls[+k].qty=Math.max(1,ls[+k]
 A.ipp=v=>{const [id,k,d]=v.split(',');editInv(id,ls=>ls[+k].price=Math.max(0,ls[+k].price+Number(d)))};
 A.irm=v=>{const [id,k]=v.split(',');editInv(id,ls=>ls.splice(+k,1))};
 A.iadd=id=>{if(!ipd(id))return;ui.ia=id;M(`<h3>Thêm sản phẩm</h3><input id="iq" type="search" placeholder="Tìm mã, tên hàng…" autocomplete="off" style="margin-top:6px"><div id="ir" style="margin-top:6px"></div><div class="ac"><button class="btn" data-act="inv" data-v="${esc(id)}">Quay lại</button></div>`);A.irs()};
-A.irs=()=>{const q=$('#iq'),r=$('#ir');if(!q||!r)return;const tk=nrm(q.value).split(/\s+/).filter(Boolean),o=[];for(const i of S.items){if(tk.every(t=>(NS.get(i.id)||'').includes(t))){o.push(i);if(o.length>=30)break}}
+A.irs=()=>{const q=$('#iq'),r=$('#ir');if(!q||!r)return;const tk=phr(q.value),o=[];for(const i of S.items){if(hit(NS.get(i.id)||'',tk)){o.push(i);if(o.length>=30)break}}
  const tq=q.value.trim(),tr=tq?`<div class="row" style="cursor:default;flex-wrap:wrap"><div class="g"><b>${esc(tq)}</b><small>Sản phẩm tạm (không lưu vào kho)</small></div><input id="tp_" inputmode="numeric" placeholder="Giá bán" style="width:100px;text-align:right"><button class="btn sm p" data-act="itmp" data-v="${esc(ui.ia)}">+ Thêm</button></div>`:'';
  r.innerHTML=tr+(o.length?o.map(i=>`<div class="row" data-act="ipick" data-v="${esc(i.id)}"><div class="g"><b>${esc(i.name)}</b><small>${esc(i.code)}</small></div><div class="p">${money(i.price)}</div></div>`).join(''):(tr?'':empty('Không tìm thấy')))};
 A.ipick=v=>{const it=IDX.get(v);if(!it)return;editInv(ui.ia,ls=>{const l=ls.find(x=>x.code===it.code&&x.price===it.price);if(l)l.qty++;else ls.push({code:it.code,name:it.name,cost:it.cost,price:it.price,qty:1})})};
@@ -613,7 +616,8 @@ function xf(i){const c=num(i.cost),p=num(i.price);ui.xm=i.xm==='pct'?'pct':'amt'
  return `<label id="f_lb">Giá bán (${pc?'+ '+(ex||0)+'% = +'+money(d):'+ '+money(d)})</label><input id="f_price" readonly value="${p||''}"><label>Cộng thêm vào giá gốc</label><div class="chips"><button class="btn chip${pc?' on':''}" data-act="xm" data-v="pct">+ %</button><button class="btn chip${pc?'':' on'}" data-act="xm" data-v="amt">+ Tiền</button></div><input id="f_ex" inputmode="decimal" placeholder="Nhập số % hoặc số tiền" value="${ex}">`}
 A.xm=(v,t)=>{if(v!==ui.xm){const c=num($('#f_cost').value),d=num($('#f_price').value)-c;$('#f_ex').value=v==='pct'?(c&&d?Math.round(d/c*1e6)/1e4:''):(d||'')}ui.xm=v;pick(t);A.xcalc()};
 A.xcalc=()=>{const c=num($('#f_cost').value),e=parseFloat(String($('#f_ex').value).replace(',','.'))||0;$('#f_price').value=ui.xm==='pct'?Math.round(c*(1+e/100)):Math.round(c+e);const lb=$('#f_lb');if(lb)lb.textContent=ui.xm==='pct'?`Giá bán (+ ${e}% = +${money(c*e/100)})`:`Giá bán (+ ${money(e)})`};
-const genCode=()=>{let c;do{c=String(1+Math.floor(Math.random()*9));for(let k=0;k<12;k++)c+=Math.floor(Math.random()*10)}while(IDX.has(slug(c)));return c};
+/* Mã 13 số mới có số kiểm tra EAN-13 đúng, in thành mã vạch quét ra đúng y mã */
+const genCode=()=>{let c;do{c=String(1+Math.floor(Math.random()*9));for(let k=0;k<11;k++)c+=Math.floor(Math.random()*10);let s=0;for(let k=11,w=3;k>=0;k--,w=4-w)s+=(+c[k])*w;c+=(10-s%10)%10}while(IDX.has(slug(c)));return c};
 function form(i,old){M(`<h3>${old?'Sửa hàng':'Thêm hàng'}</h3><label>Mã hàng</label><div style="display:flex;gap:6px"><input id="f_code" value="${esc(i.code||(old?'':genCode()))}" style="flex:1"><button class="btn" data-act="scanf" aria-label="Quét mã">📷</button></div><div id="w_code" class="mu" style="color:var(--bad)"></div>${f('name','Tên hàng',i.name)}<div id="w_name" class="mu" style="color:var(--bad)"></div>${f('cost','Giá gốc',i.cost)}${xf(i)}${f('note','Ghi chú',i.note)}<div class="ac"><button class="btn" data-act="close">Hủy</button>${old?`<button class="btn d" data-act="delitem" data-v="${esc(old)}">Xóa</button>`:''}<button class="btn p" data-act="saveitem" data-v="${esc(old||'')}">Lưu</button></div>`);A.chk()}
 A.chk=()=>{const c=$('#f_code'),n=$('#f_name'),sv=$('.mb [data-act=saveitem]');if(!c||!n||!sv)return;const old=sv.dataset.v,cv=c.value.trim(),nv=nrm(n.value.trim());
  const dc=cv&&slug(cv)!==old&&IDX.has(slug(cv)),dn=nv&&S.items.some(x=>x.id!==old&&nrm(x.name)===nv);
@@ -760,12 +764,25 @@ A.tshare=async k=>{const {out,t}=temCanvases(IDX.get(ui.tid)),pw=t.c*t.w+(t.c-1)
 /* =========================================================
    7. QUÉT MÃ (camera, nếu bị chặn thì chọn ảnh)
    ========================================================= */
+/* Chỉ đọc các loại mã hay dùng (bỏ ITF/Codabar… vì hay đọc nhầm), ưu tiên bộ đọc có sẵn của trình duyệt */
+const scanCfg=()=>{const F=window.Html5QrcodeSupportedFormats;return{formatsToSupport:F?[F.QR_CODE,F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E,F.CODE_128,F.CODE_39,F.CODE_93]:undefined,experimentalFeatures:{useBarCodeDetectorIfSupported:true},verbose:false}};
+/* Kiểm tra số kiểm tra của mã EAN/UPC */
+const eanOk=c=>{if(!/^\d{8}$|^\d{12,14}$/.test(c))return false;let s=0;for(let k=c.length-2,w=3;k>=0;k--,w=4-w)s+=(+c[k])*w;return (10-s%10)%10===+c[c.length-1]};
+/* Mã vạch phải đọc ra cùng 1 kết quả 2 lần liên tiếp mới nhận (QR nhận ngay) */
+function scanFilter(onCode){let last='',n=0,done=false;return(txt,res)=>{if(done)return;const f=(res&&res.result&&res.result.format&&res.result.format.formatName)||'';txt=String(txt||'').trim();if(!txt)return;
+ if(/EAN|UPC/i.test(f)&&!eanOk(txt))return;
+ if(!/QR/i.test(f)){n=txt===last?n+1:1;last=txt;if(n<2)return}
+ done=true;if(navigator.vibrate)navigator.vibrate(60);onCode(txt)}}
 function scanModal(onCode,backAct){
  M(`<h3>Quét mã vạch / QR</h3><div id="rd" style="width:100%;margin-top:6px"></div><p class="mu" id="rm">Đang mở camera…</p><input id="sf" type="file" hidden><div class="ac"><button class="btn" data-act="${backAct}">${backAct==='close'?'Đóng':'Quay lại'}</button></div>`);
  const msg=t=>{const r=$('#rm');if(r)r.textContent=t};
- $('#sf').onchange=async e=>{const fl=e.target.files[0];if(!fl)return;try{await loadLib();if(scn){await scn.stop().catch(()=>{});scn=null}onCode(await new Html5Qrcode('rd').scanFile(fl,false))}catch(x){msg('Không đọc được mã trong ảnh, hãy chụp gần và rõ hơn.')}};
- (async()=>{try{await loadLib();scn=new Html5Qrcode('rd');await scn.start({facingMode:'environment'},{fps:10,qrbox:{width:260,height:140}},onCode,()=>{});msg('Đưa mã vào khung hình')}catch(e){scn=null;msg('Không mở được camera. Hãy cho phép quyền camera cho trang này rồi mở lại.')}})()}
-A.scan=()=>scanModal(txt=>{closeM();const id=slug(txt);if(ui.tab==='sys'&&ui.sub==='gan'){ui.q=txt;ui.lim=60;render()}else if(IDX.has(id)){ui.q='';A.view(id)}else{ui.q=txt;ui.lim=60;render()}toast('Đã quét: '+txt)},'close');
+ $('#sf').onchange=async e=>{const fl=e.target.files[0];if(!fl)return;try{await loadLib();if(scn){await scn.stop().catch(()=>{});scn=null}onCode(await new Html5Qrcode('rd',scanCfg()).scanFile(fl,false))}catch(x){msg('Không đọc được mã trong ảnh, hãy chụp gần và rõ hơn.')}};
+ (async()=>{try{await loadLib();scn=new Html5Qrcode('rd',scanCfg());await scn.start({facingMode:'environment'},{fps:15,qrbox:(w,h)=>({width:Math.floor(w*.9),height:Math.max(80,Math.floor(Math.min(w,h)*.5))}),videoConstraints:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080},advanced:[{focusMode:'continuous'}]}},scanFilter(onCode),()=>{});msg('Đưa mã vào khung hình')}catch(e){scn=null;msg('Không mở được camera. Hãy cho phép quyền camera cho trang này rồi mở lại.')}})()}
+/* Tìm hàng theo mã vừa quét. Mã 13 số cũ do app tạo ngẫu nhiên không có số kiểm tra EAN đúng,
+   nên khi in thành mã vạch EAN-13, số cuối bị đổi → so khớp theo 12 số đầu */
+function scanItem(txt){txt=String(txt||'').trim();const id=slug(txt);if(IDX.has(id))return IDX.get(id);let d=txt;if(/^\d{12}$/.test(d))d='0'+d;
+ if(/^\d{13}$/.test(d)){const p=d.slice(0,12),m=S.items.filter(i=>String(i.code).length===13&&String(i.code).slice(0,12)===p);if(m.length===1)return m[0]}return null}
+A.scan=()=>scanModal(txt=>{closeM();const it=scanItem(txt);if(ui.tab==='sys'&&ui.sub==='gan'){ui.q=it?it.code:txt;ui.lim=60;render()}else if(it){ui.q='';A.view(it.id)}else{ui.q=txt;ui.lim=60;render()}toast('Đã quét: '+txt+(it&&it.code!==txt?' → '+it.code:''))},'close');
 A.scanf=()=>{const g=k=>($('#f_'+k)||{}).value||'';ui.fd={code:g('code'),name:g('name'),cost:g('cost'),price:num(g('price'))};const sv=$('.mb [data-act=saveitem]');ui.fo=sv?sv.dataset.v:'';
  ui.sb=txt=>{closeM();const d={...ui.fd};if(txt)d.code=txt;form(d,ui.fo);if(txt)toast('Đã quét: '+txt)};scanModal(ui.sb,'scanback')};
 A.scanback=()=>ui.sb&&ui.sb('');
