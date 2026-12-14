@@ -172,6 +172,8 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 #ptr{position:fixed;left:50%;top:env(safe-area-inset-top,0px);z-index:40;width:40px;height:40px;border-radius:50%;background:var(--card);box-shadow:0 2px 10px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;transform:translate(-50%,-50px);opacity:0;pointer-events:none;color:var(--ac);font-weight:700;font-size:20px}
 #ptr span{transition:transform .15s}#ptr.go span{transform:rotate(180deg)}
 #ptr.spin span{animation:ptrs .7s linear infinite}@keyframes ptrs{to{transform:rotate(360deg)}}
+#prt{display:none}
+@media print{@page{size:72mm auto;margin:0}html,body{margin:0!important;padding:0!important;background:#fff!important}body::before{display:none!important}body>*:not(#prt){display:none!important}#prt{display:block!important}#prt img{width:72mm;display:block}}
 #toast{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:8px 14px;border-radius:20px;z-index:30;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
 #toast.s{opacity:1}
 </style>
@@ -812,7 +814,7 @@ async function shareFiles(fs){try{if(navigator.share){await navigator.share({fil
 function doneShare(ok){const i=ui.cur;if(!(ok&&i&&i.id&&i.status==='pending'))return;if(ui.autoSend){ui.autoSend=false;A.sent(i.id);return}M(`<h3>Đã in bill?</h3><p>Chuyển hóa đơn của <b>${esc(i.cust)}</b> sang <b>Đã gửi</b>?</p><div class="ac"><button class="btn" data-act="close">Chưa</button><button class="btn p" data-act="sent" data-v="${esc(i.id)}">✔ Đã gửi</button></div>`)}
 function shareModal(i,title,auto){ui.cur=i;ui.ct=title;ui.bank='';
  const bks=BANKS.map(([o,a])=>`<div style="margin-top:6px"><small><b>${o}</b></small><div class="chips wrap" style="margin:3px 0 0">${a.map(b=>`<button class="btn chip${ui.bank===b[0]?' on':''}" data-act="bank" data-v="${b[0]}">${b[1]}</button>`).join('')}</div></div>`).join('');
- M(`<h3>${i.id?'In bill':'In báo giá'}</h3><label>Mã QR chuyển khoản <small>· bấm lại để bỏ</small></label>${bks}<div id="pv" style="text-align:center;margin:8px 0 6px"></div><div class="ac"><button class="btn p" data-act="shimg">Chia sẻ hình ảnh</button><button class="btn p" data-act="shpdf">Chia sẻ PDF</button></div><div class="ac"><button class="btn" data-act="${i.id&&!auto?'inv':'close'}" data-v="${esc(i.id||'')}">Quay lại</button></div>`);pvBill()}
+ M(`<h3>${i.id?'In bill':'In báo giá'}</h3><label>Mã QR chuyển khoản <small>· bấm lại để bỏ</small></label>${bks}<div id="pv" style="text-align:center;margin:8px 0 6px"></div><div class="ac"><button class="btn p" data-act="shimg">Chia sẻ hình ảnh</button><button class="btn p" data-act="shpdf">Chia sẻ PDF</button><button class="btn p" data-act="shpc">🖨 In PC</button></div><div class="ac"><button class="btn" data-act="${i.id&&!auto?'inv':'close'}" data-v="${esc(i.id||'')}">Quay lại</button></div>`);pvBill()}
 async function pvBill(){if(ui.bank)try{await loadQR()}catch(e){toast('Không tải được bộ tạo mã QR')}const pv=$('#pv');if(!pv||!ui.cur)return;const c=billCanvas(ui.cur,ui.ct);c.style.cssText='width:100%;max-width:300px;border:1px dashed #999';pv.innerHTML='';pv.appendChild(c)}
 A.bank=(v,t)=>{ui.bank=ui.bank===v?'':v;t.parentNode.parentNode.parentNode.querySelectorAll('[data-act=bank]').forEach(b=>b.classList.toggle('on',b.dataset.v===ui.bank));pvBill()};
 async function freshCur(){const i=ui.cur;if(i&&i.id){await refreshInv(i.id);if(INV[i.id])ui.cur=INV[i.id]}}
@@ -820,6 +822,9 @@ A.bill=async(id,auto)=>{auto=auto===true;await refreshInv(id);const i=S.inv.find
 /* Gửi & in bill: chia sẻ bill xong thì tự chuyển đơn sang Đã gửi */
 A.sendbill=id=>A.bill(id,true);
 A.quote=()=>{const c=curCart();if(!c||!c.lines.length)return toast('Giỏ trống');shareModal({ts:Date.now(),cust:tcName(c.cust)||'Khách lẻ',lines:c.lines,total:sum(c.lines,l=>l.price*l.qty),paid:0,note:(c.note||'').trim()},'BÁO GIÁ')};
+/* In PC: in ảnh bill ra máy in nhiệt khổ 72mm bằng hộp thoại in của trình duyệt */
+A.shpc=async()=>{await freshCur();if(ui.bank)await loadQR().catch(()=>{});const u=billCanvas(ui.cur,ui.ct).toDataURL('image/png');let d=$('#prt');if(!d){d=document.createElement('div');d.id='prt';document.body.appendChild(d)}
+ const im=new Image();im.onload=()=>{d.innerHTML='';d.appendChild(im);setTimeout(()=>{window.print();setTimeout(()=>{d.innerHTML='';doneShare(true)},300)},50)};im.src=u};
 A.shimg=async()=>{await freshCur();if(ui.bank)await loadQR().catch(()=>{});const b=await blobOf(billCanvas(ui.cur,ui.ct),'image/png');doneShare(await shareFiles([new File([b],'bill.png',{type:'image/png'})]))};
 A.shpdf=async()=>{await freshCur();if(ui.bank)await loadQR().catch(()=>{});const c=billCanvas(ui.cur,ui.ct),j=await jpgOf(c);doneShare(await shareFiles([new File([mkPdf([{b:j,w:c.width,h:c.height}],72)],'bill.pdf',{type:'application/pdf'})]))};
 /* Tem: mỗi trang = 1 hàng tem (mặc định 2 tem 35×22 mm) */
