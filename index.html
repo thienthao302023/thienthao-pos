@@ -807,7 +807,7 @@ ${i.note?`<div style="margin-top:6px"><small>Ghi chú</small><br>${esc(i.note)}<
 <div class="ift"><span>${histBtn('i:'+id,i0.hist)}</span><span class="mu">Tiền lời ${ui.pf?`<b style="color:var(--ok)">${money(i.profit)}</b>`:'•••'} <button class="btn sm" data-act="pf" data-v="${E}">${ui.pf?'🙈':'👁'}</button></span></div>${ui.hs==='i:'+id?histHtml(i0.hist):''}
 <div class="mf"><button class="btn d del${ui.cd===id?' on':''}" data-act="delinv" data-v="${E}" title="Xóa đơn">${ui.cd===id?'Xóa thật?':TRASH}</button>
 ${dr&&invDiff(i0,dv(id)).length?`<button class="btn" data-act="ddisc" data-v="${E}">Hủy thay đổi</button><button class="btn p main" data-act="dsave" data-v="${E}">Lưu thay đổi</button>`
- :`${pd?'':`<button class="btn" data-act="unsent" data-v="${E}" title="Chuyển về chờ gửi">↩ Chờ gửi</button>`}<button class="btn p main" data-act="bill" data-v="${E}">🧾 In bill</button>`}<button class="btn" data-act="close">Đóng</button></div>`)};
+ :`<button class="btn p main" data-act="bill" data-v="${E}">🧾 In bill</button>`}<button class="btn" data-act="close">Đóng</button></div>`)};
 A.ddisc=id=>{ui.dr=null;ui.pe=null;ui.rp=null;A.inv(id)};
 A.pe=id=>{ui.pe=ui.pe===id?null:id;A.inv(id)};
 A.pf=id=>{ui.pf=!ui.pf;A.inv(id)};
