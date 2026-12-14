@@ -551,7 +551,7 @@ function fitVV(){const m=$('#modal'),v=window.visualViewport;if(!m||m.hidden||!v
 if(window.visualViewport){visualViewport.addEventListener('resize',fitVV);visualViewport.addEventListener('scroll',fitVV)}
 const pick=t=>t.parentNode.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===t));
 
-A.close=()=>{if(ui.dr){const id=ui.dr.id;return M(`<h3>Thoát mà không lưu?</h3><p>Các thay đổi sẽ không được thực hiện.</p><div class="ac"><button class="btn" data-act="inv" data-v="${esc(id)}">Tiếp tục sửa</button><button class="btn p" data-act="discard">Thoát</button></div>`)}ui.pe=null;ui.pf=false;ui.rp=null;closeM()};
+A.close=()=>{if(ui.dr&&INV[ui.dr.id]&&invDiff(INV[ui.dr.id],dv(ui.dr.id)).length){const id=ui.dr.id;return M(`<h3>Thoát mà không lưu?</h3><p>Các thay đổi sẽ không được thực hiện.</p><div class="ac"><button class="btn" data-act="inv" data-v="${esc(id)}">Tiếp tục sửa</button><button class="btn p" data-act="discard">Thoát</button></div>`)}ui.pe=null;ui.pf=false;ui.rp=null;closeM()};
 A.discard=()=>{ui.dr=null;A.close()};
 A.tab=v=>{ui.tab=v;ui.nc=null;ui.q='';ui.lim=60;render();scrollTo(0,0)};
 /* Gộp các đơn chờ của 1 khách vào đơn cũ nhất: cộng sản phẩm (trùng mã + giá thì cộng số lượng), cộng tiền khách trả, nối ghi chú */
@@ -697,7 +697,7 @@ A.inv=id=>{if(ui.dr&&ui.dr.id!==id)ui.dr=null;const i0=S.inv.find(x=>x.id===id)|
 ${i.note?`<div style="margin-top:6px"><small>Ghi chú</small><br>${esc(i.note)}</div>`:''}
 <div style="margin-top:6px">${histBtn('i:'+id,i0.hist)}</div>${ui.hs==='i:'+id?histHtml(i0.hist):''}
 <div class="mf"><button class="btn d del${ui.cd===id?' on':''}" data-act="delinv" data-v="${E}" title="Xóa đơn">${ui.cd===id?'Xóa thật?':TRASH}</button>
-${dr?`<button class="btn" data-act="ddisc" data-v="${E}">Hủy thay đổi</button><button class="btn p main" data-act="dsave" data-v="${E}">💾 Lưu thay đổi</button>`
+${dr&&invDiff(i0,dv(id)).length?`<button class="btn" data-act="ddisc" data-v="${E}">Hủy thay đổi</button><button class="btn p main" data-act="dsave" data-v="${E}">💾 Lưu thay đổi</button>`
  :`${pd?'':`<button class="btn" data-act="unsent" data-v="${E}" title="Chuyển về chờ gửi">↩ Chờ gửi</button>`}<button class="btn p main" data-act="bill" data-v="${E}">🧾 In bill</button>`}</div>`)};
 A.ddisc=id=>{ui.dr=null;ui.pe=null;ui.rp=null;A.inv(id)};
 A.pe=id=>{ui.pe=ui.pe===id?null:id;A.inv(id)};
