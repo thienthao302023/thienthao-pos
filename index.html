@@ -104,6 +104,7 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 .ln .lq{display:flex;justify-content:space-between;align-items:center;margin-top:4px}
 .ln .lq .q input{width:96px;text-align:center}
 .ln .rp{margin-top:4px}
+.ln .lp b{font-size:15px}.ln .lp small{font-size:11.5px}.ln .lp .tt{display:block;color:var(--mu)}
 .q{display:flex;align-items:center;gap:4px}
 .q button{width:28px;height:28px;min-width:28px;padding:0}
 .q input{height:28px;padding:2px 6px}
@@ -413,7 +414,15 @@ function itemRows(kho){
 function invRow(i){const send=i.status==='pending',d=i.total-i.paid,E=esc(i.id);return `<div class="row inv" data-act="inv" data-v="${E}"><div class="g"><b>${esc(i.cust)}</b><small>${dt(i.ts)}${send?'':' · ✔ Đã gửi'}</small>${i.note?`<div class="nt">📝 ${esc(i.note)}</div>`:''}</div><div class="r2"><div class="p">${money(i.total)}</div>${d>0?`<small class="debt">Nợ ${money(d)}</small>`:''}</div>${send?`<button class="btn sm" data-act="sendbill" data-v="${E}">Gửi</button>`:''}</div>`}
 const fi=i=>!ui.q||nrm(i.no+' '+i.cust).includes(nrm(ui.q));
 /* Một sản phẩm trong giỏ / hóa đơn (2 dòng). o.a = [hành động Xóa, đổi giá, đổi số lượng] */
-const lineCard=(l,o)=>`<div class="card ln"><div class="lh"><b>${esc(l.name)}</b>${o.rp||''}<small>${esc(l.code)}</small><button class="btn sm d" data-act="${o.a[0]}" data-v="${o.v}">Xóa</button></div><div class="lq"><div class="q"><button class="btn" data-act="${o.a[1]}" data-v="${o.v},-1000">−</button><input inputmode="numeric" ${o.inp} value="${fmt(l.price)}"><button class="btn" data-act="${o.a[1]}" data-v="${o.v},1000">+</button></div><div class="q"><button class="btn" data-act="${o.a[2]}" data-v="${o.v},-1">−</button><span>${l.qty}</span><button class="btn" data-act="${o.a[2]}" data-v="${o.v},1">+</button></div></div>${o.x||''}</div>`;
+const lineCard=(l,o)=>`<div class="card ln" data-act="${o.e}" data-v="${o.v}" style="cursor:pointer"><div class="lh"><b>${esc(l.name)}</b><small>${esc(l.code)}</small><button class="btn sm d" data-act="${o.a[0]}" data-v="${o.v}">Xóa</button></div><div class="lq"><div class="lp"><b>${money(l.price)}</b> <small>✏️ sửa</small><small class="tt">= ${money(l.price*l.qty)}</small></div><div class="q"><button class="btn" data-act="${o.a[2]}" data-v="${o.v},-1">−</button><span>${l.qty}</span><button class="btn" data-act="${o.a[2]}" data-v="${o.v},1">+</button></div></div></div>`;
+/* Bảng sửa 1 sản phẩm (đơn giá + số lượng) — dùng chung cho giỏ hàng và hóa đơn */
+function lineEdit(l,save,back){const rp=recent(l.code).slice(0,ui.leAll?20:5),stp=(a,v,t)=>`<button class="btn" style="width:44px;height:44px;padding:0;flex:none;font-size:18px" data-act="${a}" data-v="${v}">${t}</button>`;
+ M(`<h3>${esc(l.name)}</h3><div class="mu">${esc(l.code)}</div>
+<label>Đơn giá</label><div class="q" style="gap:6px">${stp('lep',-1000,'−')}<input id="le_p" inputmode="numeric" value="${fmt(l.price)}" style="flex:1;height:44px;font-size:18px;text-align:center">${stp('lep',1000,'+')}</div>
+<label>Số lượng</label><div class="q" style="gap:6px">${stp('leq',-1,'−')}<input id="le_q" inputmode="numeric" value="${l.qty}" style="flex:1;height:44px;font-size:18px;text-align:center">${stp('leq',1,'+')}</div>
+${rp.length?`<label>Giá bán gần đây <small>· bấm để chọn</small></label><table>${rp.map(r=>`<tr data-act="lepick" data-v="${r.p}" style="cursor:pointer"><td>${esc(r.c)} (${dd(r.t)})</td><td class="r"><b>${money(r.p)}</b></td></tr>`).join('')}</table>`:''}
+<div class="ac"><button class="btn" data-act="${back[0]}" data-v="${back[1]}">Hủy</button><button class="btn p" data-act="${save[0]}" data-v="${save[1]}">Lưu</button></div>`)}
+const leVal=()=>({price:num($('#le_p').value),qty:Math.max(1,num($('#le_q').value)||1)});
 
 const L={hang:()=>itemRows(0),kho:()=>itemRows(1),
  log(){const q=nrm(ui.q),a=S.log.filter(e=>!q||nrm(e.name+' '+(e.ch||[]).join(' ')).includes(q)),r=a.slice(0,ui.lim),ic={inv:'🧾',it:'📦',imp:'📥'};
@@ -434,7 +443,7 @@ gio(){const c=curCart();
  const chips=`<div class="chips">${sortedCarts().map(x=>`<button class="btn chip ${c&&x.id===c.id?'on':''}" data-act="selcart" data-v="${x.id}">${esc(x.name)} (${sum(x.lines,l=>l.qty)})</button>`).join('')}<button class="btn chip" data-act="newcart">+ Giỏ mới</button></div>`;
  if(!c)return chips+empty('Chưa có giỏ hàng. Vào tab <b>Hàng</b> và bấm “+ Giỏ”.');
  const tot=sum(c.lines,l=>l.price*l.qty);
- const LN=c.lines.length?c.lines.map((l,i)=>lineCard(l,{a:['rmline','cpp','qty'],v:i,inp:`data-li="${i}" data-lf="price"`})).join(''):empty('Giỏ trống. Vào tab <b>Hàng</b> và bấm <b>+</b> để thêm sản phẩm.');
+ const LN=c.lines.length?c.lines.map((l,i)=>lineCard(l,{a:['rmline','cpp','qty'],v:i,e:'cedit'})).join(''):empty('Giỏ trống. Vào tab <b>Hàng</b> và bấm <b>+</b> để thêm sản phẩm.');
  const qn=sum(c.lines,l=>l.qty);
  return chips+`<div class="card cbox">
 <label class="mu">Khách hàng</label><div class="cw"><input data-cf="cust" type="search" autocomplete="off" value="${esc(c.cust)}" placeholder="Chọn hoặc gõ tên khách"><div class="cl" hidden></div></div>
@@ -550,6 +559,11 @@ A.delcart=()=>{const c=curCart();if(!c)return;if(ui.cd!==c.id){ui.cd=c.id;render
 const editCart=(k,f)=>{const c=curCart();if(!c)return;const lines=c.lines.map(x=>({...x}));f(lines[+k],lines);upCart(c,{lines})};
 A.qty=v=>{const [i,d]=v.split(',');editCart(i,l=>l.qty=Math.max(1,l.qty+Number(d)))};
 A.cpp=v=>{const [i,d]=v.split(',');editCart(i,l=>l.price=Math.max(0,l.price+Number(d)))};
+A.lep=v=>{const e=$('#le_p');e.value=fmt(Math.max(0,num(e.value)+Number(v)))};
+A.leq=v=>{const e=$('#le_q');e.value=Math.max(1,(num(e.value)||1)+Number(v))};
+A.lepick=v=>{$('#le_p').value=fmt(v)};
+A.cedit=v=>{const c=curCart(),l=c&&c.lines[+v];if(l)lineEdit(l,['cesave',v],['close',''])};
+A.cesave=v=>{const {price,qty}=leVal();editCart(v,l=>{l.price=price;l.qty=qty});closeM()};
 A.rmline=v=>{const c=curCart();if(c)upCart(c,{lines:c.lines.filter((_,i)=>i!==+v)})};
 A.order=()=>{const c=curCart();if(!c||!c.lines.length)return toast('Giỏ trống');
  const cust=tcName(c.cust)||'Khách lẻ',lines=c.lines.map(l=>({code:l.code,name:l.name,cost:l.cost,price:l.price,qty:l.qty})),total=sum(lines,l=>l.price*l.qty),profit=sum(lines,lineProfit),
@@ -567,7 +581,7 @@ A.inv=id=>{if(ui.dr&&ui.dr.id!==id)ui.dr=null;const i0=S.inv.find(x=>x.id===id)|
  const i={...i0,lines:ln,total:dr?sum(ln,l=>l.price*l.qty):(i0.total||0),paid:dr?dr.paid:(i0.paid||0),profit:invProfit({lines:ln}),cust:dr&&dr.cust!=null?dr.cust:(i0.cust||'Khách lẻ')};
  const d=i.total-i.paid,pd=i.status==='pending',od=bal(i.cust)-(i0.cust===i.cust?((i0.total||0)-(i0.paid||0)):0);
  const rpTable=k=>{const rp=recent(ln[k].code);return `<div class="rp">${rp.length?`<table>${rp.map(r=>`<tr data-act="rpset" data-v="${E},${k},${r.p}" style="cursor:pointer"><td>${esc(r.c)} (${dd(r.t)})</td><td class="r"><b>${money(r.p)}</b></td></tr>`).join('')}</table><small>Bấm vào một giá để áp dụng</small>`:'<div class="mu">Chưa có giá bán trước đây</div>'}</div>`};
- const lines=pd?i.lines.map((l,k)=>{const op=ui.rp===id+','+k;return lineCard(l,{a:['irm','ipp','iq'],v:E+','+k,inp:`data-ip="${E},${k}"`,rp:`<button class="btn sm ic" data-act="rpx" data-v="${E},${k}" title="Giá gần đây">${op?'🙈':'🕘'}</button>`,x:op?rpTable(k):''})}).join('')+`<button class="btn" style="width:100%;margin-top:2px" data-act="iadd" data-v="${E}">+ Thêm sản phẩm</button>`:'';
+ const lines=pd?i.lines.map((l,k)=>lineCard(l,{a:['irm','ipp','iq'],v:E+','+k,e:'iedit'})).join('')+`<button class="btn" style="width:100%;margin-top:2px" data-act="iadd" data-v="${E}">+ Thêm sản phẩm</button>`:'';
  const payEdit=ui.pe===id?`<tr><td colspan="2"><div class="ac" style="margin-top:4px"><button class="btn sm" style="flex:1" data-act="pset" data-v="${E},all1">Trả đơn này</button><button class="btn sm" style="flex:1" data-act="pset" data-v="${E},all2">Trả toàn bộ nợ</button></div><div class="q" style="gap:6px;margin-top:6px"><button class="btn" style="width:38px;height:38px" data-act="pstep" data-v="${E},-100000">−</button><input id="amt" data-pp="${E}" inputmode="numeric" value="${fmt(i.paid)}" style="flex:1;height:38px;text-align:center"><button class="btn" style="width:38px;height:38px" data-act="pstep" data-v="${E},100000">+</button></div></td></tr>`:'';
  M(`<div class="mh">${pd?`<div style="flex:1;min-width:0"><label class="ci-l">Khách hàng ✏️</label><div class="cw"><input data-ic="${E}" type="search" autocomplete="off" value="${esc(i.cust)}" placeholder="Tên khách"><div class="cl" hidden></div></div></div>`:`<h3>${esc(i.cust)}</h3>`}<button class="btn sm d" data-act="delinv" data-v="${E}" style="align-self:flex-start">${ui.cd===id?'Xác nhận xóa?':'Xóa đơn'}</button></div><div class="mu" style="margin:6px 0">${dt(i.ts)} · ${pd?'Chờ gửi':'✔ Đã gửi'}</div>${lines}
 <table style="margin-top:6px">${pd?'':i.lines.map(l=>`<tr><td>${esc(l.name)}<br><small>${l.qty} × ${money(l.price)}</small></td><td class="r">${money(l.price*l.qty)}</td></tr>`).join('')}
@@ -588,6 +602,8 @@ A.dsave=id=>{const d=dv(id),b=INV[id];if(!d)return;const ch=invDiff(b,d);if(!ch.
 A.dsaveok=id=>{const d=dv(id),b=INV[id];if(!d)return;const ch=invDiff(b,d);ui.dr=null;updInv(id,{lines:d.lines,total:d.total,profit:d.profit,paid:d.paid,cust:d.cust},ch);A.inv(id);toast('Đã lưu thay đổi')};
 A.rpx=v=>{ui.rp=ui.rp===v?null:v;A.inv(v.split(',')[0])};
 A.rpset=v=>{const [id,k,p]=v.split(',');ui.rp=null;editInv(id,ls=>ls[+k].price=Number(p))};
+A.iedit=v=>{const [id,k]=v.split(','),i=ipd(id),l=i&&i.lines[+k];if(l)lineEdit(l,['iesave',v],['inv',id])};
+A.iesave=v=>{const [id,k]=v.split(','),{price,qty}=leVal();editInv(id,ls=>{ls[+k].price=price;ls[+k].qty=qty})};
 A.iq=v=>{const [id,k,d]=v.split(',');editInv(id,ls=>ls[+k].qty=Math.max(1,ls[+k].qty+Number(d)))};
 A.ipp=v=>{const [id,k,d]=v.split(',');editInv(id,ls=>ls[+k].price=Math.max(0,ls[+k].price+Number(d)))};
 A.irm=v=>{const [id,k]=v.split(',');editInv(id,ls=>ls.splice(+k,1))};
@@ -794,7 +810,7 @@ document.addEventListener('click',e=>{if(e.target.id==='modal'){A.close();return
 ['mousedown','pointerdown'].forEach(ev=>document.addEventListener(ev,e=>{if(e.target.closest&&e.target.closest('.cl'))e.preventDefault()}));
 let qt=0;
 document.addEventListener('input',e=>{const t=e.target,id=t.id;
- if(id==='ap'||id==='amt'||id==='tp_'||t.dataset.ip||t.dataset.lf==='price'){const n=num(t.value);t.value=n?fmt(n):''}   // tự thêm dấu chấm ngăn cách tiền
+ if(id==='ap'||id==='le_p'||id==='amt'||id==='tp_'||t.dataset.ip||t.dataset.lf==='price'){const n=num(t.value);t.value=n?fmt(n):''}   // tự thêm dấu chấm ngăn cách tiền
  if(id==='q'){ui.q=t.value;ui.lim=60;clearTimeout(qt);qt=setTimeout(renderList,150)}
  else if(id==='iq')A.irs();
  else if(id==='f_cost'||id==='f_ex')A.xcalc();
