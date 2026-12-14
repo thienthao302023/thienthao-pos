@@ -95,6 +95,8 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 .fx .btn{flex:none;border:0;background:transparent;padding:2px 0;color:var(--mu);font-weight:500;text-decoration:underline dotted;text-underline-offset:3px}
 .fx .btn.on{color:var(--tx)}
 .fxb{margin-top:6px}
+.fnote{resize:vertical;min-height:56px;max-height:40vh;line-height:1.4;field-sizing:content}
+.pnote,.g small.nh,.nt{white-space:pre-wrap}
 .bar.kbar{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--toph,0px));z-index:8;background:var(--bg);margin:-8px -10px 8px;padding:8px 10px;box-shadow:0 6px 8px -8px rgba(0,0,0,.25)}
 .bar input[type=search]{flex:1;min-width:140px;height:38px;border-radius:12px}
 .btn{border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;padding:5px 9px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
@@ -918,7 +920,7 @@ A.pcalc=()=>{setTimeout(A.fdirty,0);const c=num($('#f_cost').value),p=num($('#f_
 A.xcalc=()=>{setTimeout(A.fdirty,0);const ev=String($('#f_ex').value).trim();if(!ev){$('#f_price').value='';psumSet();return}/* chưa nhập phần cộng thêm → để trống giá bán */const c=num($('#f_cost').value),e=parseFloat(ev.replace(',','.'))||0,np=Math.max(0,ui.xm==='pct'?Math.round(c*(1+e/100)):Math.round(c+e));$('#f_price').value=np?fmt(np):'';psumSet()};
 /* Mã 13 số mới có số kiểm tra EAN-13 đúng, in thành mã vạch quét ra đúng y mã */
 const genCode=()=>{let c;do{c=String(1+Math.floor(Math.random()*9));for(let k=0;k<11;k++)c+=Math.floor(Math.random()*10);let s=0;for(let k=11,w=3;k>=0;k--,w=4-w)s+=(+c[k])*w;c+=(10-s%10)%10}while(IDX.has(slug(c)));return c};
-function form(i,old){M(`<h3>${old?'Sửa hàng':'Thêm hàng'}</h3><label>Mã hàng</label><div style="display:flex;gap:6px"><input id="f_code" value="${esc(i.code||(old?'':genCode()))}" style="flex:1"><button class="btn" data-act="scanf" aria-label="Quét mã">📷</button></div><div id="w_code" class="mu" style="color:var(--bad)"></div>${f('name','Tên hàng',i.name)}<div id="w_name" class="mu" style="color:var(--bad)"></div>${xf(i,!old)}${old?`<div class="fx">${frpBtn(i)}${fhsBtn(i)}</div>${frpBox(i)}${fhsBox(i)}`:''}${f('note','Ghi chú',i.note)}<div class="ac"><button class="btn" data-act="close">Hủy</button>${old?`<button class="btn d" data-act="delitem" data-v="${esc(old)}">Xóa</button>`:''}<button class="btn p" data-act="saveitem" data-v="${esc(old||'')}">Lưu</button></div>`);A.chk()}
+function form(i,old){M(`<h3>${old?'Sửa hàng':'Thêm hàng'}</h3><label>Mã hàng</label><div style="display:flex;gap:6px"><input id="f_code" value="${esc(i.code||(old?'':genCode()))}" style="flex:1"><button class="btn" data-act="scanf" aria-label="Quét mã">📷</button></div><div id="w_code" class="mu" style="color:var(--bad)"></div>${f('name','Tên hàng',i.name)}<div id="w_name" class="mu" style="color:var(--bad)"></div>${xf(i,!old)}${old?`<div class="fx">${frpBtn(i)}${fhsBtn(i)}</div>${frpBox(i)}${fhsBox(i)}`:''}<label>Ghi chú</label><textarea id="f_note" rows="2" class="fnote" placeholder="Ghi chú dài, xuống dòng thoải mái (Enter hoặc Shift+Enter)">${esc(i.note||'')}</textarea><div class="ac"><button class="btn" data-act="close">Hủy</button>${old?`<button class="btn d" data-act="delitem" data-v="${esc(old)}">Xóa</button>`:''}<button class="btn p" data-act="saveitem" data-v="${esc(old||'')}">Lưu</button></div>`);A.chk()}
 A.chk=()=>{const c=$('#f_code'),n=$('#f_name'),sv=$('.mb [data-act=saveitem]');if(!c||!n||!sv)return;const old=sv.dataset.v,cv=c.value.trim(),nv=nrm(n.value.trim());
  const dc=cv&&slug(cv)!==old&&IDX.has(slug(cv)),dn=nv&&S.items.some(x=>x.id!==old&&nrm(x.name)===nv);
  $('#w_code').textContent=dc?'Mã hàng này đã có: '+IDX.get(slug(cv)).name:'';$('#w_name').textContent=dn?'Tên hàng này đã có, hãy đặt tên khác':'';A.fdirty()};
@@ -935,7 +937,7 @@ function frpBox(i){const all=recent(i.code),n=all.length,rp=all.slice(0,ui.frpAl
 A.frptog=(v,t)=>{ui.frp=!ui.frp;const d=$('#f_rp');if(d)d.hidden=!ui.frp;t.classList.toggle('on',ui.frp);t.textContent=frpTx(recent(($('#f_code')||{}).value||'').length)};
 A.frpmore=()=>{ui.frpAll=!ui.frpAll;const d=$('#f_rp'),w=document.createElement('div');w.innerHTML=frpBox({code:($('#f_code')||{}).value||''});d.replaceWith(w.firstElementChild)};
 /* Sửa hàng: nút ẩn/hiện lịch sử chỉnh sửa của món hàng */
-const fhsTx=n=>(ui.fhs?'▲ ':'▼ ')+'Lịch sử sửa'+(n?' ('+n+')':'');
+const fhsTx=()=>(ui.fhs?'▲ ':'▼ ')+'Lịch sử sửa';
 const fhsBtn=i=>`<button class="btn sm${ui.fhs?' on':''}" data-act="fhstog" data-v="${(i.hist||[]).length}">${fhsTx((i.hist||[]).length)}</button>`;
 const fhsBox=i=>`<div id="f_hs" class="fxb"${ui.fhs?'':' hidden'}>${histHtml(i.hist)}</div>`;
 A.fhstog=(v,t)=>{ui.fhs=!ui.fhs;const d=$('#f_hs');if(d)d.hidden=!ui.fhs;t.classList.toggle('on',ui.fhs);t.textContent=fhsTx(+v)};
