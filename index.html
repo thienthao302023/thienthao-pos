@@ -192,6 +192,12 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 .mf .del{width:44px;padding:0;flex:none;display:flex;align-items:center;justify-content:center}
 .mf .del svg{width:20px;height:20px}
 .mf .del.on{width:auto;padding:0 12px;font-size:13px;background:var(--bad);color:#fff;border-color:var(--bad)}
+.ibs{display:flex;gap:6px;flex:none}
+.ib{width:38px;height:38px;padding:0;display:inline-flex;align-items:center;justify-content:center;position:relative;color:var(--mu)}
+.ib svg{width:19px;height:19px}
+.ib.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.ib sup{position:absolute;top:-5px;right:-5px;background:var(--ac);color:#fff;border-radius:8px;font-size:10px;padding:0 4px;line-height:15px}
+.mf .main svg{width:18px;height:18px;vertical-align:-3px;margin-right:2px}
 #prt{display:none}
 @media print{@page{size:72mm auto;margin:0}html,body{margin:0!important;padding:0!important;background:#fff!important}body::before{display:none!important}body>*:not(#prt){display:none!important}#prt{display:block!important}#prt img{width:72mm;display:block}}
 #toast{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:8px 14px;border-radius:20px;z-index:30;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
@@ -440,7 +446,8 @@ async function restoreRun(){const rows=window.__rs||[];closeM();M('<h3>Đang kh�
    4. GIAO DIỆN CÁC TAB
    ========================================================= */
 const ico=d=>`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
-/* Biểu tượng thùng rác nét mảnh */
+/* Biểu tượng nét mảnh */
+const IC={eye:'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z',eyeOff:'M3 3l18 18M10.6 5.1A10.9 10.9 0 0112 5c6.5 0 10 7 10 7a17 17 0 01-3.2 4.1M6.6 6.6C3.9 8.4 2 12 2 12s3.5 7 10 7a10.6 10.6 0 005.4-1.6M9.9 9.9a3 3 0 004.2 4.2',pen:'M4 20h4L19 9a2.8 2.8 0 00-4-4L4 16v4zM13.5 6.5l4 4',clock:'M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2',cart:'M3 4h2l2.4 11h10.2l2-8H6.2M9 20a1 1 0 100-2 1 1 0 000 2zM17 20a1 1 0 100-2 1 1 0 000 2z'};
 const TRASH=ico('M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 002 2h6a2 2 0 002-2l1-12M9 7V4.5A1.5 1.5 0 0110.5 3h3A1.5 1.5 0 0115 4.5V7');
 const NAV=[['hang',ico('M3 7l9-4 9 4-9 4-9-4zM3 7v10l9 4 9-4V7M12 11v10'),'Hàng'],['gio',ico('M3 4h2l2.4 11h10.2l2-8H6.2M9 20a1 1 0 100-2 1 1 0 000 2zM17 20a1 1 0 100-2 1 1 0 000 2z'),'Giỏ'],['sys',ico('M4 6h16M4 12h16M4 18h16'),'Hệ thống']];
 function render(){
@@ -606,12 +613,10 @@ A.lday=d=>{ui.lm='day';ui.d1=d;render();scrollTo(0,0)};
 
 /* ---- Chi tiết sản phẩm ---- */
 A.view=(id,keep)=>{if(keep!==true){ui.eye=false;ui.rpAll=false}const i=IDX.get(id);if(!i)return;const rp=recent(i.code),E=esc(id);
- M(`<h3>${esc(i.name)}</h3><div class="mu">Mã: ${esc(i.code)}</div><div class="p" style="font-size:22px;margin:4px 0">${money(i.price)}</div><div class="mu" id="gdx">Giá đề xuất: …</div>${i.note?`<div class="mu" style="margin-bottom:4px">Ghi chú: ${esc(i.note)}</div>`:''}
+ M(`<div class="mh" style="align-items:flex-start"><div style="min-width:0"><h3>${esc(i.name)}</h3><div class="mu">Mã: ${esc(i.code)}</div></div><div class="ibs"><button class="btn ib${ui.eye?' on':''}" data-act="eye" data-v="${E}" title="${ui.eye?'Ẩn giá gốc':'Hiện giá gốc'}">${ico(ui.eye?IC.eyeOff:IC.eye)}</button><button class="btn ib" data-act="edit" data-v="${E}" title="Sửa">${ico(IC.pen)}</button><button class="btn ib${ui.hs==='p:'+id?' on':''}" data-act="hs" data-v="p:${E}" title="Lịch sử">${ico(IC.clock)}${i.hist&&i.hist.length?`<sup>${i.hist.length}</sup>`:''}</button></div></div><div class="p" style="font-size:22px;margin:4px 0">${money(i.price)}</div>${ui.eye?`<div class="mu" style="font-size:14px;margin:-2px 0 4px">Giá gốc <b style="color:var(--tx)">${money(i.cost)}</b> <span style="color:${i.price-i.cost<0?'var(--bad)':'var(--ok)'}">(${i.price-i.cost<0?'−':'+'}${fmt(Math.abs(i.price-i.cost))})</span></div>`:''}<div class="mu" id="gdx">Giá đề xuất: …</div>${i.note?`<div class="mu" style="margin-bottom:4px">Ghi chú: ${esc(i.note)}</div>`:''}
 <label>Giá bán gần đây <small>· bấm 1 dòng để thêm vào giỏ với giá đó</small></label>${rp.length?`<table>${(ui.rpAll?rp:rp.slice(0,5)).map(r=>`<tr data-act="rpadd" data-v="${E},${r.p}" style="cursor:pointer"><td>${esc(r.c)} (${dd(r.t)})</td><td class="r"><b>${money(r.p)}</b> <span class="btn sm p" style="margin-left:6px">+ Giỏ</span></td></tr>`).join('')}</table>${rp.length>5?`<button class="btn sm" style="width:100%;margin-top:4px" data-act="rpmore" data-v="${E}">${ui.rpAll?'Thu gọn':'Hiện thêm ('+(rp.length-5)+')'}</button>`:''}`:'<div class="mu">Chưa có</div>'}
-<div style="margin-top:8px"><button class="btn sm" data-act="eye" data-v="${E}">${ui.eye?'🙈 Ẩn chi tiết':'👁 Hiện chi tiết'}</button> <button class="btn sm" data-act="edit" data-v="${E}">✏️ Sửa</button> ${histBtn('p:'+id,i.hist)}</div>
 ${ui.hs==='p:'+id?histHtml(i.hist):''}
-${ui.eye?`<table style="margin-top:6px"><tr><td>Giá gốc</td><td class="r">${money(i.cost)} <span style="color:${i.price-i.cost<0?'var(--bad)':'var(--ok)'}">(${i.price-i.cost<0?'−':'+'}${fmt(Math.abs(i.price-i.cost))})</span></td></tr></table>`:''}
-<div class="ac"><button class="btn" data-act="close">Đóng</button><button class="btn" data-act="tem" data-v="${E}">🏷 In tem</button><button class="btn p" data-act="add" data-v="${E}">+ Giỏ</button></div>`);
+<div class="mf"><button class="btn" data-act="close">Đóng</button><button class="btn p main" data-act="add" data-v="${E}">${ico(IC.cart)} Thêm vào giỏ</button></div>`);
  ui.mv=id;gdxShow(i.code,id)};
 A.eye=id=>{ui.eye=!ui.eye;A.view(id,true)};
 A.hs=v=>{ui.hs=ui.hs===v?null:v;const id=v.slice(2);v[0]==='i'?A.inv(id):A.view(id,true)};
@@ -849,7 +854,7 @@ A.seed=()=>{const D=[['NH-001','Nhớt Castrol Power1 10W40 0.8L',62000,85000],[
  toast('Đã nạp dữ liệu mẫu')};
 
 /* =========================================================
-   6. IN BILL / BÁO GIÁ / TEM (ảnh PNG hoặc PDF để chia sẻ)
+   6. IN BILL / BÁO GIÁ (ảnh PNG hoặc PDF để chia sẻ)
    ========================================================= */
 const cvs=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
 const blobOf=(c,t,q)=>new Promise(r=>c.toBlob(r,t,q));
@@ -916,19 +921,6 @@ A.shpc=async()=>{await freshCur();if(ui.bank)await loadQR().catch(()=>{});const 
  const im=new Image();im.onload=()=>{d.innerHTML='';d.appendChild(im);setTimeout(()=>{window.print();setTimeout(()=>{d.innerHTML='';doneShare(true)},300)},50)};im.src=u};
 A.shimg=async()=>{await freshCur();if(ui.bank)await loadQR().catch(()=>{});const b=await blobOf(billCanvas(ui.cur,ui.ct),'image/png');doneShare(await shareFiles([new File([b],'bill.png',{type:'image/png'})]))};
 A.shpdf=async()=>{await freshCur();if(ui.bank)await loadQR().catch(()=>{});const c=billCanvas(ui.cur,ui.ct),j=await jpgOf(c);doneShare(await shareFiles([new File([mkPdf([{b:j,w:c.width,h:c.height}],72)],'bill.pdf',{type:'application/pdf'})]))};
-/* Tem: mỗi trang = 1 hàng tem (mặc định 2 tem 35×22 mm) */
-const TC=()=>{let t=null;try{t=JSON.parse(localStorage.getItem('tem'))}catch(e){}return t||{w:35,h:22,c:2,g:3}};
-function drawLabel(x,i,ox,w,h){x.fillStyle='#000';x.textBaseline='top';x.textAlign='center';const cx=ox+w/2;x.font='bold 21px Arial,sans-serif';let y=6;wrapT(x,i.name,w-12).slice(0,2).forEach(s=>{x.fillText(s,cx,y);y+=24});x.font='bold 20px Arial,sans-serif';x.fillText(i.code,cx,h-68);x.font='bold 36px Arial,sans-serif';x.fillText(money(i.price),cx,h-42)}
-function temCanvases(i,n){const t=TC(),mm=8;n=n||Math.min(500,Math.max(1,num($('#tn').value)||1));const W=Math.round((t.c*t.w+(t.c-1)*t.g)*mm),H=t.h*mm,out=[];
- for(let r=0;r<Math.ceil(n/t.c);r++){const c=cvs(W,H),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);for(let k=0;k<t.c&&r*t.c+k<n;k++)drawLabel(x,i,Math.round(k*(t.w+t.g)*mm),t.w*mm,H);out.push(c)}return {out,t}}
-A.tpv=()=>{if($('#tw')){const g=id=>num($('#'+id).value);try{localStorage.setItem('tem',JSON.stringify({w:g('tw')||35,h:g('th')||22,c:g('tc')||2,g:g('tg')}))}catch(e){}}
- const {out}=temCanvases(IDX.get(ui.tid),TC().c),pv=$('#pv');pv.innerHTML='';out[0].style.cssText='width:100%;max-width:420px;border:1px dashed #999';pv.appendChild(out[0])};
-A.tem=id=>{const i=IDX.get(id);if(!i)return;ui.tid=id;const t=TC(),fl=(k,l,v)=>`<div><small>${l}</small><input id="${k}" inputmode="numeric" value="${v}" onchange="A.tpv()"></div>`;
- M(`<h3>In tem</h3><div id="pv" style="margin:6px 0"></div><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px">${fl('tn','Số tem',t.c)}${fl('tw','Rộng mm',t.w)}${fl('th','Cao mm',t.h)}${fl('tc','Tem/hàng',t.c)}${fl('tg','Khe mm',t.g)}</div><div class="ac"><button class="btn p" data-act="tshare" data-v="img">Chia sẻ hình ảnh</button><button class="btn p" data-act="tshare" data-v="pdf">Chia sẻ PDF</button></div><div class="ac"><button class="btn" data-act="close">Đóng</button></div>`);A.tpv()};
-A.tshare=async k=>{const {out,t}=temCanvases(IDX.get(ui.tid)),pw=t.c*t.w+(t.c-1)*t.g;let fs;
- if(k==='img')fs=await Promise.all(out.map(async(c,n)=>new File([await blobOf(c,'image/png')],'tem'+(n+1)+'.png',{type:'image/png'})));
- else{const pg=[];for(const c of out)pg.push({b:await jpgOf(c,.95),w:c.width,h:c.height});fs=[new File([mkPdf(pg,pw)],'tem.pdf',{type:'application/pdf'})]}
- await shareFiles(fs)};
 
 /* =========================================================
    7. QUÉT MÃ (camera, nếu bị chặn thì chọn ảnh)
