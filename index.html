@@ -414,7 +414,7 @@ function itemRows(kho){
 function invRow(i){const send=i.status==='pending',d=i.total-i.paid,E=esc(i.id);return `<div class="row inv" data-act="inv" data-v="${E}"><div class="g"><b>${esc(i.cust)}</b><small>${dt(i.ts)}${send?'':' · ✔ Đã gửi'}</small>${i.note?`<div class="nt">📝 ${esc(i.note)}</div>`:''}</div><div class="r2"><div class="p">${money(i.total)}</div>${d>0?`<small class="debt">Nợ ${money(d)}</small>`:''}</div>${send?`<button class="btn sm" data-act="sendbill" data-v="${E}">Gửi</button>`:''}</div>`}
 const fi=i=>!ui.q||nrm(i.no+' '+i.cust).includes(nrm(ui.q));
 /* Một sản phẩm trong giỏ / hóa đơn (2 dòng). o.a = [hành động Xóa, đổi giá, đổi số lượng] */
-const lineCard=(l,o)=>`<div class="card ln" data-act="${o.e}" data-v="${o.v}" style="cursor:pointer"><div class="lh"><b>${esc(l.name)}</b><small>${esc(l.code)}</small><button class="btn sm d" data-act="${o.a[0]}" data-v="${o.v}">Xóa</button></div><div class="lq"><div class="lp"><b>${money(l.price)}</b> <small>✏️ sửa</small><small class="tt">= ${money(l.price*l.qty)}</small></div><div class="q"><button class="btn" data-act="${o.a[2]}" data-v="${o.v},-1">−</button><span>${l.qty}</span><button class="btn" data-act="${o.a[2]}" data-v="${o.v},1">+</button></div></div></div>`;
+const lineCard=(l,o)=>`<div class="card ln" data-act="${o.e}" data-v="${o.v}" style="cursor:pointer"><div class="lh"><b>${esc(l.name)}</b><small>${esc(l.code)}</small><button class="btn sm d" data-act="${o.a[0]}" data-v="${o.v}">Xóa</button></div><div class="lq"><div class="lp"><b>${money(l.price)}</b><small class="tt">= ${money(l.price*l.qty)}</small></div><div class="q"><button class="btn" data-act="${o.a[2]}" data-v="${o.v},-1">−</button><span>${l.qty}</span><button class="btn" data-act="${o.a[2]}" data-v="${o.v},1">+</button></div></div></div>`;
 /* Bảng sửa 1 sản phẩm (đơn giá + số lượng) — dùng chung cho giỏ hàng và hóa đơn */
 function lineEdit(l,save,back){const rp=recent(l.code).slice(0,ui.leAll?20:5),stp=(a,v,t)=>`<button class="btn" style="width:44px;height:44px;padding:0;flex:none;font-size:18px" data-act="${a}" data-v="${v}">${t}</button>`;
  M(`<h3>${esc(l.name)}</h3><div class="mu">${esc(l.code)}</div>
@@ -450,7 +450,7 @@ gio(){const c=curCart();
 <label class="mu">Ghi chú đơn</label><input class="nte" data-cf="note" value="${esc(c.note||'')}" placeholder="Ghi chú (in trên bill)"></div>
 <div class="sec"><span>Sản phẩm</span><small>${qn} món</small></div>`+LN+
 `<button class="delc" data-act="delcart">${ui.cd===c.id?'Bấm lần nữa để xóa giỏ này':'Xóa giỏ này'}</button>
-<div class="cbar"><div><small>Tổng cộng</small><b>${money(tot)}</b></div><button class="btn" data-act="quote">Báo giá</button><button class="btn p" data-act="order">Lên đơn</button></div>`},
+<div class="cbar"><div><small>Tổng cộng</small><b>${money(tot)}</b></div><button class="btn p" data-act="order">Lưu</button></div>`},
 no(){const m={};S.inv.forEach(i=>{(m[i.cust]=m[i.cust]||{d:0,n:[]});m[i.cust].d+=i.total-i.paid;if(i.total>i.paid)m[i.cust].n.push(i.no)});
  const a=Object.entries(m).filter(x=>x[1].d>0).sort((x,y)=>y[1].d-x[1].d);
  return `<div class="k"><div><small>Tổng công nợ</small><b>${money(sum(a,x=>x[1].d))}</b></div><div><small>Số khách nợ</small><b>${a.length}</b></div></div>`+
