@@ -165,6 +165,9 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 #login input{width:100%;margin-bottom:10px;font-size:16px;padding:9px 11px}
 #login button{width:100%;padding:9px}
 #lg_m{color:var(--bad);min-height:20px;font-size:13px;margin-bottom:6px}
+#ptr{position:fixed;left:50%;top:env(safe-area-inset-top,0px);z-index:40;width:40px;height:40px;border-radius:50%;background:var(--card);box-shadow:0 2px 10px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;transform:translate(-50%,-50px);opacity:0;pointer-events:none;color:var(--ac);font-weight:700;font-size:20px}
+#ptr span{transition:transform .15s}#ptr.go span{transform:rotate(180deg)}
+#ptr.spin span{animation:ptrs .7s linear infinite}@keyframes ptrs{to{transform:rotate(360deg)}}
 #toast{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:8px 14px;border-radius:20px;z-index:30;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
 #toast.s{opacity:1}
 </style>
@@ -288,7 +291,7 @@ const SB_URL='https://jggcjxyelgoomsgtyifb.supabase.co',SB_KEY='sb_publishable_m
 let sb=null;
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 function mkDB(){
- const T='docs',pend=new Map(),caches=new Map();
+ const T='docs',pend=new Map(),caches=new Map(),subs=new Set();
  const own=(k,p)=>{pend.set(k,Infinity);return p.finally(()=>pend.set(k,Date.now()+1500))};
  const chk=r=>{if(r.error)throw r.error;return r};
  const eachCache=(n,f)=>(caches.get(n)||new Set()).forEach(f);
@@ -318,21 +321,24 @@ function mkDB(){
       emit(ch);
       if(r.data.length<to-from+1)break;from+=PG;
      }
-     if(alive&&!cfg.lim){const gone=[];for(const id of [...cache.keys()])if(!seen.has(id)&&!busy(id)){cache.delete(id);gone.push({type:'removed',id})}if(gone.length)emit(gone)}
+     if(alive&&seen.size<(cfg.lim||1e9)){const gone=[];for(const id of [...cache.keys()])if(!seen.has(id)&&!busy(id)){cache.delete(id);gone.push({type:'removed',id})}if(gone.length)emit(gone)}
      if(ok)ok();
     }catch(e){if(err)err(e)}
    }
    function apply(n){const id=n.id;if(busy(id))return;const had=cache.has(id);cache.set(id,n.data);emit([{type:had?'modified':'added',id,data:n.data}])}
-   const ch=sb.channel('c-'+name+'-'+Math.random().toString(36).slice(2))
+   const mkCh=()=>{const c=sb.channel('c-'+name+'-'+Math.random().toString(36).slice(2))
     .on('postgres_changes',{event:'INSERT',schema:'public',table:T,filter:'coll=eq.'+name},p=>apply(p.new))
     .on('postgres_changes',{event:'UPDATE',schema:'public',table:T,filter:'coll=eq.'+name},p=>apply(p.new))
     .on('postgres_changes',{event:'DELETE',schema:'public',table:T},p=>{const o=p.old||{};if(o.coll!==name||busy(o.id))return;if(cache.delete(o.id))emit([{type:'removed',id:o.id}])})
-    .subscribe((s,e)=>{if(!alive)return;if(s==='SUBSCRIBED'){if(subd)load();subd=true}else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT'||s==='CLOSED'){if(err)err({message:'Realtime '+s+(e&&e.message?' '+e.message:'')})}});
-   load();
-   return()=>{alive=false;const cs=caches.get(name);if(cs)cs.delete(cache);sb.removeChannel(ch)};
+    .subscribe((s,e)=>{if(!alive||c!==ch)return;if(s==='SUBSCRIBED'){if(subd)load();subd=true}else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT'||s==='CLOSED'){if(err)err({message:'Realtime '+s+(e&&e.message?' '+e.message:'')})}});return c};
+   let ch=mkCh();
+   /* Đồng bộ lại: kênh thời gian thực bị ngắt (app chạy nền, mất mạng…) thì tạo lại kênh, rồi tải lại toàn bộ dữ liệu */
+   const sub={live:()=>ch.state==='joined'||ch.state==='joining',resync(){if(!alive)return;if(!sub.live()){try{sb.removeChannel(ch)}catch(e){}subd=true;ch=mkCh()}else load()}};
+   subs.add(sub);load();
+   return()=>{alive=false;subs.delete(sub);const cs=caches.get(name);if(cs)cs.delete(cache);sb.removeChannel(ch)};
   }
  }}
- return{collection:n=>coll(n),bulk:async(name,docs)=>{chk(await sb.from(T).upsert(docs.map(d=>row(name,d))))}};
+ return{resync:()=>subs.forEach(x=>x.resync()),allLive:()=>[...subs].every(x=>x.live()),collection:n=>coll(n),bulk:async(name,docs)=>{chk(await sb.from(T).upsert(docs.map(d=>row(name,d))))}};
 }
 function ensureLogin(){return new Promise(async res=>{
  try{const {data}=await sb.auth.getSession();if(data&&data.session)return res(data.session)}catch(e){}
@@ -359,6 +365,10 @@ function ensureLogin(){return new Promise(async res=>{
  DB.collection('log').orderBy('ts','desc').limit(500).onSnapshot(s=>{s.docChanges().forEach(c=>{const id=c.doc.id;S.log=S.log.filter(x=>x.id!==id);if(c.type!=='removed')S.log.push(c.doc.data())});S.log.sort((a,b)=>b.ts-a.ts);if(ui.tab==='sys'&&ui.sub==='log')sched()},()=>{});
  DB.collection('carts').onSnapshot(s=>{S.carts=s.docs.map(d=>({id:d.id,...d.data()}));sched()},er,ok);
  subInv();render();
+ /* Quay lại app (mở từ nền), có mạng lại, hoặc kênh bị ngắt → đồng bộ lại, không cần tải lại trang */
+ let lastRs=Date.now();const resync=()=>{if(document.hidden||Date.now()-lastRs<3000)return;lastRs=Date.now();st.textContent='Đang đồng bộ…';st.className='st';try{sb.realtime&&sb.realtime.connect()}catch(e){}DB.resync()};
+ document.addEventListener('visibilitychange',resync);addEventListener('online',resync);addEventListener('pageshow',resync);addEventListener('focus',resync);
+ setInterval(()=>{if(!document.hidden&&!DB.allLive())resync()},20000);
 })();
 
 /* ---- Sao lưu / khôi phục ---- */
@@ -907,6 +917,17 @@ onSwipe($('#main'),dir=>{if(!$('#modal').hidden)return;
   lastBack=Date.now();toast('Bấm quay lại lần nữa để thoát');
   setTimeout(()=>{if(history.state&&history.state.tt==='base')history.pushState({tt:'app'},'')},2000);
  });
+})();
+
+/* Vuốt xuống ở đầu trang để tải lại — chỉ cho app cài trên iPhone/iPad (Safari toàn màn hình không có sẵn) */
+(()=>{const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ if(!(ios&&(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches)))return;
+ const el=document.createElement('div');el.id='ptr';el.innerHTML='<span>↓</span>';document.body.appendChild(el);
+ let y0=null,d=0;const TH=70;
+ const set=v=>{d=v;el.style.transform=`translate(-50%,${Math.min(v,TH+20)-50}px)`;el.style.opacity=Math.min(1,v/TH);el.classList.toggle('go',v>=TH)};
+ document.addEventListener('touchstart',e=>{y0=null;if(e.touches.length!==1||scrollY>0||!$('#modal').hidden||e.target.closest('input,textarea,select,#nav,.cl'))return;y0=e.touches[0].clientY},{passive:true});
+ document.addEventListener('touchmove',e=>{if(y0==null)return;const v=(e.touches[0].clientY-y0)*.5;if(v<=0||scrollY>0){set(0);return}set(v)},{passive:true});
+ document.addEventListener('touchend',()=>{if(y0==null)return;y0=null;if(d>=TH){el.classList.add('spin');el.style.transform=`translate(-50%,${TH-40}px)`;setTimeout(()=>location.reload(),150)}else{el.style.transition='transform .2s,opacity .2s';set(0);setTimeout(()=>el.style.transition='',200)}},{passive:true});
 })();
 
 /* Khóa thu phóng: chặn chụm 2 ngón (iOS). Chạm 2 lần đã được chặn bằng touch-action:manipulation trong CSS */
