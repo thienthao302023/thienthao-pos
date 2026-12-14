@@ -217,6 +217,7 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 .kh .kb small.mk input{width:100%;height:24px;font-size:12px;padding:1px 4px;text-align:right;margin-top:2px}
 .kh .kq input{width:100%;height:32px;padding:2px 6px;text-align:right;font-size:14px}
 .btn:disabled{opacity:.4;cursor:default}
+html.ptr-on,html.ptr-on body{overscroll-behavior-y:contain}
 #prt{display:none}
 @media print{@page{size:72mm auto;margin:0}html,body{margin:0!important;padding:0!important;background:#fff!important}body::before{display:none!important}body>*:not(#prt){display:none!important}#prt{display:block!important}#prt img{width:72mm;display:block}}
 #toast{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:8px 14px;border-radius:20px;z-index:30;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
@@ -419,12 +420,12 @@ function mkDB(){
     .subscribe((s,e)=>{if(!alive||c!==ch)return;if(s==='SUBSCRIBED'){if(subd)load();subd=true}else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT'||s==='CLOSED'){if(err)err({message:'Realtime '+s+(e&&e.message?' '+e.message:'')})}});return c};
    let ch=mkCh();
    /* Đồng bộ lại: kênh thời gian thực bị ngắt (app chạy nền, mất mạng…) thì tạo lại kênh, rồi tải lại toàn bộ dữ liệu */
-   const sub={full(){lastFull=0;load(true)},live:()=>ch.state==='joined'||ch.state==='joining',resync(){if(!alive)return;if(!sub.live()){try{sb.removeChannel(ch)}catch(e){}subd=true;ch=mkCh()}else load()}};
+   const sub={now:()=>load(),full(){lastFull=0;load(true)},live:()=>ch.state==='joined'||ch.state==='joining',resync(){if(!alive)return;if(!sub.live()){try{sb.removeChannel(ch)}catch(e){}subd=true;ch=mkCh()}else load()}};
    subs.add(sub);IDB.get(ck).then(v=>{if(!alive)return;if(v&&v.rows&&v.rows.length){for(const [id,d] of v.rows)if(!cache.has(id))cache.set(id,d);since=v.since||0;lastFull=v.lastFull||0;emit(v.rows.map(([id,data])=>({type:'added',id,data})));if(ok)ok()}load()});
    return()=>{alive=false;subs.delete(sub);const cs=caches.get(name);if(cs)cs.delete(cache);sb.removeChannel(ch)};
   }
  }}
- const api={qlen:()=>WQ.length,qerr:()=>qErr,qbusy:()=>qBusy,retry:()=>flush().catch(()=>{}),full:()=>subs.forEach(x=>x.full()),resync:()=>subs.forEach(x=>x.resync()),allLive:()=>[...subs].every(x=>x.live()),collection:n=>coll(n),bulk:async(name,docs)=>{chk(await sb.from(T).upsert(docs.map(d=>row(name,d))))}};
+ const api={now:()=>Promise.all([...subs].map(x=>x.now())),qlen:()=>WQ.length,qerr:()=>qErr,qbusy:()=>qBusy,retry:()=>flush().catch(()=>{}),full:()=>subs.forEach(x=>x.full()),resync:()=>subs.forEach(x=>x.resync()),allLive:()=>[...subs].every(x=>x.live()),collection:n=>coll(n),bulk:async(name,docs)=>{chk(await sb.from(T).upsert(docs.map(d=>row(name,d))))}};
  return api;
 }
 function ensureLogin(){return new Promise(async res=>{
@@ -475,6 +476,12 @@ let resync=null,verH=null;
 async function chkVer(){try{const t=await (await fetch('./',{cache:'no-store'})).text();let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;
  if(verH===null)verH=h;else if(h!==verH&&!$('#upd')){const b=document.createElement('div');b.id='upd';b.textContent='Có bản cập nhật mới · Bấm để tải lại';b.onclick=()=>location.reload();document.body.appendChild(b)}}catch(e){}}
 chkVer();setInterval(chkVer,10*60e3);
+/* Cập nhật nhanh: gửi thay đổi còn chờ, lấy phần dữ liệu mới; có bản giao diện mới thì tải lại trang */
+async function softSync(){if(!DB){location.reload();return new Promise(()=>{})}
+ await chkVer();if($('#upd')){location.reload();return new Promise(()=>{})}
+ const t0=Date.now();try{await DB.retry();if(!DB.allLive())DB.resync();await DB.now()}catch(e){}
+ await new Promise(r=>setTimeout(r,Math.max(0,400-(Date.now()-t0))));
+ toast(DB.qlen()?'⚠ Còn '+DB.qlen()+' thay đổi chưa lưu lên máy chủ':'Đã cập nhật dữ liệu mới nhất')}
 async function bumpEpoch(){const ts=Date.now();try{localStorage.setItem('tt_epoch',ts)}catch(e){}try{await DB.collection('cfg').doc('epoch').set({id:'epoch',ts})}catch(e){}}
 async function backupAll(){toast('Đang sao lưu…');let ok=false;try{
  const all=[];let from=0;for(;;){const r=await sb.from('docs').select('coll,id,data,ts').order('coll').order('id').range(from,from+999);if(r.error)throw r.error;all.push(...r.data);if(r.data.length<1000)break;from+=1000}
@@ -1132,15 +1139,15 @@ onSwipe($('#main'),dir=>{if(!$('#modal').hidden)return;
  });
 })();
 
-/* Vuốt xuống ở đầu trang để tải lại — chỉ cho app cài trên iPhone/iPad (Safari toàn màn hình không có sẵn) */
-(()=>{const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
- if(!(ios&&(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches)))return;
+/* Vuốt xuống ở đầu trang = cập nhật dữ liệu nhanh (không tải lại trang, chỉ lấy phần mới).
+   Có bản giao diện mới thì mới tải lại cả trang. Dùng cho mọi máy cảm ứng (Android, iPhone) */
+(()=>{if(!matchMedia('(pointer:coarse)').matches)return;document.documentElement.classList.add('ptr-on');
  const el=document.createElement('div');el.id='ptr';el.innerHTML='<span>↓</span>';document.body.appendChild(el);
  let y0=null,d=0;const TH=50;
  const set=v=>{d=v;el.style.transform=`translate(-50%,${Math.min(v,TH+20)-50}px)`;el.style.opacity=Math.min(1,v/TH);el.classList.toggle('go',v>=TH)};
  document.addEventListener('touchstart',e=>{y0=null;if(e.touches.length!==1||scrollY>0||!$('#modal').hidden||e.target.closest('input,textarea,select,#nav,.cl'))return;y0=e.touches[0].clientY},{passive:true});
  document.addEventListener('touchmove',e=>{if(y0==null)return;const v=(e.touches[0].clientY-y0)*.8;if(v<=0||scrollY>0){set(0);return}set(v)},{passive:true});
- document.addEventListener('touchend',()=>{if(y0==null)return;y0=null;if(d>=TH){el.classList.add('spin');el.style.transform=`translate(-50%,${TH-40}px)`;setTimeout(()=>location.reload(),150)}else{el.style.transition='transform .2s,opacity .2s';set(0);setTimeout(()=>el.style.transition='',200)}},{passive:true});
+ document.addEventListener('touchend',()=>{if(y0==null)return;y0=null;if(d>=TH){el.classList.add('spin');el.style.transform=`translate(-50%,${TH-40}px)`;softSync().then(()=>{el.classList.remove('spin');el.style.transition='transform .2s,opacity .2s';set(0);setTimeout(()=>el.style.transition='',200)})}else{el.style.transition='transform .2s,opacity .2s';set(0);setTimeout(()=>el.style.transition='',200)}},{passive:true});
 })();
 
 /* Khóa thu phóng: chặn chụm 2 ngón (iOS). Chạm 2 lần đã được chặn bằng touch-action:manipulation trong CSS */
