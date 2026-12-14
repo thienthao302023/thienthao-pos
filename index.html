@@ -1043,7 +1043,7 @@ function rnPlan(){const {f,r,m}=ui.rn,F=f.trim();if(!F)return [];const lf=F.toLo
  for(const it of S.items){const n=String(it.name||''),ln=n.toLocaleLowerCase('vi');let nn=null;
   if(m==='start'){if(ln.startsWith(lf))nn=r+n.slice(F.length)}else if(ln.includes(lf))nn=n.replace(rx,r);
   if(nn==null)continue;nn=nn.replace(/\s+/g,' ').trim();if(!nn||nn===n)continue;
-  const warn=r&&m!=='start'&&ln.includes(r.trim().toLocaleLowerCase('vi'))?'Tên đã có sẵn chữ mới':'';out.push({id:it.id,code:it.code,o:n,n:nn,warn})}
+  const lr=r.trim().toLocaleLowerCase('vi'),warn=r&&m!=='start'&&lr!==lf&&lr.includes(lf)&&ln.includes(lr)?'Tên đã có sẵn chữ mới':'';out.push({id:it.id,code:it.code,o:n,n:nn,warn})}
  const names=new Map();S.items.forEach(x=>names.set(nrm(x.name),x.id));
  const seen=new Map();out.forEach(x=>{const k=nrm(x.n);if(names.has(k)&&names.get(k)!==x.id)x.warn='Trùng tên với hàng khác';else if(seen.has(k))x.warn='Trùng tên với dòng khác trong danh sách';seen.set(k,1)});
  out.sort((a,b)=>a.o.localeCompare(b.o,'vi'));return out}
