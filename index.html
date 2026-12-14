@@ -1150,6 +1150,13 @@ onSwipe($('#main'),dir=>{if(!$('#modal').hidden)return;
  document.addEventListener('touchend',()=>{if(y0==null)return;y0=null;if(d>=TH){el.classList.add('spin');el.style.transform=`translate(-50%,${TH-40}px)`;softSync().then(()=>{el.classList.remove('spin');el.style.transition='transform .2s,opacity .2s';set(0);setTimeout(()=>el.style.transition='',200)})}else{el.style.transition='transform .2s,opacity .2s';set(0);setTimeout(()=>el.style.transition='',200)}},{passive:true});
 })();
 
+/* Bàn phím (máy tính): Enter = đồng ý, Esc = hủy ở các hộp thoại xác nhận (tiêu đề có dấu "?" hoặc "Xác nhận") */
+document.addEventListener('keydown',e=>{const m=$('#modal');if(m.hidden||e.isComposing||e.repeat||!['Enter','Escape'].includes(e.key))return;
+ const h=(m.querySelector('.mb h3')||{}).textContent||'',cf=/\?\s*$/.test(h)||/^Xác nhận/.test(h),t=e.target;
+ if(t&&t.tagName==='TEXTAREA')return;
+ if(e.key==='Escape'){e.preventDefault();if(cf){const a=[...m.querySelectorAll('.mb .ac')].pop(),b=a&&a.querySelector('.btn');if(b){b.click();return}}A.close();return}
+ if(!cf)return;const a=[...m.querySelectorAll('.mb .ac')].pop(),bs=a?[...a.querySelectorAll('.btn:not([disabled])')]:[],b=bs[bs.length-1];if(b){e.preventDefault();b.click()}});
+
 /* Khóa thu phóng: chặn chụm 2 ngón (iOS). Chạm 2 lần đã được chặn bằng touch-action:manipulation trong CSS */
 ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
