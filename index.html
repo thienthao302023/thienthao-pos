@@ -546,10 +546,13 @@ function ensureLogin(){return new Promise(async res=>{
 /* ---- Sao lưu / khôi phục ---- */
 /* Báo các máy khác tải lại toàn bộ (sau khi xóa hàng loạt / khôi phục) */
 /* Báo có bản app mới trên GitHub (so nội dung trang với lúc mở) */
-let resync=null,verH=null;
-async function chkVer(){try{const t=await (await fetch('./',{cache:'no-store'})).text();let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;
- if(verH===null)verH=h;else if(h!==verH&&!$('#upd')){const b=document.createElement('button');b.id='upd';b.type='button';b.textContent='Có bản cập nhật mới · Bấm để tải lại';b.onclick=e=>{e.preventDefault();location.reload()};document.body.appendChild(b)}}catch(e){}}
-chkVer();setInterval(chkVer,10*60e3);
+let resync=null;
+/* Hỏi GitHub (chỉ lấy phần đầu, không tải cả trang) xem trang có bản mới hơn bản đang chạy không.
+   Dùng ?v= để không bị bộ nhớ đệm 10 phút của GitHub Pages trả bản cũ. Không tốn Supabase. */
+const myVer=Date.parse(document.lastModified)||0;
+async function chkVer(){try{const r=await fetch('./index.html?v='+Date.now(),{method:'HEAD',cache:'no-store'});const lm=Date.parse(r.headers.get('last-modified')||'')||0;
+ if(myVer&&lm&&lm-myVer>1000&&!$('#upd')){const b=document.createElement('button');b.id='upd';b.type='button';b.textContent='Có bản cập nhật mới · Bấm để tải lại';b.onclick=e=>{e.preventDefault();location.reload()};document.body.appendChild(b)}}catch(e){}}
+chkVer();setInterval(()=>{if(!document.hidden)chkVer()},3*60e3);
 /* Cập nhật nhanh: gửi thay đổi còn chờ, lấy phần dữ liệu mới; có bản giao diện mới thì tải lại trang */
 async function softSync(){if(!DB){location.reload();return new Promise(()=>{})}
  await chkVer();if($('#upd')){location.reload();return new Promise(()=>{})}
