@@ -923,10 +923,10 @@ onSwipe($('#main'),dir=>{if(!$('#modal').hidden)return;
 (()=>{const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
  if(!(ios&&(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches)))return;
  const el=document.createElement('div');el.id='ptr';el.innerHTML='<span>↓</span>';document.body.appendChild(el);
- let y0=null,d=0;const TH=70;
+ let y0=null,d=0;const TH=50;
  const set=v=>{d=v;el.style.transform=`translate(-50%,${Math.min(v,TH+20)-50}px)`;el.style.opacity=Math.min(1,v/TH);el.classList.toggle('go',v>=TH)};
  document.addEventListener('touchstart',e=>{y0=null;if(e.touches.length!==1||scrollY>0||!$('#modal').hidden||e.target.closest('input,textarea,select,#nav,.cl'))return;y0=e.touches[0].clientY},{passive:true});
- document.addEventListener('touchmove',e=>{if(y0==null)return;const v=(e.touches[0].clientY-y0)*.5;if(v<=0||scrollY>0){set(0);return}set(v)},{passive:true});
+ document.addEventListener('touchmove',e=>{if(y0==null)return;const v=(e.touches[0].clientY-y0)*.8;if(v<=0||scrollY>0){set(0);return}set(v)},{passive:true});
  document.addEventListener('touchend',()=>{if(y0==null)return;y0=null;if(d>=TH){el.classList.add('spin');el.style.transform=`translate(-50%,${TH-40}px)`;setTimeout(()=>location.reload(),150)}else{el.style.transition='transform .2s,opacity .2s';set(0);setTimeout(()=>el.style.transition='',200)}},{passive:true});
 })();
 
