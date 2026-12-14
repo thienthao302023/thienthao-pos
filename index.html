@@ -264,7 +264,7 @@ html.ptr-on,html.ptr-on body{overscroll-behavior-y:contain}
 :root[data-skin="g3"]::after{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle at 20% 20%,#14b8a6 0,transparent 42%),radial-gradient(circle at 90% 70%,#22c55e 0,transparent 42%);opacity:.75}
 :root[data-skin="g4"]{--bg:#0d0d12;--card:rgba(255,255,255,.07);--bd:rgba(255,255,255,.12);--tx:#faf5ff;--mu:#b9a9c9;--ac:#c084fc;--hd:rgba(13,13,18,.6);--ok:#4ade80;--bad:#f87171;--wn:#fbbf24;color-scheme:dark}
 :root[data-skin="g4"]::after{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle at 5% 10%,#a855f7 0,transparent 42%),radial-gradient(circle at 95% 55%,#ec4899 0,transparent 42%);opacity:.75}
-:root[data-skin="dm"]{--bg:#17191d;--card:#202329;--bd:#2a2e35;--tx:#e8e9ec;--mu:#8b93a0;--ac:#ff8f8f;--hd:#1b1e23;--ok:#4ade80;--bad:#f87171;--wn:#fbbf24;color-scheme:dark}
+:root[data-skin="dm"]{--bg:#17191d;--card:rgba(255,255,255,.055);--bd:rgba(255,255,255,.08);--tx:#e8e9ec;--mu:#8b93a0;--ac:#ff8f8f;--hd:#1b1e23;--ok:#4ade80;--bad:#f87171;--wn:#fbbf24;color-scheme:dark}
 :root[data-skin="kem"]{--bg:#fbfaf8;--card:#ffffff;--bd:#efece7;--tx:#2b2b2b;--mu:#8a857e;--ac:#d65a5a;--hd:#2b2b2b;--ok:#15803d;--bad:#dc2626;--wn:#b45309;color-scheme:light}
 :root[data-skin="pas"]{--bg:#fff5f2;--card:#ffffff;--bd:#f6e3de;--tx:#3a2f2d;--mu:#9b8a86;--ac:#e2706a;--hd:#3a2f2d;--ok:#15803d;--bad:#dc2626;--wn:#b45309;color-scheme:light}
 :root[data-skin="xd"]{--bg:#f4f6fb;--card:#ffffff;--bd:#e3e7ef;--tx:#1c2333;--mu:#6b7489;--ac:#2f6fed;--hd:#1c2333;--ok:#15803d;--bad:#dc2626;--wn:#b45309;color-scheme:light}
@@ -277,6 +277,7 @@ html.ptr-on,html.ptr-on body{overscroll-behavior-y:contain}
 :root[data-glass] .btn.p{box-shadow:0 4px 14px color-mix(in srgb,var(--ac) 45%,transparent)}
 :root[data-glass] option,:root[data-skin="dm"] option{background:#1c1f24}
 :root[data-skin="dm"] .row,:root[data-skin="dm"] .card{border-radius:16px;border-color:transparent}
+:root[data-skin="dm"]::after{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,#1d2026,#14161a)}
 .skins{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
 .sk{border:2px solid var(--bd);border-radius:14px;padding:0;overflow:hidden;cursor:pointer;background:none;font:inherit;color:var(--tx);text-align:left}
 .sk.on{border-color:var(--ac);box-shadow:0 0 0 2px color-mix(in srgb,var(--ac) 35%,transparent)}
@@ -364,7 +365,7 @@ let DB=null,dirty=false,raf=0,rt=0,it=0,unI=null;
 /* Nhớ tab đang mở để tải lại trang (vuốt xuống) vẫn ở tab cũ */
 /* ---- Cài đặt riêng từng máy (lưu trong trình duyệt) ---- */
 /* Kiểu giao diện: mặc định (theo Sáng/Tối) hoặc các bộ màu / kính */
-const SKINS=[{k:'g1',n:'Kính xanh đêm',m:'dark',b:'#0b1020',c:'rgba(255,255,255,.07)',a:'#60a5fa',g:true,bl:'#3b82f6'},{k:'g2',n:'Kính đỏ đen',m:'dark',b:'#0c0a0a',c:'rgba(255,255,255,.07)',a:'#ff5a61',g:true,bl:'#ff3b47'},{k:'g3',n:'Kính xanh ngọc',m:'dark',b:'#061614',c:'rgba(255,255,255,.07)',a:'#2dd4bf',g:true,bl:'#14b8a6'},{k:'g4',n:'Kính tím hồng',m:'dark',b:'#0d0d12',c:'rgba(255,255,255,.07)',a:'#c084fc',g:true,bl:'#a855f7'},{k:'dm',n:'Tối dịu',m:'dark',b:'#17191d',c:'rgba(255,255,255,.045)',a:'#ff8f8f',g:false,bl:''},{k:'kem',n:'Trắng kem',m:'light',b:'#fbfaf8',c:'#ffffff',a:'#d65a5a',g:false,bl:''},{k:'pas',n:'Pastel hồng',m:'light',b:'#fff5f2',c:'#ffffff',a:'#e2706a',g:false,bl:''},{k:'xd',n:'Xanh dương sáng',m:'light',b:'#f4f6fb',c:'#ffffff',a:'#2f6fed',g:false,bl:''}];
+const SKINS=[{k:'g1',n:'Kính xanh đêm',m:'dark',b:'#0b1020',c:'rgba(255,255,255,.07)',a:'#60a5fa',g:true,bl:'#3b82f6'},{k:'g2',n:'Kính đỏ đen',m:'dark',b:'#0c0a0a',c:'rgba(255,255,255,.07)',a:'#ff5a61',g:true,bl:'#ff3b47'},{k:'g3',n:'Kính xanh ngọc',m:'dark',b:'#061614',c:'rgba(255,255,255,.07)',a:'#2dd4bf',g:true,bl:'#14b8a6'},{k:'g4',n:'Kính tím hồng',m:'dark',b:'#0d0d12',c:'rgba(255,255,255,.07)',a:'#c084fc',g:true,bl:'#a855f7'},{k:'dm',n:'Tối dịu',m:'dark',b:'#17191d',c:'rgba(255,255,255,.055)',a:'#ff8f8f',g:true,bl:''},{k:'kem',n:'Trắng kem',m:'light',b:'#fbfaf8',c:'#ffffff',a:'#d65a5a',g:false,bl:''},{k:'pas',n:'Pastel hồng',m:'light',b:'#fff5f2',c:'#ffffff',a:'#e2706a',g:false,bl:''},{k:'xd',n:'Xanh dương sáng',m:'light',b:'#f4f6fb',c:'#ffffff',a:'#2f6fed',g:false,bl:''}];
 const SET={theme:'auto',skin:'',zoom:100,priv:true,start:'hang'};try{Object.assign(SET,JSON.parse(localStorage.getItem('tt_set')||'{}'))}catch(e){}
 const saveSet=()=>{try{localStorage.setItem('tt_set',JSON.stringify(SET))}catch(e){}};
 function applySet(){const r=document.documentElement,sk=SKINS.find(x=>x.k===SET.skin);if(sk){r.dataset.skin=sk.k;r.dataset.theme=sk.m;if(sk.g)r.dataset.glass='1';else delete r.dataset.glass}else{delete r.dataset.skin;delete r.dataset.glass;if(SET.theme==='auto')delete r.dataset.theme;else r.dataset.theme=SET.theme}r.style.zoom=SET.zoom/100;
