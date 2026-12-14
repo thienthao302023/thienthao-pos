@@ -404,8 +404,7 @@ function ensureLogin(){return new Promise(async res=>{
  try{sb=supabase.createClient(SB_URL,SB_KEY)}catch(e){st.textContent='Lỗi tải thư viện';render();return}
  const ses=await ensureLogin();ui.me=((ses&&ses.user&&ses.user.email)||'').split('@')[0];
  DB=mkDB();ui.ready=true;st.textContent='Đang đồng bộ…';
- $('.hd').insertAdjacentHTML('beforeend','<span><button class="btn sm" id="bk" title="Sao lưu ra Excel">💾</button><button class="btn sm" id="rs" title="Khôi phục từ file">📥</button><input type="file" id="rs_f" accept=".json,.xlsx" hidden><button class="btn sm" id="lo">Thoát</button></span>');
- $('#bk').onclick=backupAll;$('#rs').onclick=()=>$('#rs_f').click();
+ $('.hd').insertAdjacentHTML('beforeend','<span><input type="file" id="rs_f" accept=".json,.xlsx" hidden><button class="btn sm" id="lo">Thoát</button></span>');
  $('#rs_f').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)restoreFile(f)};
  $('#lo').onclick=async()=>{await sb.auth.signOut();location.reload()};
  const ok=()=>{st.textContent='Đã đồng bộ';st.className='st ok'},er=e=>{const m=e&&(e.message||e.code)?String(e.message||e.code).slice(0,70):'';st.textContent='Mất kết nối'+(m?': '+m:'');st.className='st';console.error('sync',e)};
