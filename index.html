@@ -283,6 +283,10 @@ html.ptr-on,html.ptr-on body{overscroll-behavior-y:contain}
 .sk.on{border-color:var(--ac);box-shadow:0 0 0 2px color-mix(in srgb,var(--ac) 35%,transparent)}
 .sk .pv{height:54px;position:relative;display:flex;flex-direction:column;gap:4px;padding:8px}.sk .pv i{display:block;height:9px;border-radius:5px}.sk .pv em{position:absolute;right:8px;bottom:8px;width:14px;height:14px;border-radius:50%}
 .sk b{display:block;font-size:11.5px;padding:5px 7px 6px;font-weight:600}
+.rnl{max-height:42vh;overflow:auto;margin-top:6px;border-top:1px solid var(--bd)}
+.rnr{display:flex!important;gap:10px;align-items:flex-start;padding:7px 2px;border-bottom:1px solid var(--bd);margin:0!important;color:var(--tx)!important;font-size:13px!important;cursor:pointer}
+.rnr input{width:20px!important;height:20px;flex:none;margin-top:2px}
+.rnr s{display:block;color:var(--mu);font-size:12px}.rnr b{display:block}
 #prt{display:none}
 @media print{@page{size:72mm auto;margin:0}html,body{margin:0!important;padding:0!important;background:#fff!important}body::before{display:none!important}body>*:not(#prt){display:none!important}#prt{display:block!important}#prt img{width:72mm;display:block}}
 #toast{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:8px 14px;border-radius:20px;z-index:30;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
@@ -655,7 +659,7 @@ const L={hang:()=>itemRows(0),kho:()=>itemRows(1),thieu:thieuRows,
 
 const V={
 hang:()=>bar('Tìm mã, tên hàng…',scanBtn),
-kho:()=>bar('Tìm trong kho…',scanBtn+'<button class="btn p" data-act="new">+ Thêm</button><button class="btn" data-act="imp">Import / sửa hàng loạt</button><button class="btn" data-act="gdxm">Giá đề xuất</button>','kbar'),
+kho:()=>bar('Tìm trong kho…',scanBtn+'<button class="btn p" data-act="new">+ Thêm</button><button class="btn" data-act="rn">Đổi tên hàng loạt</button><button class="btn" data-act="imp">Import / sửa hàng loạt</button><button class="btn" data-act="gdxm">Giá đề xuất</button>','kbar'),
 thieu:()=>bar('Tìm trong hàng cần sửa…','<button class="btn p" data-act="new">+ Thêm</button>','kbar'),
 hd:()=>bar('Tìm số đơn, khách hàng…'),
 log:()=>bar('Tìm trong nhật ký (tên khách, tên hàng, mã…)'),
@@ -1032,6 +1036,34 @@ async function sampleXlsx(name,sheet,head,ex,w){try{await loadXlsx()}catch(e){re
 A.mauhang=()=>sampleXlsx('mau-import-hang.xlsx','Hàng',['Mã hàng','Tên hàng','Giá gốc','Giá bán','Ghi chú'],['2NDH25400000','Báo số Ex150 (YAMAHA)',120000,147000,''],[16,40,12,12,24]);
 A.maugdx=()=>sampleXlsx('mau-gia-de-xuat.xlsx','Giá đề xuất',['Mã Phụ Tùng','Tên Tiếng Việt','Mã thay thế','Giá bán lẻ sau thuế','Hãng','Giá đề xuất'],['102253890000','Ốc Tăng Xích','2R2F53890000',65000,'Yamaha',60000],[16,36,16,18,12,14]);
 
+/* ---- Đổi tên hàng loạt: tìm chữ trong tên hàng → thay bằng chữ khác (xem trước, tích chọn, xác nhận) ---- */
+ui.rn={f:'',r:'',m:'start',off:new Set()};
+const rnEsc=t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+function rnPlan(){const {f,r,m}=ui.rn,F=f.trim();if(!F)return [];const lf=F.toLocaleLowerCase('vi'),rx=new RegExp(rnEsc(F),'giu'),out=[];
+ for(const it of S.items){const n=String(it.name||''),ln=n.toLocaleLowerCase('vi');let nn=null;
+  if(m==='start'){if(ln.startsWith(lf))nn=r+n.slice(F.length)}else if(ln.includes(lf))nn=n.replace(rx,r);
+  if(nn==null)continue;nn=nn.replace(/\s+/g,' ').trim();if(!nn||nn===n)continue;
+  const warn=r&&m!=='start'&&ln.includes(r.trim().toLocaleLowerCase('vi'))?'Tên đã có sẵn chữ mới':'';out.push({id:it.id,code:it.code,o:n,n:nn,warn})}
+ const names=new Map();S.items.forEach(x=>names.set(nrm(x.name),x.id));
+ const seen=new Map();out.forEach(x=>{const k=nrm(x.n);if(names.has(k)&&names.get(k)!==x.id)x.warn='Trùng tên với hàng khác';else if(seen.has(k))x.warn='Trùng tên với dòng khác trong danh sách';seen.set(k,1)});
+ out.sort((a,b)=>a.o.localeCompare(b.o,'vi'));return out}
+function rnPrev(){const P=rnPlan(),box=$('#rn_p'),bt=$('[data-act=rnok]');if(!box)return;ui.rnP=P;
+ P.forEach(x=>{if(x.warn&&!ui.rn.touched?.has(x.id))ui.rn.off.add(x.id)});const sel=P.filter(x=>!ui.rn.off.has(x.id));
+ box.innerHTML=!ui.rn.f.trim()?'<div class="mu" style="padding:10px 2px">Gõ chữ cần tìm để xem trước.</div>':!P.length?'<div class="mu" style="padding:10px 2px">Không có sản phẩm nào khớp.</div>'
+  :`<div class="mu" style="margin:4px 2px">${P.length} sản phẩm khớp · đang chọn <b>${sel.length}</b></div>`+P.map(x=>`<label class="rnr"><input type="checkbox" data-rn="${esc(x.id)}" ${ui.rn.off.has(x.id)?'':'checked'}><div class="g"><s>${esc(x.o)}</s><b>${esc(x.n)}</b><small>${esc(x.code)}${x.warn?` · <span style="color:var(--bad)">⚠ ${x.warn}</span>`:''}</small></div></label>`).join('');
+ if(bt){bt.disabled=!sel.length;bt.textContent=sel.length?`Đổi tên ${sel.length} sản phẩm`:'Đổi tên'}}
+A.rn=()=>{ui.rn={f:'',r:'',m:'start',off:new Set(),touched:new Set()};const ch=(v,t)=>`<button class="btn chip${ui.rn.m===v?' on':''}" data-act="rnm" data-v="${v}">${t}</button>`;
+ M(`<h3>Đổi tên hàng loạt</h3><label>Tìm chữ trong tên hàng</label><input id="rn_f" placeholder="VD: Đèn lái" style="width:100%"><label>Thay bằng</label><input id="rn_r" placeholder="VD: Cụm đèn lái" style="width:100%">
+<label>Kiểu khớp</label><div class="chips wrap" id="rn_m">${ch('start','Tên bắt đầu bằng chữ này')}${ch('any','Chữ nằm ở bất kỳ đâu')}</div>
+<div class="mu" style="font-size:11.5px">Không phân biệt chữ hoa/thường, nhưng phải đúng dấu. Mã hàng giữ nguyên.</div><div id="rn_p" class="rnl"></div>
+<div class="ac"><button class="btn" data-act="close">Hủy</button><button class="btn p" data-act="rnok" disabled>Đổi tên</button></div>`);rnPrev();setTimeout(()=>{const e=$('#rn_f');if(e)e.focus()},50)};
+A.rnm=v=>{ui.rn.m=v;ui.rn.off=new Set();ui.rn.touched=new Set();document.querySelectorAll('#rn_m .chip').forEach(b=>b.classList.toggle('on',b.dataset.v===v));rnPrev()};
+A.rnok=()=>{const P=(ui.rnP||[]).filter(x=>!ui.rn.off.has(x.id));if(!P.length)return;ui.rnSel=P;
+ M(`<h3>Xác nhận đổi tên ${P.length} sản phẩm?</h3><p>"<b>${esc(ui.rn.f.trim())}</b>" → "<b>${esc(ui.rn.r)}</b>"</p><div class="mu">Ví dụ: ${esc(P[0].o)} → <b>${esc(P[0].n)}</b></div><p class="mu">Mỗi sản phẩm được ghi lịch sử. Có thể đổi lại bằng cách làm ngược lại.</p><div class="ac"><button class="btn" data-act="rnback">Quay lại</button><button class="btn p" data-act="rnyes">Đổi tên</button></div>`)};
+A.rnback=()=>{const st=ui.rn;A.rn();ui.rn=st;$('#rn_f').value=st.f;$('#rn_r').value=st.r;document.querySelectorAll('#rn_m .chip').forEach(b=>b.classList.toggle('on',b.dataset.v===st.m));rnPrev()};
+A.rnyes=()=>{const P=ui.rnSel||[];ui.rnSel=null;let n=0;for(const x of P){const o=IDX.get(x.id);if(!o)continue;const nd={...o,name:x.n},ch=itemDiff(o,nd);if(!ch.length)continue;nd.hist=addHist(o,ch);putItem(nd);n++}
+ logAct({k:'it',name:'Đổi tên hàng loạt',ch:[`"${ui.rn.f.trim()}" → "${ui.rn.r}" · ${n} sản phẩm`,...P.slice(0,30).map(x=>x.code+': '+x.o+' → '+x.n),...(P.length>30?[`… và ${P.length-30} sản phẩm khác`]:[])]});closeM();toast(`Đã đổi tên ${n} sản phẩm`)};
+
 /* ---- Import / sửa hàng loạt danh sách hàng ---- */
 A.imp=()=>{ui.impFile=null;M(`<h3>Import / sửa hàng loạt</h3><p class="mu">Chọn file Excel/CSV có tiêu đề cột: <b>Mã hàng, Tên hàng, Giá gốc, Giá bán, Ghi chú</b>. Dùng luôn trang <b>Hàng</b> trong file sao lưu 💾: sửa trong Excel rồi chọn lại file đó. Ô để trống sẽ giữ nguyên. Mã chưa có sẽ được thêm mới.</p><button class="btn sm" data-act="mauhang" style="margin-bottom:6px">⬇ Tải file mẫu</button><input type="file" id="fl" accept=".xlsx,.xls,.csv,.tsv,.txt"><label>Hoặc dán từ Excel (thứ tự cột: Mã, Tên, Giá gốc, Giá bán)</label><textarea id="imp" rows="4" placeholder="MH01&#9;Bugi NGK&#9;25000&#9;40000"></textarea><div class="ac"><button class="btn" data-act="close">Hủy</button><button class="btn p" data-act="doimp">Kiểm tra thay đổi</button></div>`)};
 A.doimp=async()=>{let rows,start=0,ix={code:0,name:1,cost:2,price:3,note:-1};
@@ -1194,11 +1226,13 @@ document.addEventListener('input',e=>{const t=e.target,id=t.id;
  else if(id==='ap')adCostShow();
  else if(id==='f_cost'||id==='f_ex')A.xcalc();
  else if(id==='f_price')A.pcalc();
+ if((id==='rn_f'||id==='rn_r')&&ui.rn){ui.rn[id==='rn_f'?'f':'r']=t.value;if(id==='rn_f'){ui.rn.off=new Set();ui.rn.touched=new Set()}clearTimeout(ui.rnT);ui.rnT=setTimeout(rnPrev,150)}
  if(id==='f_code'||id==='f_name')A.chk();
  else if(/^f_/.test(id))A.fdirty();
  if(isCI(t))showCl(t,false)});
 document.addEventListener('change',e=>{const t=e.target,d=t.dataset||{},c=curCart();
  if(d.pp&&INV[d.pp])setPaid(d.pp,num(t.value));
+ else if(d.rn!=null&&ui.rn){ui.rn.touched.add(d.rn);t.checked?ui.rn.off.delete(d.rn):ui.rn.off.add(d.rn);rnPrev()}
  else if(d.sp!=null&&ui.sp){const k=+d.sp;t.checked?ui.sp.add(k):ui.sp.delete(k);const m=$('[data-act=isplitok]');spSum(m&&m.dataset.v)}
  else if(d.ip){const [id,k]=d.ip.split(',');editInv(id,ls=>ls[+k].price=num(t.value))}
  else if(t.id==='fl'){ui.impFile=t.files[0]||null}
