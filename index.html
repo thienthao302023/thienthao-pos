@@ -218,6 +218,7 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 .kh .kq input{width:100%;height:32px;padding:2px 6px;text-align:right;font-size:14px}
 .btn:disabled{opacity:.4;cursor:default}
 html.ptr-on,html.ptr-on body{overscroll-behavior-y:contain}
+.g small.nh{color:var(--wn);white-space:normal}
 #prt{display:none}
 @media print{@page{size:72mm auto;margin:0}html,body{margin:0!important;padding:0!important;background:#fff!important}body::before{display:none!important}body>*:not(#prt){display:none!important}#prt{display:block!important}#prt img{width:72mm;display:block}}
 #toast{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:8px 14px;border-radius:20px;z-index:30;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
@@ -310,7 +311,7 @@ const wer=e=>toast('Lỗi ghi dữ liệu'+(e&&e.code?' ('+e.code+')':''));
 function sched(){cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{const a=document.activeElement;if(a&&$('#main').contains(a)&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)){if(a.id==='q')renderList();else dirty=true;return}render()})}
 
 /* ---- Hàng ---- */
-function nsSet(i){NS.set(i.id,nrm(i.name+' '+i.code).replace(/\s+/g,' '))}
+function nsSet(i){NS.set(i.id,nrm(i.name+' '+i.code+(i.note?' '+i.note:'')).replace(/\s+/g,' '))}
 function rebuildItems(){const a=Object.values(OV).filter(x=>!x.del);a.sort((x,y)=>(NS.get(x.id)||'')<(NS.get(y.id)||'')?-1:1);S.items=a;IDX=new Map(a.map(i=>[i.id,i]));sched()}
 const rbItems=()=>{clearTimeout(rt);rt=setTimeout(rebuildItems,60)};
 function setItem(d){const id=slug(d.code);d.id=id;OV[id]=d;nsSet(d);return id}
@@ -541,10 +542,11 @@ const scanBtn='<button class="btn" data-act="scan" aria-label="Quét mã">📷</
 
 /* Lời so với giá gốc: "+10.000 · 50%" (đỏ nếu bán dưới giá gốc) */
 const mkTag=(i,ed)=>{const c=num(i.cost),p=num(i.price);if(!c||!p)return '';const d=p-c,pc=Math.round(Math.abs(d)/c*100),sg=d<0?'−':'+';return `<small class="mk${d<0?' neg':''}"${ed?` data-act="kmk" data-v="${esc(i.id)}"`:''}>${sg}${fmt(Math.abs(d))} <b>${sg}${pc}%</b></small>`};
+const noteHit=i=>{const q=phr(ui.q);return q&&i.note&&nrm(i.note).replace(/\s+/g,' ').includes(q)&&!nrm(i.name+' '+i.code).replace(/\s+/g,' ').includes(q)?`<small class="nh">📝 ${esc(i.note)}</small>`:''};
 function itemRows(kho){
  if(!S.items.length)return ui.ready?empty('Chưa có hàng. Vào <b>Hệ thống → Kho</b> để thêm/import, hoặc<br><br><button class="btn p" data-act="seed">Nạp dữ liệu mẫu</button>'):empty('Đang tải…');
  const {out,more}=matchItems(ui.lim);if(!out.length)return empty('Không tìm thấy');
- return `<div class="mu" style="margin:0 2px 4px">${S.items.length.toLocaleString('vi-VN')} mặt hàng</div>`+(kho?`<div class="khh"><span>Mặt hàng</span><span>Giá gốc</span><span>Giá bán</span></div>`:'')+out.map(i=>kho?`<div class="row kh" data-act="edit" data-v="${esc(i.id)}"><div class="g"><b>${esc(i.name)}</b><small>${esc(i.code)}</small></div><span class="kq kc" data-act="kq" data-v="${esc(i.id)},cost">${i.cost?fmt(i.cost):'—'}</span><span class="kq kb">${fmt(i.price)}${mkTag(i)}</span></div>`:`<div class="row" data-act="view" data-v="${esc(i.id)}"><div class="g"><b>${esc(i.name)}</b><small>${esc(i.code)}</small></div><div class="p">${money(i.price)}</div><button class="btn sm p" data-act="add" data-v="${esc(i.id)}" aria-label="Thêm vào giỏ">+</button></div>`).join('')+(more?moreBtn:'')}
+ return `<div class="mu" style="margin:0 2px 4px">${S.items.length.toLocaleString('vi-VN')} mặt hàng</div>`+(kho?`<div class="khh"><span>Mặt hàng</span><span>Giá gốc</span><span>Giá bán</span></div>`:'')+out.map(i=>kho?`<div class="row kh" data-act="edit" data-v="${esc(i.id)}"><div class="g"><b>${esc(i.name)}</b><small>${esc(i.code)}</small>${noteHit(i)}</div><span class="kq kc" data-act="kq" data-v="${esc(i.id)},cost">${i.cost?fmt(i.cost):'—'}</span><span class="kq kb">${fmt(i.price)}${mkTag(i)}</span></div>`:`<div class="row" data-act="view" data-v="${esc(i.id)}"><div class="g"><b>${esc(i.name)}</b><small>${esc(i.code)}</small>${noteHit(i)}</div><div class="p">${money(i.price)}</div><button class="btn sm p" data-act="add" data-v="${esc(i.id)}" aria-label="Thêm vào giỏ">+</button></div>`).join('')+(more?moreBtn:'')}
 function invRow(i){const send=i.status==='pending',d=i.total-i.paid,E=esc(i.id);return `<div class="row inv" data-act="inv" data-v="${E}"><div class="g"><b>${esc(i.cust)}</b><small>${dt(i.ts)}${send?'':' · <span class="sent">✔ Đã gửi</span>'}</small>${i.note?`<div class="nt">📝 ${esc(i.note)}</div>`:''}</div><div class="r2"><div class="p">${money(i.total)}</div>${i.paid>0&&i.paid===i.total?'<small class="pb ok">Trả đủ</small>':i.paid>0?`<small class="pb wn">Trả: ${money(i.paid)}</small>`:d>0?'<small class="debt">Nợ</small>':''}</div>${send?`<button class="btn sm" data-act="sendbill" data-v="${E}">Gửi</button>`:`<button class="btn sm" style="opacity:.4" data-act="sendbill" data-v="${E}">Gửi</button>`}</div>`}
 const fi=i=>!ui.q||nrm(i.no+' '+i.cust).includes(nrm(ui.q));
 /* Một sản phẩm trong giỏ / hóa đơn (2 dòng). o.a = [hành động Xóa, đổi giá, đổi số lượng] */
