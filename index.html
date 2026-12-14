@@ -187,7 +187,7 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 .ckb .bx{width:18px;height:18px;border:2px solid var(--mu);border-radius:4px;display:inline-block}
 .sentb{color:var(--ok);font-weight:700;font-size:13px;background:color-mix(in srgb,var(--ok) 16%,transparent);padding:5px 10px;border-radius:8px}
 .mf{position:sticky;bottom:-10px;z-index:2;display:flex;gap:6px;align-items:center;background:var(--card);border-top:1px solid var(--bd);margin:10px -12px -10px;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px))}
-.mf .btn{height:44px;font-size:14px;padding:0 12px}
+.mf .btn{height:44px;font-size:13.5px;padding:0 10px;white-space:nowrap}
 .mf .main{flex:1}
 .mf .del{width:44px;padding:0;flex:none;display:flex;align-items:center;justify-content:center}
 .mf .del svg{width:20px;height:20px}
@@ -687,7 +687,7 @@ A.inv=id=>{if(ui.dr&&ui.dr.id!==id)ui.dr=null;const i0=S.inv.find(x=>x.id===id)|
  const rpTable=k=>{const rp=recent(ln[k].code);return `<div class="rp">${rp.length?`<table>${rp.map(r=>`<tr data-act="rpset" data-v="${E},${k},${r.p}" style="cursor:pointer"><td>${esc(r.c)} (${dd(r.t)})</td><td class="r"><b>${money(r.p)}</b></td></tr>`).join('')}</table><small>Bấm vào một giá để áp dụng</small>`:'<div class="mu">Chưa có giá bán trước đây</div>'}</div>`};
  const lines=pd?i.lines.map((l,k)=>lineCard(l,{a:['irm','ipp','iq'],v:E+','+k,e:'iedit',t:l.at||i0.ts})).join('')+`<div style="display:flex;gap:6px;margin-top:2px"><button class="btn" style="flex:1" data-act="iadd" data-v="${E}">+ Thêm sản phẩm</button>${i.lines.length>1?`<button class="btn" style="flex:1" data-act="isplit" data-v="${E}">✂ Tách đơn</button>`:''}</div>`:'';
  const payEdit=ui.pe===id?`<tr><td colspan="2"><div class="ac" style="margin-top:4px"><button class="btn sm" style="flex:1" data-act="pset" data-v="${E},all1">Trả đơn này</button><button class="btn sm" style="flex:1" data-act="pset" data-v="${E},all2">Trả toàn bộ nợ</button></div><div class="q" style="gap:6px;margin-top:6px"><button class="btn" style="width:38px;height:38px" data-act="pstep" data-v="${E},-100000">−</button><input id="amt" data-pp="${E}" inputmode="numeric" value="${fmt(i.paid)}" style="flex:1;height:38px;text-align:center"><button class="btn" style="width:38px;height:38px" data-act="pstep" data-v="${E},100000">+</button></div></td></tr>`:'';
- M(`<div class="mh">${pd?`<div style="flex:1;min-width:0"><label class="ci-l">Khách hàng</label><div class="cw"><input data-ic="${E}" type="search" autocomplete="off" value="${esc(i.cust)}" placeholder="Tên khách"><div class="cl" hidden></div></div></div>`:`<h3>${esc(i.cust)}</h3>`}<button class="btn sm" data-act="close" style="align-self:flex-start;font-size:13px">✕ Đóng</button></div><div class="mu" style="margin:6px 0">${dt(i.ts)} · ${pd?'Chờ gửi':'✔ Đã gửi'}</div>${lines}
+ M(`<div class="mh">${pd?`<div style="flex:1;min-width:0"><label class="ci-l">Khách hàng</label><div class="cw"><input data-ic="${E}" type="search" autocomplete="off" value="${esc(i.cust)}" placeholder="Tên khách"><div class="cl" hidden></div></div></div>`:`<h3>${esc(i.cust)}</h3>`}</div><div class="mu" style="margin:6px 0">${dt(i.ts)} · ${pd?'Chờ gửi':'✔ Đã gửi'}</div>${lines}
 <table style="margin-top:6px">${pd?'':i.lines.map(l=>`<tr><td>${esc(l.name)}<br><small>${l.qty} × ${money(l.price)} · ${dt(l.at||i0.ts)}</small></td><td class="r">${money(l.price*l.qty)}</td></tr>`).join('')}
 <tr><td><b>Tổng</b></td><td class="r"><b>${money(i.total)}</b></td></tr>
 <tr style="color:var(--ok);font-weight:700;cursor:pointer" data-act="pe" data-v="${E}"><td>Khách trả <button class="btn sm" style="margin-left:6px;color:var(--ok)" data-act="pset" data-v="${E},all1">Trả đơn này</button></td><td class="r">${money(i.paid)}</td></tr>${payEdit}
@@ -697,8 +697,8 @@ A.inv=id=>{if(ui.dr&&ui.dr.id!==id)ui.dr=null;const i0=S.inv.find(x=>x.id===id)|
 ${i.note?`<div style="margin-top:6px"><small>Ghi chú</small><br>${esc(i.note)}</div>`:''}
 <div style="margin-top:6px">${histBtn('i:'+id,i0.hist)}</div>${ui.hs==='i:'+id?histHtml(i0.hist):''}
 <div class="mf"><button class="btn d del${ui.cd===id?' on':''}" data-act="delinv" data-v="${E}" title="Xóa đơn">${ui.cd===id?'Xóa thật?':TRASH}</button>
-${dr&&invDiff(i0,dv(id)).length?`<button class="btn" data-act="ddisc" data-v="${E}">Hủy thay đổi</button><button class="btn p main" data-act="dsave" data-v="${E}">💾 Lưu thay đổi</button>`
- :`${pd?'':`<button class="btn" data-act="unsent" data-v="${E}" title="Chuyển về chờ gửi">↩ Chờ gửi</button>`}<button class="btn p main" data-act="bill" data-v="${E}">🧾 In bill</button>`}</div>`)};
+${dr&&invDiff(i0,dv(id)).length?`<button class="btn" data-act="ddisc" data-v="${E}">Hủy thay đổi</button><button class="btn p main" data-act="dsave" data-v="${E}">Lưu thay đổi</button>`
+ :`${pd?'':`<button class="btn" data-act="unsent" data-v="${E}" title="Chuyển về chờ gửi">↩ Chờ gửi</button>`}<button class="btn p main" data-act="bill" data-v="${E}">🧾 In bill</button>`}<button class="btn" data-act="close">Đóng</button></div>`)};
 A.ddisc=id=>{ui.dr=null;ui.pe=null;ui.rp=null;A.inv(id)};
 A.pe=id=>{ui.pe=ui.pe===id?null:id;A.inv(id)};
 A.pf=id=>{ui.pf=!ui.pf;A.inv(id)};
