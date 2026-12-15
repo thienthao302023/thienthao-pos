@@ -25,7 +25,7 @@
    ========================================================= */
 *{box-sizing:border-box}
 html{overflow-y:scroll;scrollbar-gutter:stable;scroll-padding-top:env(safe-area-inset-top,0px);-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation}
-body{margin:0;background:var(--bg);color:var(--tx);font:13.5px/1.3 'Be Vietnam Pro',system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--tx);font:13.5px/1.3 var(--ff,'Be Vietnam Pro'),system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--hd);z-index:10}
 body.mo{overflow:hidden}
 small,.mu{color:var(--mu);font-size:12px}
@@ -375,10 +375,13 @@ let DB=null,dirty=false,raf=0,rt=0,it=0,unI=null;
 /* Nhớ tab đang mở để tải lại trang (vuốt xuống) vẫn ở tab cũ */
 /* ---- Cài đặt riêng từng máy (lưu trong trình duyệt) ---- */
 /* Kiểu giao diện: mặc định (theo Sáng/Tối) hoặc các bộ màu / kính */
+/* Phông chữ (chọn trong Hệ thống → Giao diện), tải từ Google Fonts khi cần */
+const FONTS=[{k:'',n:'Be Vietnam Pro',f:"'Be Vietnam Pro'"},{k:'inter',n:'Inter',f:"'Inter'",g:'Inter:wght@400;500;600;700'},{k:'cousine',n:'Chữ đều nét (Cousine)',f:"'Cousine',monospace",g:'Cousine:wght@400;700'}];
+function loadFont(ft){if(!ft.g||document.getElementById('gf_'+ft.k))return;const l=document.createElement('link');l.id='gf_'+ft.k;l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+ft.g+'&display=swap';document.head.appendChild(l)}
 const SKINS=[{k:'g1',n:'Kính xanh đêm',m:'dark',b:'#0b1020',c:'rgba(255,255,255,.07)',a:'#60a5fa',g:true,bl:'#3b82f6'},{k:'g2',n:'Kính đỏ đen',m:'dark',b:'#0c0a0a',c:'rgba(255,255,255,.07)',a:'#ff5a61',g:true,bl:'#ff3b47'},{k:'g3',n:'Kính xanh ngọc',m:'dark',b:'#061614',c:'rgba(255,255,255,.07)',a:'#2dd4bf',g:true,bl:'#14b8a6'},{k:'g4',n:'Kính tím hồng',m:'dark',b:'#0d0d12',c:'rgba(255,255,255,.07)',a:'#c084fc',g:true,bl:'#a855f7'},{k:'dm',n:'Tối dịu',m:'dark',b:'#17191d',c:'rgba(255,255,255,.055)',a:'#ff8f8f',g:true,bl:''},{k:'kem',n:'Trắng kem',m:'light',b:'#fbfaf8',c:'#ffffff',a:'#d65a5a',g:false,bl:''},{k:'pas',n:'Pastel hồng',m:'light',b:'#fff5f2',c:'#ffffff',a:'#e2706a',g:false,bl:''},{k:'xd',n:'Xanh dương sáng',m:'light',b:'#f4f6fb',c:'#ffffff',a:'#2f6fed',g:false,bl:''}];
-const SET={theme:'auto',skin:'',zoom:100,priv:true,start:'hang'};try{Object.assign(SET,JSON.parse(localStorage.getItem('tt_set')||'{}'))}catch(e){}
+const SET={theme:'auto',skin:'',font:'',zoom:100,priv:true,start:'hang'};try{Object.assign(SET,JSON.parse(localStorage.getItem('tt_set')||'{}'))}catch(e){}
 const saveSet=()=>{try{localStorage.setItem('tt_set',JSON.stringify(SET))}catch(e){}};
-function applySet(){const r=document.documentElement,sk=SKINS.find(x=>x.k===SET.skin);if(sk){r.dataset.skin=sk.k;r.dataset.theme=sk.m;if(sk.g)r.dataset.glass='1';else delete r.dataset.glass}else{delete r.dataset.skin;delete r.dataset.glass;if(SET.theme==='auto')delete r.dataset.theme;else r.dataset.theme=SET.theme}r.style.zoom=SET.zoom/100;
+function applySet(){const r=document.documentElement,sk=SKINS.find(x=>x.k===SET.skin);if(sk){r.dataset.skin=sk.k;r.dataset.theme=sk.m;if(sk.g)r.dataset.glass='1';else delete r.dataset.glass}else{delete r.dataset.skin;delete r.dataset.glass;if(SET.theme==='auto')delete r.dataset.theme;else r.dataset.theme=SET.theme}r.style.zoom=SET.zoom/100;{const ft=FONTS.find(x=>x.k===SET.font)||FONTS[0];loadFont(ft);r.style.setProperty('--ff',ft.f)}
  const dk=sk?sk.m==='dark':SET.theme==='dark'||(SET.theme==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches),m=document.querySelector('meta[name=theme-color]');if(m)m.content=dk?'#1c1f24':'#22262b'}
 applySet();
 if(!sessionStorage.getItem('tt_tab')){if(SET.start==='gio')ui.tab='gio';else if(SET.start==='hd'){ui.tab='don';ui.sub='hd'}}
@@ -681,11 +684,12 @@ cd(){const ch=(k,v,t)=>`<button class="btn chip ${String(SET[k])===String(v)?'on
  const skt=(k,n,b,c,a,bl,m)=>`<button class="sk${(SET.skin||'')===k?' on':''}" data-act="set" data-v="skin:${k}"><div class="pv" style="background:${bl?`radial-gradient(circle at 15% 20%,${bl} 0,transparent 60%),`:''}${b}"><i style="background:${c};width:80%;${m==='light'?'border:1px solid #0001':''}"></i><i style="background:${c};width:60%;${m==='light'?'border:1px solid #0001':''}"></i><em style="background:${a}"></em></div><b>${n}</b></button>`;
  return `<div class="card" style="padding:12px;margin-bottom:8px"><b style="font-size:15px">${ii(IC.pal)}Kiểu giao diện</b><div class="mu" style="margin:3px 0 4px">Bấm để đổi ngay, áp dụng cho cả app</div><div class="skins">${skt('','Mặc định','linear-gradient(135deg,#f4f2ef 50%,#121417 50%)','#c9c4bc','#d3262e','','light')}${SKINS.map(x=>skt(x.k,x.n,x.b,x.g?'rgba(255,255,255,.18)':x.c==='#ffffff'?'#fff':x.c,x.a,x.bl,x.m)).join('')}</div></div>`
  +(SET.skin?'':sec(ii(IC.half)+'Sáng / Tối','Dùng cho kiểu Mặc định',ch('theme','auto','Tự động theo máy')+ch('theme','light',ii(IC.sun)+'Sáng')+ch('theme','dark',ii(IC.moon)+'Tối')))
+ +sec(ii(IC.font)+'Phông chữ','',(FONTS.forEach(loadFont),FONTS.map(x=>ch('font',x.k,`<span style="font-family:${x.f}">${x.n}</span>`)).join('')))
  +sec(ii(IC.font)+'Cỡ chữ','',ch('zoom',90,'Nhỏ')+ch('zoom',100,'Vừa')+ch('zoom',115,'Lớn')+ch('zoom',130,'Rất lớn'))
  +sec(ii(IC.door)+'Mở app vào','Tab hiện ra mỗi khi mở app',ch('start','hang','Hàng')+ch('start','gio','Giỏ')+ch('start','hd','Hóa đơn'))
  +sec(ii(IC.lock)+'Che Báo cáo và Hệ thống','Bật: phải bấm "Bấm để xem" mới thấy số liệu',ch('priv',true,'Bật')+ch('priv',false,'Tắt'))
  +`<div class="card" style="padding:12px"><b style="font-size:15px">${ii(IC.store)}Thông tin cửa hàng trên bill</b><div class="mu" style="margin:3px 0 4px">In ở đầu và cuối bill. Dùng chung cho mọi máy.</div>${fi('name','Tên cửa hàng','VD: Phụ tùng Thiên Thảo')}${fi('addr','Địa chỉ','Để trống nếu không in')}${fi('phone','Số điện thoại','Để trống nếu không in')}${fi('thanks','Lời cảm ơn cuối bill','Cảm ơn quý khách!')}<div class="ac"><button class="btn p" data-act="shopsave">Lưu thông tin</button></div></div>
- <div class="mu" style="margin:8px 2px">Giao diện, cỡ chữ, tab mở app và che số liệu chỉ áp dụng cho máy này.</div>`},
+ <div class="mu" style="margin:8px 2px">Giao diện, phông chữ, cỡ chữ, tab mở app và che số liệu chỉ áp dụng cho máy này.</div>`},
 du(){const k=ksPlan(),y=new Date().getFullYear();
  return `<div class="card" style="padding:12px"><b style="font-size:15px">${ii(IC.save)}Sao lưu</b><div class="mu" style="margin:4px 0 8px">Tải toàn bộ dữ liệu (hàng, hóa đơn, công nợ) về máy thành file Excel.</div><div class="ac" style="margin:0"><button class="btn p" data-act="bkup">Sao lưu ra Excel</button><button class="btn" data-act="rsup">${ii(IC.up)}Khôi phục từ file</button></div></div>
 <div class="card" style="padding:12px;margin-top:8px"><b style="font-size:15px">${ii(IC.book)}Kết sổ cuối năm</b><div class="mu" style="margin:4px 0 6px">Xóa các hóa đơn <b>đã gửi</b> để bắt đầu năm mới. Khách còn nợ sẽ có 1 hóa đơn <b>"Nợ cũ chuyển sang"</b> ghi đúng số tiền còn thiếu. Hóa đơn <b>chờ xử lý</b>, danh sách hàng và giá giữ nguyên.</div>
