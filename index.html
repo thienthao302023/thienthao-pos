@@ -1496,7 +1496,7 @@ function scanModal(onCode,backAct){
    nên khi in thành mã vạch EAN-13, số cuối bị đổi → so khớp theo 12 số đầu */
 function scanItem(txt){txt=String(txt||'').trim();const id=slug(txt);if(IDX.has(id))return IDX.get(id);let d=txt;if(/^\d{12}$/.test(d))d='0'+d;
  if(/^\d{13}$/.test(d)){const p=d.slice(0,12),m=S.items.filter(i=>String(i.code).length===13&&String(i.code).slice(0,12)===p);if(m.length===1)return m[0]}return null}
-A.scan=()=>scanModal(txt=>{closeM();const it=scanItem(txt);if((ui.tab==='bao'&&ui.sub==='gan')||(ui.tab==='cfg'&&ui.sub==='kho')){ui.q=it?it.code:txt;ui.lim=60;render()}else if(it){ui.q='';A.view(it.id)}else{ui.q=txt;ui.lim=60;render()}toast('Đã quét: '+txt+(it&&it.code!==txt?' → '+it.code:''))},'close');
+A.scan=()=>scanModal(txt=>{closeM();const it=scanItem(txt);ui.q=it?it.code:txt;ui.lim=60;render();toast('Đã quét: '+txt+(it&&it.code!==txt?' → '+it.code:''))},'close');
 A.scanf=()=>{const g=k=>($('#f_'+k)||{}).value||'';ui.fd={code:g('code'),name:g('name'),cost:g('cost'),price:num(g('price'))};const sv=$('.mb [data-act=saveitem]');ui.fo=sv?sv.dataset.v:'';
  ui.sb=txt=>{closeM();const d={...ui.fd};if(txt)d.code=txt;form(d,ui.fo);if(txt)toast('Đã quét: '+txt)};scanModal(ui.sb,'scanback')};
 A.scanback=()=>ui.sb&&ui.sb('');
