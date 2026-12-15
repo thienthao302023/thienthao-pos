@@ -162,8 +162,9 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 .q span{min-width:24px;text-align:center;font-weight:700}
 
 /* Bảng nổi (chi tiết, hóa đơn, sửa…) — nằm hơi cao hơn giữa màn hình */
-#modal{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:20;display:flex;align-items:center;justify-content:center;overscroll-behavior:contain;touch-action:none}
+#modal{position:fixed;inset:0;background:transparent;z-index:20;display:flex;align-items:center;justify-content:center;overscroll-behavior:contain;touch-action:none}
 #modal[hidden]{display:none}
+#modal::before{content:'';position:fixed;left:-50vw;right:-50vw;top:-50vh;bottom:-50vh;background:rgba(0,0,0,.5);z-index:-1}#modal{isolation:isolate}
 .mb{touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:var(--card);width:100%;max-width:560px;max-height:80%;overflow:auto;border-radius:14px;padding:10px 12px;margin-bottom:12vh}
 .mb h3{margin:0}
 .mb label{display:block;font-size:12px;color:var(--mu);margin-top:4px}
@@ -740,7 +741,7 @@ const A={};
 let scn=null;
 const M=h=>{const m=$('#modal');m.innerHTML=`<div class="mb">${h}</div>`;m.hidden=false;ui.mv=null;document.body.classList.add('mo');fitVV()};
 function closeM(){const m=$('#modal');m.hidden=true;m.classList.remove('kb');m.style.top=m.style.height=m.style.bottom='';document.body.classList.remove('mo');ui.cd=null;ui.dr=null;ui.mv=null;ui.autoSend=false;ui.hs=null;if(scn){const s=scn;scn=null;s.stop().then(()=>s.clear()).catch(()=>{})}}
-function fitVV(){const m=$('#modal'),v=window.visualViewport;if(!m||m.hidden||!v)return;m.style.top=v.offsetTop+'px';m.style.height=v.height+'px';m.style.bottom='auto'}
+function fitVV(){const m=$('#modal'),v=window.visualViewport;if(!m||m.hidden||!v)return;const z=parseFloat(getComputedStyle(document.documentElement).zoom)||1;m.style.top=v.offsetTop/z+'px';m.style.height=v.height/z+'px';m.style.bottom='auto'}
 if(window.visualViewport){visualViewport.addEventListener('resize',fitVV);visualViewport.addEventListener('scroll',fitVV)}
 const pick=t=>t.parentNode.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===t));
 
