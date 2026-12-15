@@ -623,7 +623,7 @@ const NAV=[['hang',ico('M3 7l9-4 9 4-9 4-9-4zM3 7v10l9 4 9-4V7M12 11v10'),'Hàng
 const privKey=k=>!SET.priv||k==='kho'||!SUB.some(x=>x[0]===k)?null:['bao','cfg'].includes(tabOf(k))?tabOf(k):null;
 ui.unl={};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&Object.keys(ui.unl).length){ui.unl={};render()}});
-function render(){navRec();
+function render(){
  $('#nav').innerHTML=NAV.map(([k,ic,n])=>`<button class="${ui.tab===k?'on':''}" data-act="tab" data-v="${k}"><span>${ic}</span>${n}${k==='gio'&&S.carts.length?`<i>${cartCount()}</i>`:k==='don'&&S.inv.some(i=>i.status==='pending')?`<i>${S.inv.filter(i=>i.status==='pending').length}</i>`:''}</button>`).join('');
  const pc=S.inv.filter(i=>i.status==='pending').length,bd=k=>k==='cho'&&pc?`<i>${pc}</i>`:'',pills=g=>`<div class="pl">${g[2].map(([k,n])=>`<button class="tab ${ui.sub===k?'on':''}" data-act="sub" data-v="${k}">${n}${bd(k)}</button>`).join('')}</div>`;
  $('#sub').innerHTML=inSub()?(ui.tab==='cfg'?`<div class="ctl">${ico(IC.gear)} Hệ thống</div>`:'')+pills(GRP.find(g=>g[0]===ui.tab)):'';
@@ -1563,15 +1563,13 @@ onSwipe($('#main'),dir=>{if(!$('#modal').hidden)return;
  const Q=ui.tab==='cfg'?SEQ2:SEQ,k=Q.findIndex(p=>p[0]===ui.tab&&(!p[1]||p[1]===ui.sub)),p=Q[k+dir];if(k<0||!p)return;
  ui.tab=p[0];if(p[1])ui.sub=p[1];ui.q='';ui.lim=60;render();scrollTo(0,0);slide($('#main'),dir)});
 
-/* Nút / cử chỉ Quay lại: lùi theo đúng đường đã đi.
+/* Nút / cử chỉ Quay lại: lùi theo cấp.
    - Đang mở bảng: bảng có nút "Quay lại" (vd In bill → đơn) thì về bảng trước, không thì đóng bảng.
-   - Không có bảng: về tab / mục đã xem trước đó (kiểu cây: quay lại mục đã đi qua thì cắt bớt các bước sau nó).
-   - Hết đường lùi: về tab Hàng → báo "Bấm quay lại lần nữa để thoát" → bấm tiếp trong 2 giây mới thoát. */
-var NAVS=null,navBack=false;
-const navKey=()=>ui.tab+(tabOf(ui.sub)===ui.tab?':'+ui.sub:'');
-function navRec(){if(!NAVS||navBack)return;const k=navKey(),i=NAVS.indexOf(k);if(i===NAVS.length-1)return;if(i>=0)NAVS.length=i+1;else NAVS.push(k)}
-function navGo(k){const [t,sb]=k.split(':');navBack=true;ui.tab=t;if(sb){ui.sub=sb;ui.gs[t]=sb}ui.nc=null;ui.cc=null;ui.q='';ui.lim=60;render();navBack=false;scrollTo(0,0)}
-(()=>{const m=$('#modal');let pushed=false,skip=false,lastBack=0;NAVS=[navKey()];
+   - Đang ở mục con không phải mục đầu (vd Chờ xử lý) → về mục đầu của tab đó (Hóa đơn).
+   - Đang ở tab khác Hàng → về tab Hàng.
+   - Ở tab Hàng: xóa ô tìm kiếm (nếu có) → báo "Bấm quay lại lần nữa để thoát" → bấm tiếp trong 2 giây mới thoát. */
+function navGo(t,sb){ui.tab=t;if(sb){ui.sub=sb;ui.gs[t]=sb}ui.nc=null;ui.cc=null;ui.q='';ui.lim=60;render();scrollTo(0,0)}
+(()=>{const m=$('#modal');let pushed=false,skip=false,lastBack=0;
  history.replaceState({tt:'base'},'');history.pushState({tt:'app'},'');
  new MutationObserver(()=>{
   if(!m.hidden&&!pushed){history.pushState({tt:'modal'},'');pushed=true}          // bảng vừa mở
@@ -1582,8 +1580,9 @@ function navGo(k){const [t,sb]=k.split(':');navBack=true;ui.tab=t;if(sb){ui.sub=
   if(!m.hidden){pushed=false;const q=[...m.querySelectorAll('.btn[data-act]')].find(b=>b.dataset.act!=='close'&&/^Quay lại/.test(b.textContent.trim()));
    if(q)q.click();else A.close();
    if(!m.hidden){history.pushState({tt:'modal'},'');pushed=true}return}   // còn bảng (bảng trước / hỏi "Thoát mà không lưu?") thì giữ lại
-  if(NAVS.length>1){NAVS.pop();navGo(NAVS[NAVS.length-1]);history.pushState({tt:'app'},'');return}
-  if(ui.tab!=='hang'){NAVS=['hang'];navGo('hang');history.pushState({tt:'app'},'');return}
+  const g=GRP.find(x=>x[0]===ui.tab),f=g&&g[2][0][0];
+  if(g&&ui.sub!==f){navGo(ui.tab,f);history.pushState({tt:'app'},'');return}
+  if(ui.tab!=='hang'){navGo('hang');history.pushState({tt:'app'},'');return}
   if(ui.q){ui.q='';ui.lim=60;render();history.pushState({tt:'app'},'');return}
   if(Date.now()-lastBack<2000){history.back();return}
   lastBack=Date.now();toast('Bấm quay lại lần nữa để thoát');
