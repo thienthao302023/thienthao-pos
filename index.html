@@ -253,6 +253,11 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 .kh .kb small.mk[data-act]{cursor:pointer;text-decoration:underline dotted}
 .kh .kb small.mk input{width:100%;height:24px;font-size:12px;padding:1px 4px;text-align:right;margin-top:2px}
 .kh .kq input{width:100%;height:36px;padding:2px 6px;text-align:right;font-size:15px;font-weight:700}
+/* Tab Kho: nền vàng cam có sọc chéo nhẹ để không nhầm với tab Hàng (sửa giá, nhập hàng) */
+body.vkho{--kb:color-mix(in srgb,var(--wn) 14%,var(--bg));background:var(--kb) repeating-linear-gradient(135deg,transparent 0 16px,color-mix(in srgb,var(--wn) 7%,transparent) 16px 32px) fixed}
+body.vkho .bar.kbar{background:var(--kb);border-bottom:2px solid var(--wn)}
+body.vkho .row.kh{border-left:4px solid var(--wn)}
+body.vkho #sub .pl .tab.on{background:var(--wn);border-color:var(--wn);color:#fff}
 .kh .kc.ed{width:118px;opacity:1;text-decoration:none;padding:2px 0}
 .btn:disabled{opacity:.4;cursor:default}
 html.ptr-on,html.ptr-on body{overscroll-behavior-y:contain}
@@ -639,7 +644,7 @@ function render(){
  const pc=S.inv.filter(i=>i.status==='pending').length,bd=k=>k==='cho'&&pc?`<i>${pc}</i>`:k==='ncc'&&nccOver()?`<i style="background:var(--bad)">${nccOver()}</i>`:'',pills=g=>`<div class="pl">${g[2].map(([k,n])=>`<button class="tab ${ui.sub===k?'on':''}" data-act="sub" data-v="${k}">${n}${bd(k)}</button>`).join('')}</div>`;
  $('#sub').innerHTML=inSub()?(ui.tab==='cfg'?`<div class="ctl">${ico(IC.gear)} Hệ thống</div>`:'')+pills(GRP.find(g=>g[0]===ui.tab)):'';
  const gb=$('#gear');if(gb)gb.classList.toggle('on',ui.tab==='cfg');
- const vk=inSub()?ui.sub:ui.tab,pk=privKey(vk);if(pk!==ui.curLock){ui.unl={};ui.curLock=pk}
+ const vk=inSub()?ui.sub:ui.tab,pk=privKey(vk);document.body.classList.toggle('vkho',vk==='kho');if(pk!==ui.curLock){ui.unl={};ui.curLock=pk}
  $('#main').innerHTML=pk&&!ui.unl[pk]?`<div class="lockc" data-act="unlock" data-v="${pk}">${ico(IC.lock)}<b>Nội dung riêng tư</b><small>Bấm để xem</small></div>`:V[vk]();dirty=false;
  try{sessionStorage.setItem('tt_tab',JSON.stringify({tab:ui.tab,sub:ui.sub}))}catch(e){}}
 const lk=()=>ui.tab==='hang'?'hang':ui.sub;
