@@ -9,6 +9,10 @@ const path = require('path');
 const SITE = 'https://thienthao302023.github.io/thienthao-pos/';
 const ORIGIN = 'https://thienthao302023.github.io';
 const fs = require('fs');
+/* Thư mục cài + thư mục dữ liệu phải KHÔNG DẤU: tên "Thiên Thảo" làm phần hiển thị bị tắt ngay trên Windows 10 (exitCode 3).
+   productName = ThienThaoPOS; tên hiển thị (tiêu đề, biểu tượng) vẫn là "Thiên Thảo". */
+app.setName('ThienThaoPOS');
+app.setPath('userData', path.join(app.getPath('appData'), 'ThienThaoPOS'));
 const logf = () => path.join(app.getPath('userData'), 'nhat-ky-loi.txt');
 function log(m) { try { fs.appendFileSync(logf(), new Date().toISOString() + ' ' + m + '\n'); } catch (e) {} }
 
@@ -125,6 +129,6 @@ function createWindow() {
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
-  app.whenReady().then(() => { log('start ' + app.getVersion() + ' ' + process.getSystemVersion() + ' muc=' + LVL); Menu.setApplicationMenu(null); createWindow(); });
+  app.whenReady().then(() => { log('start ' + app.getVersion() + ' ' + process.getSystemVersion() + ' muc=' + LVL + ' exe=' + app.getPath('exe')); Menu.setApplicationMenu(null); createWindow(); });
   app.on('window-all-closed', () => app.quit());
 }

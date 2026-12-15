@@ -1,6 +1,6 @@
 {
   "name": "thienthao-pos-desktop",
-  "productName": "Thiên Thảo",
+  "productName": "ThienThaoPOS",
   "version": "1.0.0",
   "private": true,
   "description": "App máy tính Windows cho POS Thiên Thảo: mở trang GitHub Pages và gửi lệnh in thẳng tới máy in qua mạng LAN",
@@ -16,18 +16,30 @@
   },
   "build": {
     "appId": "vn.thienthao.pos.desktop",
-    "productName": "Thiên Thảo",
+    "productName": "ThienThaoPOS",
     "artifactName": "ThienThao-POS-Setup.${ext}",
-    "files": ["main.js", "preload.js", "package.json", "build/icon.png"],
-    "directories": { "output": "dist", "buildResources": "build" },
-    "win": { "target": "nsis", "icon": "build/icon.png" },
+    "files": [
+      "main.js",
+      "preload.js",
+      "package.json",
+      "build/icon.png"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.png"
+    },
     "nsis": {
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": false,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Thiên Thảo"
+      "shortcutName": "Thiên Thảo",
+      "uninstallDisplayName": "Thiên Thảo (POS)"
     }
   }
 }
