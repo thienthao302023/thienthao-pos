@@ -1219,7 +1219,7 @@ A.scanback=()=>ui.sb&&ui.sb('');
    ========================================================= */
 /* Chỉ đóng bảng khi nhấn VÀ thả chuột đều ở nền ngoài (bôi đen chữ lỡ kéo ra ngoài không bị đóng) */
 let downOut=false;document.addEventListener('pointerdown',e=>{downOut=e.target.id==='modal'},true);
-document.addEventListener('click',e=>{if(e.target.id==='modal'){const o=downOut;downOut=false;if(o)A.close();return}const t=e.target.closest('[data-act]');if(t&&A[t.dataset.act]){e.preventDefault();A[t.dataset.act](t.dataset.v,t)}});
+document.addEventListener('click',e=>{if(e.target.id==='modal'){const o=downOut;downOut=false;if(o&&!$('#modal [data-act="addok"]'))A.close();return}const t=e.target.closest('[data-act]');if(t&&A[t.dataset.act]){e.preventDefault();A[t.dataset.act](t.dataset.v,t)}});
 ['mousedown','pointerdown'].forEach(ev=>document.addEventListener(ev,e=>{if(e.target.closest&&e.target.closest('.cl'))e.preventDefault()}));
 let qt=0;
 document.addEventListener('input',e=>{const t=e.target,id=t.id;
