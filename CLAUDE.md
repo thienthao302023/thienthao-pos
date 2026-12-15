@@ -38,7 +38,7 @@ App POS chạy trên GitHub Pages (`index.html` một file), dữ liệu trên S
 
 ## Gộp đơn (chủ tiệm chốt 15/12/2026)
 
-- Màn hóa đơn: không còn chữ "Tiền lời", chỉ nút con mắt (`A.pf`); bấm thì hiện khung chi tiết lời từng sản phẩm (`pfDetail`: gốc → bán, lời/cái, %, × số lượng; không có giá gốc = tạm 30%; bán dưới giá gốc = lỗ, không tính) + tổng.
+- Màn hóa đơn: không còn chữ "Tiền lời", chỉ nút con mắt (`A.pf`); bấm thì hiện khung chi tiết lời từng sản phẩm (`pfDetail`, 1 dòng/sản phẩm: "Tên · lời X/cái (Y%) × SL" + số tiền; không có giá gốc = tạm 30%; bán dưới giá gốc = lỗ, không tính) + tổng.
 
 - Chờ xử lý: bấm 1 khách (`ui.cc`) chỉ hiện nút "Tất cả đơn chờ" + danh sách hóa đơn của khách, không có dòng tổng công nợ (chủ tiệm bỏ 16/12/2026).
 

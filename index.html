@@ -89,7 +89,7 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 .seg .btn{border:0;height:auto;min-height:0;padding:6px 12px;margin:0;background:transparent;color:var(--mu);font-weight:600;border-radius:8px}
 .seg .btn.on{background:var(--card);color:var(--tx);border:0;box-shadow:0 1px 2px rgba(0,0,0,.15)}
 /* Nút chọn kiểu cộng thêm (Theo % / Theo tiền): nút đang chọn tô xanh đậm, cùng màu nhãn cộng thêm ở tab Kho */
-.pfd{margin-top:8px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--ok) 8%,transparent);border:1px solid color-mix(in srgb,var(--ok) 30%,transparent)}.pfd td{font-size:13px}.pfd tr:last-child td{border-bottom:0}
+.pfd{margin-top:8px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--ok) 8%,transparent);border:1px solid color-mix(in srgb,var(--ok) 30%,transparent)}.pfd td{font-size:13px}.pfd .pfn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:0;width:100%}.pfd tr:last-child td{border-bottom:0}
 .lw{display:inline-flex;vertical-align:middle;margin-left:5px;color:var(--bad)}.lw[hidden]{display:none}.lw svg{width:17px;height:17px}
 .cw{display:flex;gap:8px;align-items:flex-start;margin:10px 0;padding:10px 12px;border-radius:10px;font-size:13.5px;line-height:1.4}
 .cw .ii{width:22px;height:22px;flex:none;margin:0}
@@ -366,10 +366,11 @@ const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
 const lineProfit=l=>{const c=Number(l.cost)||0,p=Number(l.price)||0,q=Number(l.qty)||0;if(!c)return Math.round(p*q*.3);return p<c?0:(p-c)*q};
 const invProfit=i=>sum(i.lines||[],lineProfit);
 /* Chi tiết tiền lời từng sản phẩm trong hóa đơn (bấm con mắt; chủ tiệm yêu cầu 16/12/2026: bỏ chữ "Tiền lời", chỉ còn con mắt) */
-function pfDetail(ls){const r=(ls||[]).map(l=>{const c=num(l.cost),p=num(l.price),q=num(l.qty)||1,v=lineProfit(l);
-  const sub=!c?`chưa có giá gốc · tính tạm 30% giá bán`:p<c?`gốc ${money(c)} · bán ${money(p)} · <b style="color:var(--bad)">lỗ ${money((c-p)*q)}</b> (không tính)`:`gốc ${money(c)} → bán ${money(p)} · lời ${money(p-c)}/cái (${Math.round((p-c)/c*100)}%)${q>1?' × '+q:''}`;
-  return `<tr><td>${esc(l.name)}<br><small>${sub}</small></td><td class="r" style="white-space:nowrap;color:${p<c&&c?'var(--bad)':'var(--ok)'}"><b>${p<c&&c?'0':money(v)}</b></td></tr>`}).join('');
+function pfDetail(ls){const r=(ls||[]).map(l=>{const c=num(l.cost),p=num(l.price),q=num(l.qty)||1,v=lineProfit(l),lo=c&&p<c;
+  const t=!c?'lời tạm 30%':lo?`<span style="color:var(--bad)">lỗ ${money(c-p)}/cái</span>`:`lời ${money(p-c)}/cái (${Math.round((p-c)/c*100)}%)`;
+  return `<tr><td class="pfn">${esc(l.name)} · ${t}${q>1?' × '+q:''}</td><td class="r" style="white-space:nowrap;color:${lo?'var(--bad)':'var(--ok)'}"><b>${money(lo?0:v)}</b></td></tr>`}).join('');
  return `<div class="pfd"><table>${r}<tr><td><b>Tổng tiền lời</b></td><td class="r" style="color:var(--ok);white-space:nowrap"><b>${money(sum(ls||[],lineProfit))}</b></td></tr></table></div>`}
+
 /* ---- Lịch sử thay đổi (lưu ngay trong hóa đơn / sản phẩm, giữ 100 lần gần nhất) ---- */
 const H=ch=>({ts:Date.now(),by:ui.me||'',ch});
 const addHist=(o,ch)=>[...((o&&o.hist)||[]),H(ch)].slice(-100);
