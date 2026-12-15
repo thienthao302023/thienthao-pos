@@ -92,6 +92,7 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 .pfd{margin-top:8px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--ok) 8%,transparent);border:1px solid color-mix(in srgb,var(--ok) 30%,transparent)}.pfd td{font-size:13px}.pfd .pfn{max-width:0;width:100%}.pfnm{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pfd td{font-variant-numeric:tabular-nums}.pfd td.pft{white-space:nowrap;padding-left:10px;padding-right:0;text-align:right;color:var(--mu)}.pfd td.pfq{white-space:nowrap;padding-left:1px;padding-right:16px;min-width:2.2em;color:var(--mu)}.pfd tr:last-child td{border-bottom:0}
 .st .egp{color:#c9cdd2}.st .egp.wn{color:var(--wn)}.st .egp.bad{color:#fca5a5;font-weight:700}
 .lw{display:inline-flex;vertical-align:middle;margin-left:5px;color:var(--bad)}.lw[hidden]{display:none}.lw svg{width:17px;height:17px}
+.hcn{display:inline-block!important;text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}
 .pwn{display:flex;gap:8px;align-items:flex-start;margin:10px 0;padding:10px 12px;border-radius:10px;font-size:13.5px;line-height:1.4}
 .pwn .ii{width:22px;height:22px;flex:none;margin:0}
 .pwn.wn{background:color-mix(in srgb,var(--wn) 14%,transparent);border:1.5px solid var(--wn);color:var(--tx)}.pwn.wn .ii{color:var(--wn)}
@@ -723,7 +724,7 @@ function itemRows(kho){
  if(!S.items.length)return ui.ready?empty('Chưa có hàng. Vào <b>Hệ thống → Kho</b> để thêm/import, hoặc<br><br><button class="btn p" data-act="seed">Nạp dữ liệu mẫu</button>'):empty('Đang tải…');
  const {out,more}=matchItems(ui.lim);if(!out.length)return empty('Không tìm thấy');
  return `<div class="mu" style="margin:0 2px 4px">${S.items.length.toLocaleString('vi-VN')} mặt hàng</div>`+(kho?`<div class="khh"><span>Mặt hàng</span><span>Giá gốc</span><span>Giá bán</span><span></span></div>`:'')+out.map(i=>kho?`<div class="row kh" data-act="edit" data-v="${esc(i.id)}"><div class="g"><b>${esc(i.name)}</b><small>${esc(i.code)}</small>${i.note?`<small class="knote">${ii(IC.note)}${esc(String(i.note).replace(/\s*\n\s*/g,' · '))}</small>`:''}</div><span class="kq kc" data-act="kq" data-v="${esc(i.id)},cost">${i.cost?fmt(i.cost):'—'}</span><span class="kq kb">${fmt(i.price)}${mkTag(i)}</span><button class="btn knh" data-act="nh" data-v="${esc(i.id)}" title="Nhập hàng" aria-label="Nhập hàng">${io(IC.nhap)}</button></div>`:`<div class="row" data-act="view" data-v="${esc(i.id)}"><div class="g"><b>${esc(i.name)}</b><small>${esc(i.code)}</small>${i.note?`<small class="knote">${ii(IC.note)}${esc(String(i.note).replace(/\s*\n\s*/g,' · '))}</small>`:''}</div><div class="p">${money(i.price)}</div><button class="btn sm p" data-act="add" data-v="${esc(i.id)}" aria-label="Thêm vào giỏ">+</button></div>`).join('')+(more?moreBtn:'')}
-function invRow(i,act){const send=i.status==='pending',d=i.total-i.paid,E=esc(i.id);return `<div class="row inv" data-act="${typeof act==='string'?act:'inv'}" data-v="${E}"><div class="g"><b>${esc(i.cust)}</b><small>${dt(i.ts)}${send?'':' · <span class="sent">'+ii(IC.check)+'Đã gửi</span>'}</small>${i.note?`<div class="nt">${ii(IC.note)}${esc(i.note)}</div>`:''}</div><div class="r2"><div class="p">${money(i.total)}</div>${i.paid>0&&i.paid===i.total?'<small class="pb ok">Trả đủ</small>':i.paid>0?`<small class="pb ${i.paid>i.total?'in':'wn'}">Trả: ${money(i.paid)}</small>`:d>0?'<small class="debt">Nợ</small>':''}</div>${send?`<button class="btn sm" data-act="sendbill" data-v="${E}">Gửi</button>`:`<button class="btn sm" style="opacity:.4" data-act="sendbill" data-v="${E}">Gửi</button>`}</div>`}
+function invRow(i,act,nm){const send=i.status==='pending',d=i.total-i.paid,E=esc(i.id);return `<div class="row inv" data-act="${typeof act==='string'?act:'inv'}" data-v="${E}"><div class="g"><b${nm?` class="hcn" data-act="hdcust" data-v="${esc(i.cust||'Khách lẻ')}"`:''}>${esc(i.cust)}</b><small>${dt(i.ts)}${send?'':' · <span class="sent">'+ii(IC.check)+'Đã gửi</span>'}</small>${i.note?`<div class="nt">${ii(IC.note)}${esc(i.note)}</div>`:''}</div><div class="r2"><div class="p">${money(i.total)}</div>${i.paid>0&&i.paid===i.total?'<small class="pb ok">Trả đủ</small>':i.paid>0?`<small class="pb ${i.paid>i.total?'in':'wn'}">Trả: ${money(i.paid)}</small>`:d>0?'<small class="debt">Nợ</small>':''}</div>${send?`<button class="btn sm" data-act="sendbill" data-v="${E}">Gửi</button>`:`<button class="btn sm" style="opacity:.4" data-act="sendbill" data-v="${E}">Gửi</button>`}</div>`}
 const fi=i=>!ui.q||nrm(i.no+' '+i.cust).includes(nrm(ui.q));
 /* Một sản phẩm trong giỏ / hóa đơn (2 dòng). o.a = [hành động Xóa, đổi giá, đổi số lượng] */
 const lineCard=(l,o)=>`<div class="card ln" data-act="${o.e}" data-v="${o.v}" style="cursor:pointer"><div class="lh"><b>${esc(l.name)}</b><small>${esc(l.code)}</small><button class="btn sm d" data-act="${o.a[0]}" data-v="${o.v}">Xóa</button></div><div class="lq"><div class="lp"><b>${money(l.price)}${num(l.cost)&&num(l.price)<num(l.cost)?`<span class="lw" title="Giá bán thấp hơn giá gốc">${io(IC.warn)}</span>`:''}</b><small class="tt">${o.t?dt(o.t)+' · ':''}= ${money(l.price*l.qty)}</small></div><div class="q"><button class="btn" data-act="${o.a[2]}" data-v="${o.v},-1">−</button><span>${l.qty}</span><button class="btn" data-act="${o.a[2]}" data-v="${o.v},1">+</button></div></div></div>`;
@@ -749,7 +750,9 @@ function thieuRows(){if(!S.items.length)return ui.ready?empty('Chưa có hàng')
 const L={hang:()=>itemRows(0),kho:()=>itemRows(1),thieu:thieuRows,
  log(){const q=nrm(ui.q),a=S.log.filter(e=>!q||nrm(e.name+' '+(e.ch||[]).join(' ')).includes(q)),r=a.slice(0,ui.lim),ic={inv:ii(IC.rcpt),it:ii(IC.pkg),imp:ii(IC.up)};
   return (r.length?r.map(e=>`<div class="card log${e.del?' del':''}"><div style="display:flex;gap:8px;align-items:flex-start"><div class="g"><b>${ic[e.k]||'• '}${e.del?'Đã xóa · ':''}${esc(e.name||'')}</b><small>${dt(e.ts)}${e.by?' · '+esc(e.by):''}</small></div>${e.mrg?(e.restored?'<small>'+ii(IC.check)+'Đã hoàn lại</small>':`<button class="btn sm p" data-act="logundo" data-v="${e.id}">${ui.cd==='u'+e.id?'Xác nhận hoàn lại?':ii(IC.undo)+'Hoàn lại gộp'}</button>`):e.del?(e.restored?'<small>'+ii(IC.check)+'Đã khôi phục</small>':`<button class="btn sm p" data-act="logrs" data-v="${e.id}">Khôi phục</button>`):(e.ref&&(e.k==='inv'?INV[e.ref]:IDX.get(e.ref))?`<button class="btn sm" data-act="logopen" data-v="${e.id}">Xem</button>`:'')}</div><ul>${(e.ch||[]).slice(0,6).map(c=>`<li>${esc(c)}</li>`).join('')}${(e.ch||[]).length>6?`<li>… ${e.ch.length-6} thay đổi khác</li>`:''}</ul></div>`).join(''):empty(ui.ready?'Chưa có thay đổi nào được ghi lại':'Đang tải…'))+(a.length>r.length?moreBtn:'')},
- hd(){const a=S.inv.filter(fi),r=a.slice(0,ui.lim);return (r.length?r.map(invRow).join(''):empty('Chưa có hóa đơn'))+(a.length>r.length?moreBtn:'')},
+ hd(){/* Bấm tên khách → xem toàn bộ hóa đơn của khách đó (chủ tiệm yêu cầu 16/12/2026) */
+  const c=ui.hc,a=S.inv.filter(i=>fi(i)&&(!c||(i.cust||'Khách lẻ')===c)),r=a.slice(0,ui.lim);
+  return (c?`<div class="bar"><button class="btn" data-act="hdcust" data-v="">${ii(IC.back)}Tất cả hóa đơn</button><span class="mu" style="align-self:center">${esc(c)} · ${a.length} hóa đơn</span></div>`:'')+(r.length?r.map(i=>invRow(i,0,!c)).join(''):empty('Chưa có hóa đơn'))+(a.length>r.length?moreBtn:'')},
  gan(){const tk=phr(ui.q),r=[];let more=false;
   for(const i of S.inv){for(const l of i.lines||[]){const s=nrm(l.name+' '+l.code).replace(/\s+/g,' ');if(hit(s,tk)){if(r.length>=ui.lim){more=true;break}r.push({...l,id:i.id,ts:i.ts,cust:i.cust})}}if(more)break}
   return (r.length?r.map(l=>`<div class="row" data-act="inv" data-v="${esc(l.id)}"><div class="g"><b>${esc(l.name)}</b><small>${esc(l.code)} · ${esc(l.cust)} · ${dt(l.ts)}</small></div><div style="text-align:right"><div class="p">${money(l.price)}</div><small>SL ${l.qty}</small></div></div>`).join(''):empty(ui.q?'Không tìm thấy':'Chưa bán sản phẩm nào'))+(more?moreBtn:'')},
@@ -854,7 +857,7 @@ A.discard=()=>{ui.dr=null;A.close()};
 A.logout=async()=>{closeM();const st=$('#st');if(st)st.textContent='Đang thoát…';await IDB.clear();
  try{await Promise.race([sb.auth.signOut({scope:'local'}),new Promise(r=>setTimeout(r,3000))])}catch(e){}
  try{Object.keys(localStorage).filter(k=>/^sb-.*-auth-token/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}location.reload()};
-A.tab=v=>{ui.ncs=null;const g=GRP.find(x=>x[0]===v);if(g&&tabOf(ui.sub)!==v)ui.sub=ui.gs[v]||g[2][0][0];ui.tab=v;ui.nc=null;ui.q='';ui.lim=60;render();scrollTo(0,0)};
+A.tab=v=>{ui.ncs=null;ui.hc=null;const g=GRP.find(x=>x[0]===v);if(g&&tabOf(ui.sub)!==v)ui.sub=ui.gs[v]||g[2][0][0];ui.tab=v;ui.nc=null;ui.q='';ui.lim=60;render();scrollTo(0,0)};
 /* Nhóm đơn để gộp: 'du' = khách trả đúng bằng tiền hóa đơn; 'no' = mọi đơn còn lại (thiếu, dư, nợ, chỉ trả tiền…) */
 const mrgKind=i=>{const t=i.total||0,p=i.paid||0;return t>0&&p===t?'du':'no'};
 /* Gộp các đơn chờ CÙNG NHÓM (trả đủ / còn lại) của 1 khách vào đơn cũ nhất: cộng sản phẩm (trùng mã + giá thì cộng số lượng), cộng tiền khách trả, nối ghi chú */
@@ -868,6 +871,7 @@ A.mrg=v=>{if(ui.cd!=='m'+v){ui.cd='m'+v;return renderList()}ui.cd=null;const k=v
  for(const b of rest)rmInv(b.id);
  toast(`Đã gộp ${l.length} đơn ${k==='no'?'còn lại':'trả đủ'} của ${c}`)};
 A.ncust=v=>{ui.nc=v||null;render();scrollTo(0,0)};
+A.hdcust=c=>{ui.hc=c||null;ui.lim=60;render();scrollTo(0,0)};
 A.chocust=id=>{const i=id&&(S.inv.find(x=>x.id===id)||INV[id]);ui.cc=i?(i.cust||'Khách lẻ'):null;render();scrollTo(0,0)};
 ui.gs={};
 A.set=v=>{const i=v.indexOf(':'),k=v.slice(0,i),x=v.slice(i+1);SET[k]=k==='zoom'?+x:k==='priv'?x==='true':x;saveSet();applySet();if(k==='priv'){ui.unl={cfg:true};ui.curLock=SET.priv?'cfg':null}render()};
@@ -898,7 +902,7 @@ A.ksok=async()=>{if(ui.cd!=='ks'){ui.cd='ks';return A.ksgo()}ui.cd=null;const k=
   ui.ksBk=null;closeM();A.sub('no');toast('Đã kết sổ năm '+y)
  }catch(e){closeM();M(`<h3>Kết sổ chưa xong</h3><p>Lỗi: ${esc(e&&e.message||'?')}</p><p>Một phần hóa đơn có thể đã bị xóa. Hãy dùng nút <b>Khôi phục từ file</b> với file <b>${esc(ui.ksBk)}</b> để đưa dữ liệu về như trước khi kết sổ, rồi thử lại.</p><div class="ac"><button class="btn" data-act="close">Đóng</button></div>`)}};
 A.grp=k=>{const g=GRP.find(x=>x[0]===k);if(g)A.sub(ui.gs[k]||g[2][0][0])};
-A.sub=v=>{const tb=tabOf(v);if(ui.sub===v&&ui.tab===tb&&!ui.nc&&!ui.cc&&!ui.ncs)return;ui.ncs=null;ui.gs[tb]=v;ui.tab=tb;ui.sub=v;ui.nc=null;ui.cc=null;ui.q='';ui.lim=60;render();scrollTo(0,0);const m=$('#main');m.classList.remove('fin');void m.offsetWidth;m.classList.add('fin')};
+A.sub=v=>{const tb=tabOf(v);if(ui.sub===v&&ui.tab===tb&&!ui.nc&&!ui.cc&&!ui.ncs&&!ui.hc)return;ui.ncs=null;ui.hc=null;ui.gs[tb]=v;ui.tab=tb;ui.sub=v;ui.nc=null;ui.cc=null;ui.q='';ui.lim=60;render();scrollTo(0,0);const m=$('#main');m.classList.remove('fin');void m.offsetWidth;m.classList.add('fin')};
 A.more=()=>{ui.lim+=60;renderList()};
 A.logopen=id=>{const e=S.log.find(x=>x.id===id);if(!e)return;e.k==='inv'?A.inv(e.ref):A.view(e.ref)};
 /* Hoàn lại thao tác gộp đơn: đưa đơn được gộp vào về như cũ và tạo lại các đơn đã xóa */
@@ -1914,12 +1918,13 @@ onSwipe($('#main'),dir=>{if(!$('#modal').hidden)return;
    - Đang ở mục con không phải mục đầu (vd Chờ xử lý) → về mục đầu của tab đó (Hóa đơn).
    - Đang ở tab khác Hàng → về tab Hàng.
    - Ở tab Hàng: xóa ô tìm kiếm (nếu có) → báo "Bấm quay lại lần nữa để thoát" → bấm tiếp trong 2 giây mới thoát. */
-function navGo(t,sb){ui.ncs=null;ui.tab=t;if(sb){ui.sub=sb;ui.gs[t]=sb}ui.nc=null;ui.cc=null;ui.q='';ui.lim=60;render();scrollTo(0,0)}
+function navGo(t,sb){ui.ncs=null;ui.hc=null;ui.tab=t;if(sb){ui.sub=sb;ui.gs[t]=sb}ui.nc=null;ui.cc=null;ui.q='';ui.lim=60;render();scrollTo(0,0)}
 (()=>{const m=$('#modal');let pushed=false,skip=false,lastBack=0;
  /* Một bước quay lại. Trả về false khi nên thoát app (bấm lần 2 trong 2 giây ở tab Hàng). */
  const step=()=>{
   if(!m.hidden){const q=[...m.querySelectorAll('.btn[data-act]')].find(b=>b.dataset.act!=='close'&&/^Quay lại/.test(b.textContent.trim()));if(q)q.click();else A.close();return true}
   if(ui.tab==='bao'&&ui.sub==='ncc'&&ui.ncs){ui.ncs=null;render();scrollTo(0,0);return true}
+  if(ui.hc){ui.hc=null;render();scrollTo(0,0);return true}
   const g=GRP.find(x=>x[0]===ui.tab),f=g&&g[2][0][0];
   if(g&&ui.sub!==f){navGo(ui.tab,f);return true}
   if(ui.tab!=='hang'){navGo('hang');return true}
