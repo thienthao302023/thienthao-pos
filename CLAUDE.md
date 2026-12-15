@@ -34,6 +34,8 @@ App POS chạy trên GitHub Pages (`index.html` một file), dữ liệu trên S
 - Tab Kho: nền vàng cam sọc chéo (`body.vkho`) để không nhầm tab Hàng. Sửa nhanh giá gốc trên dòng → giá bán tính lại theo `keepMk` (giữ % hoặc giữ số tiền theo `xm` của món; kiểu % làm tròn 500đ và nhớ % chính xác ở `mk:{pct,c,p}` để không trôi – chủ tiệm chọn 15/12/2026; giá gốc giảm thì giá bán cũng giảm – chủ tiệm chốt 15/12/2026). Nút Nhập hàng vẫn chỉ đổi giá gốc. Nhãn cộng thêm (`mkTag`): phần đúng kiểu của món (`xm`: % hoặc tiền) có lớp phủ, phần kia chữ nhạt. Bấm nhãn gõ "30%" → món chuyển theo %, gõ số tiền → món chuyển theo tiền (`A.kmk`). Bảng sửa hàng cũng làm tròn 500đ khi theo % (`A.xcalc`), bấm nút Theo % / Theo tiền (`.seg.xms`, nút chọn tô xanh) chỉ đổi cách hiện (không đổi giá bán), lưu thì nhớ `mk` và ghi lịch sử khi đổi kiểu.
 - Tab Kho: mỗi dòng có nút Nhập hàng (`.knh`). Mở sửa hàng (`form`): nếu 3 lần bán gần nhất cùng 1 giá và khác giá bán mặc định (`sold3`, dùng hóa đơn trên máy) thì hiện khung gợi ý "Đổi giá bán thành …" (`A.kcp` → `A.cpok`). Nút "Bỏ qua" (`A.cpx`) lưu `cpx` = thời gian lần bán mới nhất trên món (sửa hàng phải giữ `cpx`), chỉ nhắc lại khi có lần bán mới hơn. Khi thêm vào giỏ vẫn còn gợi ý cũ theo 2 lần bán.
 
+- Giá bán thấp hơn giá gốc: biểu tượng cảnh báo đỏ (`.lw`) cạnh giá bán ở bảng Thêm vào giỏ (`apWarn`, cập nhật khi đổi giá) và ở từng dòng trong giỏ / đơn chờ (`lineCard`). Không hiện giá gốc (giá gốc vẫn ẩn sau nút con mắt).
+
 ## Gộp đơn (chủ tiệm chốt 15/12/2026)
 
 - Chỉ gộp đơn chờ cùng khách, theo 2 nhóm (`mrgKind`): 'du' = trả đúng bằng tiền hóa đơn; 'no' = mọi đơn còn lại (thiếu, dư, nợ, chỉ trả tiền). Mỗi nhóm có nút riêng khi có ≥2 đơn. Bill đơn gộp in như đơn thường (đã thử tách theo đơn gốc nhưng chủ tiệm bỏ).
