@@ -89,6 +89,12 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 .seg .btn{border:0;height:auto;min-height:0;padding:6px 12px;margin:0;background:transparent;color:var(--mu);font-weight:600;border-radius:8px}
 .seg .btn.on{background:var(--card);color:var(--tx);border:0;box-shadow:0 1px 2px rgba(0,0,0,.15)}
 /* Nút chọn kiểu cộng thêm (Theo % / Theo tiền): nút đang chọn tô xanh đậm, cùng màu nhãn cộng thêm ở tab Kho */
+.cw{display:flex;gap:8px;align-items:flex-start;margin:10px 0;padding:10px 12px;border-radius:10px;font-size:13.5px;line-height:1.4}
+.cw .ii{width:22px;height:22px;flex:none;margin:0}
+.cw.wn{background:color-mix(in srgb,var(--wn) 14%,transparent);border:1.5px solid var(--wn);color:var(--tx)}.cw.wn .ii{color:var(--wn)}
+.cw.bad{background:color-mix(in srgb,var(--bad) 14%,transparent);border:2px solid var(--bad);color:var(--tx);animation:cwb 1s ease-in-out 3}.cw.bad .ii,.cw.bad b:first-child{color:var(--bad)}
+@keyframes cwb{50%{box-shadow:0 0 0 4px color-mix(in srgb,var(--bad) 30%,transparent)}}
+.btn.cwgo{background:var(--bad);color:#fff;border-color:var(--bad)}
 .seg.xms{background:transparent;gap:6px;padding:0}
 .seg.xms .btn{padding:6px 12px;border:1.5px solid var(--bd);background:transparent;color:var(--mu);font-weight:600;border-radius:9px}
 .seg.xms .btn.on{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:700;box-shadow:0 1px 3px color-mix(in srgb,var(--ok) 40%,transparent)}
@@ -869,6 +875,16 @@ A.eye=id=>{ui.eye=!ui.eye;A.view(id,true)};
    - Giá nhập < giá gốc: chỉ ghi lại. Nếu lần nhập TRƯỚC cũng thấp hơn giá gốc thì đổi giá gốc = giá lớn hơn trong 2 lần.
    Mỗi mặt hàng chỉ giữ lần nhập gần nhất (ln = {p,ts}). Lịch sử nhập lưu riêng (coll 'nh', id = <mã hàng>.<thời gian>),
    KHÔNG tải khi mở app – chỉ tải khi mở màn Nhập hàng của 1 món (tối đa 30 dòng) → gần như không tốn Egress. */
+/* Cảnh báo khi đổi giá gốc / nhập hàng (chủ tiệm yêu cầu 16/12/2026):
+   - nghiêm trọng: giá mới gấp ≥5 lần hoặc chỉ bằng ≤1/5 giá gốc hiện tại (hay lần nhập trước) – thường do gõ thừa/thiếu số 0
+   - trong cùng ngày đã nhập hàng / đổi giá gốc rồi – tránh nhập trùng 2 lần */
+const sameDay=t=>t&&new Date(t).toDateString()===new Date().toDateString(),hhmm=t=>{const d=new Date(t);return p2(d.getHours())+':'+p2(d.getMinutes())};
+function costWarn(o,np,nh){const c=num(o.cost),ref=c||(o.ln&&num(o.ln.p)),out=[];
+ if(ref&&np&&(np>=ref*5||np*5<=ref)){const k=np>ref?np/ref:ref/np;out.push(`<div class="cw bad">${ii(IC.warn)}<div><b>CẢNH BÁO NGHIÊM TRỌNG</b><br>Giá ${nh?'nhập':'gốc mới'} <b>${money(np)}</b> ${np>ref?'gấp ':'chỉ bằng 1/'}${k>=10?Math.round(k):Math.round(k*10)/10}${np>ref?' lần':''} ${c?'giá gốc':'lần nhập trước'} <b>${money(ref)}</b>.<br>Có thể gõ ${np>ref?'thừa':'thiếu'} số 0. Kiểm tra kỹ trước khi lưu!</div></div>`)}
+ const t=[];if(o.ln&&sameDay(o.ln.ts))t.push(`nhập hàng lúc ${hhmm(o.ln.ts)} giá ${money(o.ln.p)}`);
+ const h=(o.hist||[]).filter(x=>sameDay(x.ts)&&x.ch.some(y=>/^Giá gốc/.test(y))&&!x.ch.some(y=>/nhập hàng/.test(y)));if(h.length)t.push(`đổi giá gốc ${h.length} lần (lần cuối ${hhmm(h[h.length-1].ts)})`);
+ if(t.length)out.push(`<div class="cw wn">${ii(IC.warn)}<div><b>Hôm nay món này đã ${t.join(' và ')}.</b><br>Kiểm tra lại để tránh nhập trùng 2 lần.</div></div>`);
+ return out.join('')}
 const nhD=t=>{const d=new Date(t);return p2(d.getDate())+'/'+p2(d.getMonth()+1)+'/'+String(d.getFullYear()).slice(2)};
 const nhCost=(c,prev,p)=>!c||p>=c?p:prev&&prev<c?Math.max(prev,p):c;
 let NCC=[];try{NCC=JSON.parse(localStorage.getItem('tt_ncc')||'[]')}catch(e){}
@@ -892,8 +908,13 @@ async function nhHist(id){const el=()=>$('#nh_h');let rows=[];
  catch(e){if(el()&&ui.nh===id)el().textContent='Không tải được lịch sử (kiểm tra mạng)';return}
  if(!el()||ui.nh!==id)return;
  el().innerHTML=rows.length?`<table>${rows.map(n=>`<tr><td>${nhD(n.ts)}${n.ncc?'<br><small>'+esc(n.ncc)+'</small>':''}</td><td class="r"><b>${money(n.p)}</b>${n.q?' × '+fmt(n.q):''}${n.c1!==n.c0?`<br><small>giá gốc ${money(n.c0)} → ${money(n.c1)}</small>`:''}</td></tr>`).join('')}</table>`:'Chưa có lần nhập nào'}
-A.nhok=id=>{const i=IDX.get(id);if(!i)return;const p=num(($('#nh_p')||{}).value),q=num(($('#nh_q')||{}).value),ncc=String(($('#nh_n')||{}).value||'').trim();
+A.nhforce=id=>{ui.nhF=1;A.nhok(id)};
+A.nhback=id=>{const w=ui.nhw;A.nh(id);if(w&&w.id===id)setTimeout(()=>{const f=(k,v)=>{const e=$(k);if(e&&v){e.value=k==='#nh_p'||k==='#nh_q'?fmt(v):v;e.dispatchEvent(new Event('input',{bubbles:true}))}};f('#nh_p',w.p);f('#nh_q',w.q);f('#nh_n',w.ncc)},60)};
+A.nhok=id=>{const force=ui.nhF;ui.nhF=0;const i=IDX.get(id);if(!i)return;let p,q,ncc;
+ if(force&&ui.nhw&&ui.nhw.id===id)({p,q,ncc}=ui.nhw);else{p=num(($('#nh_p')||{}).value);q=num(($('#nh_q')||{}).value);ncc=String(($('#nh_n')||{}).value||'').trim()}
  if(!p)return toast('Cần nhập giá nhập');
+ if(!force){const w=costWarn(i,p,1);if(w){ui.nhw={id,p,q,ncc};const bad=/cw bad/.test(w);return M(`<h3>${bad?'Kiểm tra giá nhập!':'Nhập hàng lần nữa?'}</h3><div class="mu"><b style="color:var(--tx)">${esc(i.name)}</b> · ${esc(i.code)}</div>${w}<div class="mu">Lần này: giá nhập <b style="color:var(--tx)">${money(p)}</b>${q?' × '+fmt(q):''}${ncc?' · '+esc(ncc):''}</div><div class="ac"><button class="btn" data-act="nhback" data-v="${esc(id)}">Quay lại sửa</button><button class="btn ${bad?'d cwgo':'p'}" data-act="nhforce" data-v="${esc(id)}">${bad?'Vẫn lưu giá '+money(p):'Đúng, nhập thêm'}</button></div>`)}}
+ ui.nhw=null;
  const ts=Date.now(),c=num(i.cost),nc=nhCost(c,i.ln&&i.ln.p,p),
   rec={id:id+'.'+ts.toString(36)+Math.random().toString(36).slice(2,5),item:id,code:i.code,ts,p,q:q||null,ncc:ncc||null,c0:c,c1:nc,by:ui.me||''};
  if(DB)DB.collection('nh').doc(rec.id).set(rec).catch(wer);
@@ -1111,7 +1132,8 @@ const keepMk=(o,nc)=>{const c=num(o.cost),p=num(o.price);if(!p||!c||!nc)return {
  if(o.xm!=='pct')return {price:Math.max(0,p+(nc-c))};
  const pct=o.mk&&o.mk.c===c&&o.mk.p===p?o.mk.pct:(p/c-1)*100,np=Math.max(0,Math.round(nc*(1+pct/100)/500)*500);return {price:np,mk:{pct,c:nc,p:np}}};
 function kqAsk(id,nd){const o=IDX.get(id);if(!o)return;const ch=itemDiff(o,nd);if(!ch.length)return;ui.kqp={id,nd,ch};
- M(`<h3>Xác nhận thay đổi?</h3><div class="mu">${esc(o.name)} · ${esc(o.code)}</div>${chgList(ch)}<div class="mu">Sau khi đổi: giá gốc ${money(nd.cost)} · giá bán ${money(nd.price)} ${mkTag(nd)}</div><div class="ac"><button class="btn" data-act="close">Hủy</button><button class="btn p" data-act="kqok">Xác nhận lưu</button></div>`)}
+ const w=num(nd.cost)!==num(o.cost)?costWarn(o,num(nd.cost)):'';
+ M(`<h3>Xác nhận thay đổi?</h3><div class="mu">${esc(o.name)} · ${esc(o.code)}</div>${w}${chgList(ch)}<div class="mu">Sau khi đổi: giá gốc ${money(nd.cost)} · giá bán ${money(nd.price)} ${mkTag(nd)}</div><div class="ac"><button class="btn" data-act="close">Hủy</button><button class="btn p" data-act="kqok">Xác nhận lưu</button></div>`)}
 /* Kho: bấm vào "+tiền · +%" để sửa phần cộng thêm: gõ số tiền (15000) hoặc phần trăm (30%) → tính lại giá bán */
 A.kmk=(id,t)=>{const it=IDX.get(id);if(!it||t.querySelector('input'))return;const c=num(it.cost),d=num(it.price)-c,pv=it.xm==='pct'&&c?(it.mk&&it.mk.c===c&&it.mk.p===num(it.price)?r2(it.mk.pct):r2(d/c*100))+'%':d;
  t.innerHTML=`<input data-km="1" placeholder="tiền hoặc %" value="${pv}">`;const e=t.firstChild;e.onclick=ev=>ev.stopPropagation();e.focus();e.select();
@@ -1130,7 +1152,7 @@ A.saveitem=old=>{const g=k=>$('#f_'+k).value.trim(),code=g('code');if(!code||!g(
  if(!old){d.hist=[H(['Tạo hàng'])];putItem(d);logAct({k:'it',ref:slug(code),name:d.name,ch:[`Tạo hàng ${code} · ${money(d.price)}`]});closeM();return toast('Đã lưu')}
  const o=IDX.get(old)||{};if(o.sug!=null)d.sug=o.sug;if(o.ln)d.ln=o.ln;
  if(d.xm==='pct'&&d.cost&&d.price){const ev=parseFloat(String(($('#f_ex')||{}).value||'').replace(',','.')),om=o.mk&&o.mk.c===num(o.cost)&&o.mk.p===num(o.price)?o.mk.pct:null;d.mk={pct:om!=null&&r2(om)===ev?om:isNaN(ev)?(d.price/d.cost-1)*100:ev,c:d.cost,p:d.price}}const ch=itemDiff(o,d);if(d.xm!==(o.xm==='pct'?'pct':'amt'))ch.push(`Cộng thêm theo: ${o.xm==='pct'?'%':'tiền'} → ${d.xm==='pct'?'%':'tiền'}`);if(!ch.length){closeM();return toast('Không có thay đổi')}
- ui.pend={d,old,ch};M(`<h3>Xác nhận lưu thay đổi?</h3><div class="mu">${esc(o.name||'')}</div>${chgList(ch)}<div class="ac"><button class="btn" data-act="pendback">Quay lại sửa</button><button class="btn p" data-act="pendok">Xác nhận lưu</button></div>`)};
+ ui.pend={d,old,ch};const w=num(d.cost)!==num(o.cost)?costWarn(o,num(d.cost)):'';M(`<h3>Xác nhận lưu thay đổi?</h3><div class="mu">${esc(o.name||'')}</div>${w}${chgList(ch)}<div class="ac"><button class="btn" data-act="pendback">Quay lại sửa</button><button class="btn p" data-act="pendok">Xác nhận lưu</button></div>`)};
 A.pendback=()=>{const p=ui.pend;if(p)form(p.d,p.old)};
 A.pendok=()=>{const p=ui.pend;if(!p)return;p.d.hist=addHist(IDX.get(p.old),p.ch);putItem(p.d,p.old);logAct({k:'it',ref:slug(p.d.code),name:p.d.name,ch:p.ch});ui.pend=null;closeM();toast('Đã lưu')};
 /* ---- Đọc file Excel / CSV (dùng chung cho Import hàng và bảng giá đề xuất) ---- */
