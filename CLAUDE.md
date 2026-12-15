@@ -23,6 +23,13 @@ App POS chạy trên GitHub Pages (`index.html` một file), dữ liệu trên S
 - Giá bán gần đây (`recent`) tìm theo mã hàng hoặc đúng tên hàng.
 - Kiểu giao diện, cỡ chữ… lưu trong trình duyệt từng máy (`tt_set`), không tốn Supabase.
 
+## Nhập hàng (giá gốc tự tính)
+
+- Nút "Nhập hàng" ở chi tiết sản phẩm (`A.nh`, `A.nhok`). Quy tắc chủ tiệm chốt 15/12/2026 (`nhCost`):
+  giá nhập ≥ giá gốc (hoặc chưa có giá gốc) → đổi giá gốc ngay; giá nhập < giá gốc → chỉ ghi lại; nếu lần nhập TRƯỚC cũng thấp hơn giá gốc → giá gốc = giá lớn hơn trong 2 lần.
+- Mặt hàng giữ lần nhập gần nhất ở `ln: {p, ts}` (sửa hàng phải giữ lại `ln`). Lịch sử nhập: coll `nh`, id = `<id hàng>.<thời gian>`, KHÔNG đồng bộ khi mở app, chỉ tải 30 dòng khi mở màn Nhập hàng của 1 món. Nhà cung cấp gần đây lưu localStorage `tt_ncc`.
+- Đổi mã hàng thì lịch sử nhập cũ không đi theo (id hàng đổi).
+
 ## In tem / in bill trực tiếp (app Android)
 
 - Phần in nằm trong `index.html`, mục "6b. IN TEM" (đã đưa vào chính thức 15/12/2026). `app.html` là trang mở đầu của app Android, chuyển vào `./`. `beta/index.html` chỉ còn chuyển hướng về app chính (giữ lại để máy nào còn mở bản thử không bị trang trắng); muốn thử nghiệm lần sau thì làm lại bản beta như cũ.
