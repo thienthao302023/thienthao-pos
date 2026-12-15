@@ -1459,15 +1459,23 @@ A.pqk=k=>{ui.pqk=k;try{localStorage.setItem('tt_pqk',k)}catch(e){}pqMode()};
 function pqFind(){const r=$('#pq_r');if(!r)return;const tk=nrm(($('#pq_q')||{}).value||'').trim().split(/\s+/).filter(Boolean);if(!tk.length){r.innerHTML='';ui.pqR=[];return}
  const out=[];for(const it of S.items){const s=nrm(it.name+' '+it.code);if(tk.every(t=>s.includes(t))){out.push(it);if(out.length>=8)break}}ui.pqR=out;
  r.innerHTML=out.length?out.map(it=>`<div class="row" data-act="pqadd" data-v="${esc(it.id)}"><div class="g"><b>${esc(it.name)}</b><small>${esc(it.code)}</small></div><span class="btn sm p">+ Thêm</span></div>`).join(''):'<div class="mu">Không tìm thấy</div>'}
+/* Âm thanh khi bắn mã (tạo bằng Web Audio, không tải file). Chọn tiếng ở Hệ thống → Máy in: PS.sOk / PS.sEr (số thứ tự), PS.snd=false là tắt.
+   Mỗi tiếng: danh sách nốt [tần số Hz, bắt đầu s, dài s, kiểu sóng, âm lượng] */
+const SOK=[['Bíp cao ngắn',[[1900,0,.09,'square',.12]]],['Bíp đôi',[[1500,0,.06,'square',.12],[2100,.09,.07,'square',.12]]],['Ting trong',[[1320,0,.35,'sine',.35],[2640,0,.2,'sine',.08]]],['Bíp siêu thị',[[2700,0,.08,'sine',.3]]],['Tách nhẹ',[[900,0,.04,'triangle',.3]]]];
+const SER=[['Rè trầm 2 lần',[[220,0,.22,'sawtooth',.25],[180,.3,.3,'sawtooth',.25]]],['Rè dài',[[150,0,.6,'square',.2]]],['3 bíp thấp',[[420,0,.12,'square',.18],[420,.18,.12,'square',.18],[420,.36,.12,'square',.18]]],['Tò te xuống',[[620,0,.18,'triangle',.35],[310,.22,.35,'triangle',.35]]],['Còi báo',[[900,0,.12,'square',.15],[600,.13,.12,'square',.15],[900,.26,.12,'square',.15],[600,.39,.12,'square',.15]]]];
+let actx=null;
+function playSeq(seq){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();const t=actx.currentTime+.02;
+ for(const [f,st,d,ty,v] of seq){const o=actx.createOscillator(),g=actx.createGain();o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(v,t+st);g.gain.exponentialRampToValueAtTime(.001,t+st+d);o.connect(g);g.connect(actx.destination);o.start(t+st);o.stop(t+st+d+.02)}}catch(e){}}
+function beep(ok){if(PS.snd===false)return;const L=ok?SOK:SER,i=ok?PS.sOk:PS.sEr;playSeq((L[+i]||L[0])[1])}
 /* Thêm 1 tem cho món hàng theo kiểu đang chọn ở "Bắn vào": món đã có dòng cùng kiểu thì cộng vào dòng gần nhất (giữ ghi chú) */
 function pqBump(it){let e=null;for(let i=PQ.length-1;i>=0;i--)if(PQ[i].kind==='item'&&PQ[i].id===it.id&&pkKind(PQ[i])===ui.pqk){e=PQ[i];break}
  if(e)e.qty=(+e.qty||0)+1;else{e=kindSet({k:uid(),kind:'item',id:it.id,code:it.code,name:it.name,note:'',qty:1},ui.pqk);PQ.push(e)}
- pqSave();ui.pqLast=e.k;pqList();say(withNote(it.name,e.note)+' · '+KD[pkKind(e)][0]+': '+e.qty+' tem')}
+ pqSave();ui.pqLast=e.k;pqList();beep(1);say(withNote(it.name,e.note)+' · '+KD[pkKind(e)][0]+': '+e.qty+' tem')}
 function pqScanTxt(txt){txt=String(txt||'').trim();if(!txt)return;const it=scanItem(txt);
- if(it)pqBump(it);else{say('Không có mã '+txt+' trong kho hàng',1);try{navigator.vibrate&&navigator.vibrate([80,60,80])}catch(e){}}}
+ if(it)pqBump(it);else{say('Không có mã '+txt+' trong kho hàng',1);beep(0);try{navigator.vibrate&&navigator.vibrate([80,60,80])}catch(e){}}}
 /* Enter trong ô nhập (súng bắn tự gửi Enter): đúng mã → thêm; không đúng mã mà tìm ra đúng 1 món → thêm món đó */
 function pqKey(ev){if(ev.key!=='Enter'||ev.isComposing)return;ev.preventDefault();ev.stopPropagation();const q=ev.target,v=q.value.trim();if(!v)return;
- const it=scanItem(v);if(it)pqBump(it);else{pqFind();if(ui.pqR&&ui.pqR.length===1)pqBump(ui.pqR[0]);else if(ui.pqR&&ui.pqR.length)return say('Có '+ui.pqR.length+' món khớp, bấm chọn món cần in',1);else{say('Không có mã '+v+' trong kho hàng',1);try{navigator.vibrate&&navigator.vibrate([80,60,80])}catch(e){}}}
+ const it=scanItem(v);if(it)pqBump(it);else{pqFind();if(ui.pqR&&ui.pqR.length===1)pqBump(ui.pqR[0]);else if(ui.pqR&&ui.pqR.length){beep(0);return say('Có '+ui.pqR.length+' món khớp, bấm chọn món cần in',1)}else{say('Không có mã '+v+' trong kho hàng',1);beep(0);try{navigator.vibrate&&navigator.vibrate([80,60,80])}catch(e){}}}
  q.value='';const r=$('#pq_r');if(r)r.innerHTML=''}
 /* Bắt súng bắn mã khi con trỏ không nằm trong ô nhập: phím gõ liên tục rất nhanh, kết thúc bằng Enter */
 (()=>{let buf='',t0=0;document.addEventListener('keydown',e=>{if(!$('#pq_q')||$('#modal').hidden)return;const t=e.target;if(t&&t.matches&&t.matches('input,textarea,select'))return;
@@ -1508,8 +1516,14 @@ A.pqfree=()=>{const t=$('#pq_t');if(!t)return;if(t.innerHTML){t.innerHTML='';ret
 A.pqfadd=()=>{const g=id=>(($(id)||{}).value||'').trim(),nm=g('#pq_fn'),code=g('#pq_fc').toUpperCase();if(!nm)return say('Nhập tên cần in',1);
  const e=pqAdd(kindSet({kind:'free',name:nm,code,note:g('#pq_fo'),qty:Math.max(1,num(g('#pq_fq')))},ui.pqk));ui.pqLast=e.k;$('#pq_t').innerHTML='';pqList();say('Đã thêm: '+withNote(nm,e.note))};
 /* Hệ thống → Máy in: chọn màu cho từng kiểu tem (lưu trên máy này) */
-const kcolCard=()=>`<div class="card" style="padding:12px;margin-bottom:8px"><b style="font-size:15px;display:block">${ii(IC.pal)}Màu kiểu tem (màn In tem)</b>
+const kcolCard=()=>`<div class="card" style="padding:12px;margin-bottom:8px"><b style="font-size:15px;display:block">${ii(IC.pal)}Màn In tem</b>
+<div style="display:flex;align-items:center;gap:8px;margin-top:8px"><b style="flex:1">Âm thanh khi bắn mã</b><button class="btn sm${PS.snd===false?'':' p'}" data-act="snd">${PS.snd===false?'Đang tắt':'Đang bật'}</button></div>
+${PS.snd===false?'':[['ok','Bắn đúng',SOK,PS.sOk],['er','Bắn lỗi',SER,PS.sEr]].map(([k,n,L,cur])=>`<div class="mu" style="margin:8px 0 4px">${n}</div><div class="chips" style="flex-wrap:wrap;overflow:visible">${L.map((x,i)=>`<button class="btn chip${(+cur||0)===i?' on':''}" data-act="sndp" data-v="${k},${i}">${x[0]}</button>`).join('')}</div>`).join('')}
+<div style="margin-top:10px;color:var(--mu);font-size:13px">Màu từng kiểu tem</div>
 ${Object.keys(KD).map(k=>`<div style="display:flex;align-items:center;gap:8px;margin-top:8px"><b style="min-width:70px;color:${kcol(k)}">${KD[k][0]}</b><span style="display:flex;gap:6px;flex-wrap:wrap">${KPAL.map(c=>`<button class="kdot${kcol(k)===c?' on':''}" style="background:${c}" data-act="kcol" data-v="${k},${c}" aria-label="Chọn màu"></button>`).join('')}</span></div>`).join('')}</div>`;
+A.snd=()=>{PS.snd=PS.snd===false;psSave();render()};
+/* Bấm 1 tiếng: chọn tiếng đó và phát nghe thử */
+A.sndp=v=>{const [k,i]=v.split(',');PS[k==='ok'?'sOk':'sEr']=+i;psSave();playSeq((k==='ok'?SOK:SER)[+i][1]);render()};
 A.kcol=v=>{const [k,c]=v.split(',');PS.kcol={...(PS.kcol||{}),[k]:c};psSave();render()};
 A.pqscan=()=>scanModal(txt=>{closeM();A.pq();pqScanTxt(txt)},'pq');
 A.pqxl=async()=>{if(!PQ.length)return say('Danh sách in đang trống',1);try{await loadXlsx()}catch(e){return say('Không tải được thư viện Excel',1)}
