@@ -16,7 +16,7 @@ App POS chạy trên GitHub Pages (`index.html` một file), dữ liệu trên S
 
 - Mọi dữ liệu nằm trong bảng `docs` (cột `coll`, `id`, `data`, `ts`, `updated_at`). Các `coll`: `it` (hàng), `inv` (hóa đơn), `carts` (giỏ), `log` (nhật ký), `cfg` (cài đặt cửa hàng, `epoch`).
 - Dữ liệu được lưu sẵn trên máy (IndexedDB). Mở app / vuốt xuống chỉ tải phần mới (`updated_at` mới hơn, lùi 15 phút), tải toàn bộ tối đa 6 tiếng/lần. `carts` và `cfg` nhỏ nên luôn tải đủ.
-- Hóa đơn bị xóa/gộp ở máy khác được nhận biết qua `log` (vì tải phần mới không thấy dòng đã xóa). Xóa hàng loạt / khôi phục thì gọi `bumpEpoch()` để các máy khác tải lại toàn bộ.
+- Hóa đơn bị xóa/gộp ở máy khác được nhận biết qua `log` (vì tải phần mới không thấy dòng đã xóa). Đối chiếu bằng `logPrune` mỗi khi nạp nhật ký VÀ mỗi khi nạp hóa đơn (lỗi 16/12/2026: trước chỉ chạy khi nạp nhật ký, hóa đơn nạp sau làm đơn đã gộp hiện lại); chỉ bỏ đơn có lần sửa cuối (`invLastT`) ≤ thời gian nhật ký, và gửi lại lệnh xóa lên máy chủ. Xóa hàng loạt / khôi phục thì gọi `bumpEpoch()` để các máy khác tải lại toàn bộ.
 - Mọi lệnh ghi đi qua hàng đợi `tt_wq` (localStorage), tự gửi lại khi lỗi. Dòng trạng thái báo "Đang lưu…" / "Chưa lưu lên máy chủ".
 
 ## Lưu ý khác

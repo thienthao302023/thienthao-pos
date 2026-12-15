@@ -471,7 +471,13 @@ const rbInv=()=>{clearTimeout(it);it=setTimeout(rebuildInv,60)};
 function putInv(i){INV[i.id]=i;rebuildInv();if(DB)DB.collection('inv').doc(i.id).set(i).catch(wer)}
 function updInv(id,p,ch){const i=INV[id];if(!i)return;if(ch&&ch.length){p={...p,hist:addHist(i,ch)};logAct({k:'inv',ref:id,name:i.cust||'Khách lẻ',ch})}INV[id]={...i,...p};rebuildInv();if(DB)DB.collection('inv').doc(id).update(p).catch(wer)}
 function rmInv(id){delete INV[id];rebuildInv();if(DB)DB.collection('inv').doc(id).delete().catch(wer)}
-function subInv(){if(!DB)return;unI&&unI();unI=DB.collection('inv').orderBy('ts','desc').limit(ui.days).onSnapshot(s=>{s.docChanges().forEach(c=>{if(c.type==='removed')delete INV[c.doc.id];else INV[c.doc.id]=c.doc.data()});rbInv()},()=>{})}
+function subInv(){if(!DB)return;unI&&unI();unI=DB.collection('inv').orderBy('ts','desc').limit(ui.days).onSnapshot(s=>{s.docChanges().forEach(c=>{if(c.type==='removed')delete INV[c.doc.id];else INV[c.doc.id]=c.doc.data()});logPrune(1);rbInv()},()=>{})}
+/* Hóa đơn bị xóa / gộp ở máy khác: đối chiếu nhật ký mỗi khi nạp nhật ký HOẶC nạp hóa đơn (trước đây chỉ khi nạp nhật ký → nếu hóa đơn nạp sau thì đơn đã gộp hiện lại – lỗi 16/12/2026).
+   Chỉ bỏ đơn không bị sửa sau thời điểm xóa/gộp (lần sửa cuối ≤ thời gian ghi nhật ký) để không đụng đơn đã "Hoàn lại gộp"/"Khôi phục". Gửi lại lệnh xóa lên máy chủ phòng lần xóa trước chưa tới. */
+const invLastT=i=>Math.max(i.ts||0,...(i.hist||[]).map(h=>h.ts||0));
+function logPrune(noRb){let rm=0;for(const e of S.log){if(e.k!=='inv'||e.restored)continue;const ids=e.del?[e.ref]:e.mrg&&e.snaps?e.snaps.slice(1).map(x=>x.id):[];
+ for(const id of ids){const i=INV[id];if(i&&invLastT(i)<=e.ts){delete INV[id];rm++;if(DB)DB.collection('inv').doc(id).delete().catch(()=>{})}}}
+ if(rm&&!noRb)rbInv();return rm}
 async function refreshInv(id){try{const s=await DB.collection('inv').doc(id).get();if(s.exists){INV[id]=s.data();rebuildInv()}}catch(e){}}
 const bal=c=>sum(S.inv.filter(i=>i.cust===c),i=>i.total-i.paid);
 /* Nợ cũ của khách TRƯỚC một đơn (chỉ tính các đơn tạo trước đơn đó), dùng cho khung đơn và bill */
@@ -630,7 +636,7 @@ function ensureLogin(){return new Promise(async res=>{
  DB.collection('it').onSnapshot(s=>{s.docChanges().forEach(c=>{const id=c.doc.id;if(c.type==='removed')delete OV[id];else{OV[id]=c.doc.data();nsSet(OV[id])}});rbItems()},er,ok);
  DB.collection('log').orderBy('ts','desc').limit(500).onSnapshot(s=>{s.docChanges().forEach(c=>{const id=c.doc.id;S.log=S.log.filter(x=>x.id!==id);if(c.type!=='removed')S.log.push(c.doc.data())});S.log.sort((a,b)=>b.ts-a.ts);
   /* Hóa đơn bị xóa / gộp ở máy khác: dựa vào nhật ký để bỏ khỏi máy này (tải phần mới không thấy được dòng đã xóa) */
-  let rm=0;s.docChanges().forEach(c=>{if(c.type==='removed')return;const e=c.doc.data();if(e.k!=='inv'||e.restored)return;const ids=e.del?[e.ref]:e.mrg&&e.snaps?e.snaps.slice(1).map(x=>x.id):[];ids.forEach(id=>{const i=INV[id];if(i&&(i.ts||0)<=e.ts){delete INV[id];rm++}})});if(rm)rbInv();
+  logPrune();
   if(ui.tab==='cfg'&&ui.sub==='log')sched()},()=>{});
  DB.collection('cfg').small().onSnapshot(s=>{const d=s.docs.find(x=>x.id==='shop');S.cfg=d?d.data():{};EGD=s.docs.filter(x=>x.id.startsWith('eg.')).map(x=>x.data());{const b=s.docs.find(x=>x.id==='egbase');EGB=b?b.data():null;try{localStorage.setItem('tt_egb',JSON.stringify(EGB))}catch(e){}}stUpd();const ep=s.docs.find(x=>x.id==='epoch'),et=ep?ep.data().ts||0:0;if(et>(+localStorage.getItem('tt_epoch')||0)){try{localStorage.setItem('tt_epoch',et)}catch(e){}DB.full()}if(ui.tab==='cfg'&&ui.sub==='cd')sched()},()=>{});
  DB.collection('carts').small().onSnapshot(s=>{S.carts=s.docs.map(d=>({id:d.id,...d.data()}));sched()},er,ok);
