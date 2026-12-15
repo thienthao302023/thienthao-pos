@@ -1374,8 +1374,8 @@ function drawB(x,i,title,W,P,dry){let y=P;const L=f=>{if(!dry)f()};x.fillStyle='
   box(X0,X1,y,y+h);box(X1,X2,y,y+h);box(X2,X3,y,y+h);box(X3,X4,y,y+h);
   L(()=>{FN(30,0);x.textAlign='left';nl.forEach((s,k)=>x.fillText(s,X0+pad,y+8+k*lh))});
   cell(String(l.qty),X1,X2,y,h,30,0,'right');cell(fmt(l.price),X2,X3,y,h,30,0,'right');cell(fmt(l.price*l.qty),X3,X4,y,h,30,0,'right');y+=h}
- /* các dòng tổng: nhãn ở 2 ô trái (gộp), số tiền ở 2 ô phải (gộp) */
- const SR=(lb,v)=>{const h=58;box(X0,X2,y,y+h);box(X2,X4,y,y+h);cell(lb+':',X0,X2,y,h,32,1,'right');cell(fmt(v)+' VNĐ',X2,X4,y,h,32,1,'right');y+=h};
+ /* các dòng tổng: nhãn rộng bằng cột SẢN PHẨM, số tiền chiếm 3 cột còn lại (đúng mẫu cũ) */
+ const SR=(lb,v)=>{const h=58;box(X0,X1,y,y+h);box(X1,X4,y,y+h);cell(lb+':',X0,X1,y,h,32,1,'right');cell(fmt(v)+' VNĐ',X1,X4,y,h,32,1,'right');y+=h};
  if(rows.length)SR('Tổng cộng',i.total||0);
  if(i.id){const o=debtBefore(i.cust,i.id,i.ts);if(o)SR('Đơn cũ còn',o);if(i.paid)SR('Khách trả',i.paid);if(o||i.paid)SR('Tổng cộng còn',(i.total||0)+o-(i.paid||0))}
  const bk=ui.bank&&bankOf(ui.bank);
