@@ -1310,7 +1310,7 @@ if(APP){const shareN=async fs=>{const a=[];for(const f of fs)a.push({name:f.name
 /* ---- Cài đặt (riêng từng máy) ---- */
 const PDEF=()=>({printers:[{id:'bill1',name:'Máy in bill',conn:'lan',host:'192.168.1.198',port:9100,addr:'',bname:'',type:'bill',paper:80,cut:true},{id:'tem1',name:'Máy in tem',conn:'lan',host:'192.168.1.199',port:9100,addr:'',bname:'',type:'label',inv:false}],
  def:{bill:'bill1',label:'tem1'},
- profiles:[{id:'t35',name:'35×22 tem đôi',w:35,h:22,gap:2,paper:72,cols:2,x0:40,pitch:296,aw:232,py:12,rot:0,off:-2},{id:'t54',name:'54×92 tem lớn',w:54,h:92,gap:2,paper:54,cols:1,x0:24,pitch:0,aw:384,py:24,rot:90,off:0}],
+ profiles:[{id:'t35',name:'35×22 tem đôi',w:35,h:22,gap:2,paper:72,cols:2,x0:36,pitch:282,aw:252,py:12,rot:0,off:-2},{id:'t54',name:'54×92 tem lớn',w:54,h:92,gap:2,paper:54,cols:1,x0:24,pitch:0,aw:384,py:24,rot:90,off:0}],
  head:'',fBar:'Barlow Condensed',fText:'Barlow Semi Condensed',pBar:'t35',pText:'t35'});
 let PS=(()=>{try{const v=JSON.parse(localStorage.getItem('tt_prn')||'null');if(v&&v.printers&&v.profiles)return Object.assign(PDEF(),v)}catch(e){}return PDEF()})();
 const psSave=()=>{try{localStorage.setItem('tt_prn',JSON.stringify(PS))}catch(e){}};
