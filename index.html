@@ -516,7 +516,7 @@ function mkDB(){
  return api;
 }
 function ensureLogin(){return new Promise(async res=>{
- try{const {data}=await sb.auth.getSession();if(data&&data.session)return res(data.session)}catch(e){}
+ try{const {data}=await Promise.race([sb.auth.getSession(),new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),6000))]);if(data&&data.session)return res(data.session)}catch(e){}
  const L=$('#login'),em=$('#lg_e'),pw=$('#lg_p'),msg=$('#lg_m'),bt=$('#lg_b');L.hidden=false;
  try{em.value=localStorage.getItem('lg_e')||''}catch(e){}
  $('#lg_f').onsubmit=async e=>{e.preventDefault();msg.textContent='';bt.disabled=true;bt.textContent='Đang đăng nhập…';
@@ -533,7 +533,7 @@ function ensureLogin(){return new Promise(async res=>{
  DB=mkDB();ui.ready=true;st.textContent='Đang đồng bộ…';
  $('.hd').insertAdjacentHTML('beforeend',`<span style="display:flex;align-items:center"><input type="file" id="rs_f" accept=".json,.xlsx" hidden><button class="btn sm gear" id="pqb" data-act="pq" title="Danh sách in tem" aria-label="Danh sách in tem">${ico(IC.print)}<i id="pqn"></i></button><button class="btn sm gear" id="gear" data-act="tab" data-v="cfg" title="Hệ thống" aria-label="Hệ thống">${ico(IC.gear)}</button><button class="btn sm" id="lo">Thoát</button></span>`);pqBadge();
  $('#rs_f').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)restoreFile(f)};
- $('#lo').onclick=async()=>{await IDB.clear();await sb.auth.signOut();location.reload()};
+ $('#lo').onclick=()=>{const n=DB?DB.qlen():0;M(`<h3>Thoát tài khoản?</h3><p>Lần sau phải đăng nhập lại, và máy sẽ tải lại toàn bộ dữ liệu.</p>${n?`<p style="color:var(--bad)">Còn ${n} thay đổi chưa lưu lên máy chủ. Thay đổi vẫn được giữ trong máy và sẽ gửi lên khi đăng nhập lại.</p>`:''}<div class="ac"><button class="btn" data-act="close">Ở lại</button><button class="btn d" data-act="logout">Thoát</button></div>`)};
  /* Dòng trạng thái: ưu tiên báo thay đổi chưa lưu lên máy chủ */
  let conn=null;const stUpd=()=>{const n=DB.qlen();
   if(n){st.textContent=DB.qerr()?`Chưa lưu lên máy chủ ${n} thay đổi · bấm thử lại`:`Đang lưu ${n} thay đổi…`;st.className='st'+(DB.qerr()?' bad':'')}
@@ -758,6 +758,10 @@ const pick=t=>t.parentNode.querySelectorAll('.chip').forEach(x=>x.classList.togg
 
 A.close=()=>{if(ui.dr&&INV[ui.dr.id]&&invDiff(INV[ui.dr.id],dv(ui.dr.id)).length){const id=ui.dr.id;return M(`<h3>Thoát mà không lưu?</h3><p>Các thay đổi sẽ không được thực hiện.</p><div class="ac"><button class="btn" data-act="inv" data-v="${esc(id)}">Tiếp tục sửa</button><button class="btn p" data-act="discard">Thoát</button></div>`)}ui.pe=null;ui.pf=false;ui.rp=null;closeM()};
 A.discard=()=>{ui.dr=null;A.close()};
+/* Thoát tài khoản: xóa bộ nhớ đệm, đăng xuất trên máy này (không chờ mạng quá 3 giây) rồi tải lại */
+A.logout=async()=>{closeM();const st=$('#st');if(st)st.textContent='Đang thoát…';await IDB.clear();
+ try{await Promise.race([sb.auth.signOut({scope:'local'}),new Promise(r=>setTimeout(r,3000))])}catch(e){}
+ try{Object.keys(localStorage).filter(k=>/^sb-.*-auth-token/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}location.reload()};
 A.tab=v=>{const g=GRP.find(x=>x[0]===v);if(g&&tabOf(ui.sub)!==v)ui.sub=ui.gs[v]||g[2][0][0];ui.tab=v;ui.nc=null;ui.q='';ui.lim=60;render();scrollTo(0,0)};
 /* Gộp các đơn chờ của 1 khách vào đơn cũ nhất: cộng sản phẩm (trùng mã + giá thì cộng số lượng), cộng tiền khách trả, nối ghi chú */
 A.mrg=c=>{if(ui.cd!=='m'+c){ui.cd='m'+c;return renderList()}ui.cd=null;
