@@ -1399,7 +1399,7 @@ ${PS.printers.map(p=>`<div class="row" style="cursor:default"><div class="g"><b>
 <div class="card" style="padding:12px;margin-bottom:8px"><b style="font-size:15px">${ii(IC.rcpt)}Khổ tem</b>
 ${PS.profiles.map(p=>`<div class="row" style="cursor:default"><div class="g"><b>${esc(p.name)}</b><small>${p.w}×${p.h} mm · ${p.cols} tem/hàng · khe ${p.gap} mm${+p.rot?' · xoay '+p.rot+'°':''}</small></div><button class="btn sm" data-act="pfedit" data-v="${esc(p.id)}">Sửa</button></div>`).join('')}
 <div class="ac"><button class="btn" data-act="pfedit" data-v="">+ Thêm khổ tem</button></div></div>
-<div class="card" style="padding:12px;margin-bottom:8px"><b style="font-size:15px">${ii(IC.font)}Nội dung tem</b>
+<div class="card" style="padding:12px;margin-bottom:8px"><b style="font-size:15px;display:block">${ii(IC.font)}Nội dung tem</b>
 <label>Dòng chữ đầu tem mã vạch</label><input value="${esc(PS.head)}" placeholder="${esc(((S.cfg||{}).name||'').trim()||'PHỤ TÙNG THIÊN THẢO')}" onchange="PS.head=this.value;psSave()" style="width:100%"><div class="mu">Để trống thì dùng tên cửa hàng.</div>
 <label>Phông chữ tem mã vạch</label>${fontSel(PS.fBar,'PS.fBar=this.value;psSave()')}
 <label>Phông chữ tem chữ</label>${fontSel(PS.fText,'PS.fText=this.value;psSave()')}
