@@ -89,7 +89,7 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 .seg .btn{border:0;height:auto;min-height:0;padding:6px 12px;margin:0;background:transparent;color:var(--mu);font-weight:600;border-radius:8px}
 .seg .btn.on{background:var(--card);color:var(--tx);border:0;box-shadow:0 1px 2px rgba(0,0,0,.15)}
 /* Nút chọn kiểu cộng thêm (Theo % / Theo tiền): nút đang chọn tô xanh đậm, cùng màu nhãn cộng thêm ở tab Kho */
-.pfd{margin-top:8px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--ok) 8%,transparent);border:1px solid color-mix(in srgb,var(--ok) 30%,transparent)}.pfd td{font-size:13px}.pfd .pfn{max-width:0;width:100%}.pfnm{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pfd td.pft{white-space:nowrap;padding-left:10px;padding-right:18px;color:var(--mu)}.pfd tr:last-child td{border-bottom:0}
+.pfd{margin-top:8px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--ok) 8%,transparent);border:1px solid color-mix(in srgb,var(--ok) 30%,transparent)}.pfd td{font-size:13px}.pfd .pfn{max-width:0;width:100%}.pfnm{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pfd td{font-variant-numeric:tabular-nums}.pfd td.pft{white-space:nowrap;padding-left:10px;padding-right:0;text-align:right;color:var(--mu)}.pfd td.pfq{white-space:nowrap;padding-left:1px;padding-right:16px;min-width:2.2em;color:var(--mu)}.pfd tr:last-child td{border-bottom:0}
 .st .egp{color:#c9cdd2}.st .egp.wn{color:var(--wn)}.st .egp.bad{color:#fca5a5;font-weight:700}
 .lw{display:inline-flex;vertical-align:middle;margin-left:5px;color:var(--bad)}.lw[hidden]{display:none}.lw svg{width:17px;height:17px}
 .cw{display:flex;gap:8px;align-items:flex-start;margin:10px 0;padding:10px 12px;border-radius:10px;font-size:13.5px;line-height:1.4}
@@ -369,8 +369,8 @@ const invProfit=i=>sum(i.lines||[],lineProfit);
 /* Chi tiết tiền lời từng sản phẩm trong hóa đơn (bấm con mắt; chủ tiệm yêu cầu 16/12/2026: bỏ chữ "Tiền lời", chỉ còn con mắt) */
 function pfDetail(ls){const r=(ls||[]).map(l=>{const c=num(l.cost),p=num(l.price),q=num(l.qty)||1,v=lineProfit(l),lo=c&&p<c;
   const t=!c?'tạm 30%':lo?`<span style="color:var(--bad)">−${money(c-p)}</span>`:money(p-c);
-  return `<tr><td class="pfn"><span class="pfnm">${esc(l.name)}</span></td><td class="pft">${q>1||!c||lo?`${t}${q>1&&c?'×'+q:''}`:''}</td><td class="r" style="white-space:nowrap;color:${lo?'var(--bad)':'var(--ok)'}"><b>${money(lo?0:v)}</b></td></tr>`}).join('');
- return `<div class="pfd"><table>${r}<tr><td colspan="2"><b>Tổng</b></td><td class="r" style="color:var(--ok);white-space:nowrap"><b>${money(sum(ls||[],lineProfit))}</b></td></tr></table></div>`}
+  return `<tr><td class="pfn"><span class="pfnm">${esc(l.name)}</span></td><td class="pft">${q>1||!c||lo?t:''}</td><td class="pfq">${q>1&&c?'×'+q:''}</td><td class="r" style="white-space:nowrap;color:${lo?'var(--bad)':'var(--ok)'}"><b>${money(lo?0:v)}</b></td></tr>`}).join('');
+ return `<div class="pfd"><table>${r}<tr><td colspan="3"><b>Tổng</b></td><td class="r" style="color:var(--ok);white-space:nowrap"><b>${money(sum(ls||[],lineProfit))}</b></td></tr></table></div>`}
 
 /* ---- Lịch sử thay đổi (lưu ngay trong hóa đơn / sản phẩm, giữ 100 lần gần nhất) ---- */
 const H=ch=>({ts:Date.now(),by:ui.me||'',ch});
