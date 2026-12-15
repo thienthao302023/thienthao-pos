@@ -297,7 +297,7 @@ html.ptr-on,html.ptr-on body{overscroll-behavior-y:contain}
 .tbar{display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--bad) 12%,transparent);border:1px solid color-mix(in srgb,var(--bad) 35%,transparent)}
 .tbar small{display:block;color:var(--mu);font-size:11.5px}.tbar .big{font-size:22px;font-weight:800;color:var(--bad)}
 .tbar.ok{background:color-mix(in srgb,var(--ok) 12%,transparent);border-color:color-mix(in srgb,var(--ok) 35%,transparent)}.tbar.ok .big{color:var(--ok)}
-.pbs{display:flex;gap:6px;margin-top:8px}.pbs .btn{flex:1;height:38px;white-space:nowrap;padding:0 6px}.pbs .btn.on{border-color:var(--ok);color:var(--ok)}
+.pbs{display:flex;gap:6px;margin-top:8px}.pbs .btn{flex:1;height:38px;white-space:nowrap;padding:0 6px}.pbs .btn.on{border-color:var(--ok);color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent);font-weight:700}
 .ift{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
 .ift .xdel{color:var(--bad)}.ift .xdel svg{width:14px;height:14px}.ift .xdel.on{background:var(--bad);color:#fff;border-color:var(--bad)}
 /* ---- Kiểu giao diện (chọn trong Cài đặt) ---- */
@@ -1064,7 +1064,7 @@ A.inv=id=>{if(ui.dr&&ui.dr.id!==id)ui.dr=null;const i0=S.inv.find(x=>x.id===id)|
 ${pd?'':`<table style="margin-top:6px">${i.lines.map(l=>`<tr><td>${esc(l.name)}<br><small>${l.qty} × ${money(l.price)} · ${dt(l.at||i0.ts)}</small></td><td class="r">${money(l.price*l.qty)}</td></tr>`).join('')}</table>`}
 <div class="ibot"><div class="g3"><div><small>Đơn này</small><b>${fmt(i.total)}</b></div><div><small>Nợ cũ</small><b>${fmt(od)}</b></div><div class="pc${ui.pe===id?' on':''}" data-act="pe" data-v="${E}"><small>Khách trả ${ii(IC.pen)}</small><b style="color:var(--ok)">${fmt(i.paid)}</b></div></div>
 <div class="tbar${tn<=0?' ok':''}"><span><b>${tn<0?'Khách dư':'Tổng nợ'}</b><small>đến đơn này</small></span><span class="big">${money(Math.abs(tn))}</span></div>
-${ui.pe===id?`<div class="pbs"><button class="btn" data-act="psetcf" data-v="${E},all1">Trả đơn này</button><button class="btn" data-act="psetcf" data-v="${E},all2">Trả hết nợ</button></div>${payEdit}`:''}
+${ui.pe===id?(()=>{const p1=i.paid===i.total,p2=!p1&&od>0&&i.paid===i.total+od;return `<div class="pbs"><button class="btn${p1?' on':''}" data-act="psetcf" data-v="${E},all1">${p1?ii(IC.check):''}Trả đơn này</button><button class="btn${p2?' on':''}" data-act="psetcf" data-v="${E},all2">${p2?ii(IC.check):''}Trả hết nợ</button></div>`})()+payEdit:''}
 ${i.note?`<div style="margin-top:6px"><small>Ghi chú</small><br>${esc(i.note)}</div>`:''}
 <div class="ift"><span style="display:flex;gap:6px;align-items:center">${histBtn('i:'+id,i0.hist)}<button class="btn sm xdel${ui.cd===id?' on':''}" data-act="delinv" data-v="${E}">${ui.cd===id?'Bấm lần nữa để xóa':ii(IC.trash)+'Xóa đơn'}</button></span><button class="btn sm${ui.pf?' on':''}" data-act="pf" data-v="${E}" aria-label="Xem tiền lời">${io(ui.pf?IC.eyeOff:IC.eye)}</button></div>${ui.pf?pfDetail(i.lines):''}${ui.hs==='i:'+id?histHtml(i0.hist):''}
 <div class="mf">${dr&&invDiff(i0,dv(id)).length?`<button class="btn" data-act="close">Đóng</button><button class="btn" data-act="ddisc" data-v="${E}">Hủy thay đổi</button><button class="btn p main" data-act="dsave" data-v="${E}">Lưu thay đổi</button>`
@@ -1077,6 +1077,7 @@ function setPaid(id,v){if(INV[id])setDr(id,{paid:Math.max(0,v)})}
 /* Nút "Trả đơn này" / "Trả hết nợ": hỏi xác nhận số tiền trước */
 const payAmt=(id,k)=>{const i=dv(id),b=INV[id];if(!i)return null;const od=debtBefore(i.cust,id,b.ts);return k==='all1'?i.total:i.total+Math.max(0,od)};
 A.psetcf=v=>{const [id,k]=v.split(','),a=payAmt(id,k),i=dv(id);if(a==null)return;
+ if(num(i.paid)===a)return toast('Khách đã trả đúng '+money(a)+' rồi');/* đã đúng số này → không hỏi lại */
  M(`<h3>Xác nhận khách trả?</h3><p>${esc(i.cust)} trả <b style="color:var(--ok);font-size:18px">${money(a)}</b><br><span class="mu">${k==='all1'?'Trả đủ tiền đơn này':'Trả hết nợ (nợ cũ + đơn này)'}</span></p><div class="ac"><button class="btn" data-act="inv" data-v="${esc(id)}">Hủy</button><button class="btn p" data-act="psetok" data-v="${esc(v)}">Xác nhận</button></div>`)};
 A.psetok=v=>{const [id,k]=v.split(','),a=payAmt(id,k),b=INV[id];if(a==null)return;const other=ui.dr&&ui.dr.id===id&&invDiff(b,{...dv(id),paid:b.paid||0}).length>0;setPaid(id,a);if(!other)A.dsaveok(id);else toast('Đã ghi số tiền — bấm Lưu thay đổi để lưu cùng các thay đổi khác')};
 A.pset=v=>{const [id,k]=v.split(','),i=dv(id);if(!i)return;const b=INV[id],od=debtBefore(i.cust,id,b.ts);setPaid(id,k==='all1'?i.total:i.total+Math.max(0,od))};
