@@ -119,7 +119,7 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 .pqe{display:flex;gap:8px;align-items:center;padding:8px 8px 8px 12px;margin-bottom:6px;border-radius:10px;border-left:6px solid var(--kc);background:color-mix(in srgb,var(--kc) 13%,transparent)}.pqe .g{flex:1;min-width:0}.pqe .g b{display:block;font-size:15px}.pqe.last{box-shadow:0 0 0 2px var(--kc)}
 .pqnt{display:block;font-size:13.5px;font-style:italic;color:var(--tx);opacity:.8}.pqx{margin:-4px 0 8px;padding:8px 10px;border-radius:0 0 10px 10px;border-left:6px solid var(--kc);background:color-mix(in srgb,var(--kc) 6%,transparent)}
 .pqn{width:100%;padding:4px 10px;font-size:15px;height:38px}.pqm{display:flex;align-items:center;gap:6px;margin-top:8px}.pqm small{color:var(--mu)}.pqm span{display:flex;gap:6px;flex-wrap:wrap}
-.kdot{width:25px;height:25px;border-radius:50%;border:3px solid transparent;padding:0;cursor:pointer}.kdot.on{border-color:var(--tx);box-shadow:inset 0 0 0 2px #fff}.chip.kc{border-color:var(--kc);color:var(--kc);font-weight:600}.chip.kc.on{background:var(--kc);color:#fff}
+.kdot{width:25px;height:25px;border-radius:50%;border:3px solid transparent;padding:0;cursor:pointer}.kdot.on{border-color:var(--tx);box-shadow:inset 0 0 0 2px #fff}.chip.kc{border-color:var(--kc);color:var(--kc);font-weight:600}.chip.kc.on{background:var(--kc);color:#fff}.chip.kc .kn{font-style:normal;margin-left:6px;min-width:20px;padding:0 6px;border-radius:10px;font-size:12.5px;background:var(--kc);color:#fff}.chip.kc.on .kn{background:#fff;color:var(--kc)}
 .pfg{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
 .ac .btn[data-act=addok]{min-height:46px;font-size:15px}
 
@@ -1440,7 +1440,7 @@ const hasCode=e=>e.kind==='item'||(e.kind==='free'&&!!e.code);
 function kindSet(e,k){if(k==='ma'&&!hasCode(e))k='ten';if(k==='lon'&&!bigProf())k='ma';if(k==='ma'&&!hasCode(e))k='ten';
  if(k==='ma'){e.tpl='bar';e.prof=smallProf(PS.pBar)}else if(k==='ten'){e.tpl='text';e.prof=smallProf(PS.pText)}else{e.prof=bigProf();e.tpl=hasCode(e)?'bar':'text'}return e}
 ui.pqk=(()=>{try{return localStorage.getItem('tt_pqk')||'ma'}catch(e){return 'ma'}})();
-const kChip=(k,on,act,v)=>`<button class="btn chip kc${on?' on':''}" style="--kc:${kcol(k)}" data-act="${act}" data-v="${v}">${KD[k][0]}</button>`;
+const kChip=(k,on,act,v,n)=>`<button class="btn chip kc${on?' on':''}" style="--kc:${kcol(k)}" data-act="${act}" data-v="${v}">${KD[k][0]}${n!=null?`<i class="kn">${n}</i>`:''}</button>`;
 const kinds=()=>Object.keys(KD).filter(k=>k!=='lon'||bigProf());
 A.pq=()=>{ui.pqOpen=null;M(`<div class="mh"><h3>In tem</h3><button class="btn sm" data-act="close" style="flex:none">Đóng</button></div>
 <div style="display:flex;gap:6px"><input id="pq_q" type="search" enterkeyhint="go" placeholder="Bắn mã vạch, hoặc gõ mã / tên để tìm" oninput="pqFind()" onkeydown="pqKey(event)" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;height:44px;font-size:16px"><button class="btn" style="height:44px" data-act="pqscan" aria-label="Quét bằng camera">${io(IC.cam)}</button></div>
@@ -1453,7 +1453,8 @@ ${prns('label').length>1?`<label>Máy in</label>${prnSel('pq_pr','label',ui.pqp,
 <div class="ac"><button class="btn" data-act="pqxl">${ii(IC.down)}Xuất Excel</button><button class="btn" data-act="pqclr">Xóa hết</button><button class="btn p" data-act="pqgo">${ii(IC.print)}In tất cả</button></div>`);pqMode();pqList();
  /* Máy có súng bắn mã / bàn phím: để sẵn con trỏ ở ô nhập. Điện thoại cảm ứng thì không tự mở bàn phím */
  if(!matchMedia('(pointer:coarse)').matches){const q=$('#pq_q');if(q)q.focus()}};
-function pqMode(){const m=$('#pq_m');if(m)m.innerHTML=kinds().map(k=>kChip(k,ui.pqk===k,'pqk',k)).join('')}
+/* Nút "Bắn vào" kèm tổng số tem đang có của từng kiểu */
+function pqMode(){const m=$('#pq_m');if(!m)return;const c={};PQ.forEach(e=>{const k=pkKind(e);c[k]=(c[k]||0)+(+e.qty||0)});m.innerHTML=kinds().map(k=>kChip(k,ui.pqk===k,'pqk',k,c[k]||0)).join('')}
 A.pqk=k=>{ui.pqk=k;try{localStorage.setItem('tt_pqk',k)}catch(e){}pqMode()};
 function pqFind(){const r=$('#pq_r');if(!r)return;const tk=nrm(($('#pq_q')||{}).value||'').trim().split(/\s+/).filter(Boolean);if(!tk.length){r.innerHTML='';ui.pqR=[];return}
  const out=[];for(const it of S.items){const s=nrm(it.name+' '+it.code);if(tk.every(t=>s.includes(t))){out.push(it);if(out.length>=8)break}}ui.pqR=out;
@@ -1474,7 +1475,7 @@ function pqKey(ev){if(ev.key!=='Enter'||ev.isComposing)return;ev.preventDefault(
  if(e.key==='Enter'){if(buf.length>=3){e.preventDefault();e.stopImmediatePropagation();pqScanTxt(buf)}buf='';return}
  if(e.key&&e.key.length===1&&!e.ctrlKey&&!e.altKey&&!e.metaKey)buf+=e.key},true)})();
 /* Mỗi dòng chỉ hiện tên + ghi chú, tô màu theo kiểu tem. Bấm vào dòng để sửa ghi chú / đổi kiểu / xóa */
-function pqList(){const l=$('#pq_l');if(!l)return;
+function pqList(){const l=$('#pq_l');if(!l)return;pqMode();
  if(!PQ.length){l.innerHTML='<div class="mu" style="margin:8px 0">Chưa có tem nào. Bắn mã vạch hoặc tìm hàng ở trên.</div>';return}
  const sm={};PQ.forEach(e=>{const p=prof(e.prof);sm[p.id]=(sm[p.id]||0)+(+e.qty||0)});
  l.innerHTML=PQ.map((e,i)=>{const k=pkKind(e),op=ui.pqOpen===e.k,gone=e.kind==='item'&&!IDX.get(e.id);
