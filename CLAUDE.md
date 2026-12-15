@@ -38,6 +38,8 @@ App POS chạy trên GitHub Pages (`index.html` một file), dữ liệu trên S
 
 ## Gộp đơn (chủ tiệm chốt 15/12/2026)
 
+- Chờ xử lý: bấm 1 khách (`ui.cc`) chỉ hiện nút "Tất cả đơn chờ" + danh sách hóa đơn của khách, không có dòng tổng công nợ (chủ tiệm bỏ 16/12/2026).
+
 - Chỉ gộp đơn chờ cùng khách, theo 2 nhóm (`mrgKind`): 'du' = trả đúng bằng tiền hóa đơn; 'no' = mọi đơn còn lại (thiếu, dư, nợ, chỉ trả tiền). Mỗi nhóm có nút riêng khi có ≥2 đơn. Bill đơn gộp in như đơn thường (đã thử tách theo đơn gốc nhưng chủ tiệm bỏ).
 
 ## Nợ NCC (tab con trong Báo cáo, nợ với công ty cung cấp hàng)

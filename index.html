@@ -709,8 +709,8 @@ const L={hang:()=>itemRows(0),kho:()=>itemRows(1),thieu:thieuRows,
   for(const i of S.inv){for(const l of i.lines||[]){const s=nrm(l.name+' '+l.code).replace(/\s+/g,' ');if(hit(s,tk)){if(r.length>=ui.lim){more=true;break}r.push({...l,id:i.id,ts:i.ts,cust:i.cust})}}if(more)break}
   return (r.length?r.map(l=>`<div class="row" data-act="inv" data-v="${esc(l.id)}"><div class="g"><b>${esc(l.name)}</b><small>${esc(l.code)} · ${esc(l.cust)} · ${dt(l.ts)}</small></div><div style="text-align:right"><div class="p">${money(l.price)}</div><small>SL ${l.qty}</small></div></div>`).join(''):empty(ui.q?'Không tìm thấy':'Chưa bán sản phẩm nào'))+(more?moreBtn:'')},
  cho(){/* Bấm 1 đơn chờ → lọc toàn bộ hóa đơn (chờ + đã gửi) của khách đó */
-  if(ui.cc){const c=ui.cc,a=S.inv.filter(i=>(i.cust||'Khách lẻ')===c),p=a.filter(i=>i.status==='pending'),d=sum(a,i=>i.total-i.paid);
-   return `<div class="bar"><button class="btn" data-act="chocust" data-v="">${ii(IC.back)}Tất cả đơn chờ</button></div><div class="row" style="cursor:default"><div class="g"><b style="font-size:16px">${esc(c)}</b><small>${a.length} hóa đơn · ${p.length} đơn chờ (${money(sum(p,i=>i.total))})</small></div><div class="r2" style="text-align:right"><small>Đang nợ</small><div class="p" style="color:${d>0?'var(--bad)':'var(--ok)'}">${money(d)}</div></div></div>`+(a.length?a.map(i=>invRow(i)).join(''):empty('Không có hóa đơn'))}
+  if(ui.cc){const c=ui.cc,a=S.inv.filter(i=>(i.cust||'Khách lẻ')===c);/* chỉ hiện hóa đơn của khách, không hiện dòng tổng công nợ (chủ tiệm yêu cầu 16/12/2026) */
+   return `<div class="bar"><button class="btn" data-act="chocust" data-v="">${ii(IC.back)}Tất cả đơn chờ</button></div>`+(a.length?a.map(i=>invRow(i)).join(''):empty('Không có hóa đơn'))}
   const a=S.inv.filter(i=>i.status==='pending'&&fi(i));if(!a.length)return empty('Không có hóa đơn chờ xử lý');
   /* Gom các đơn chờ cùng tên khách. Chỉ gộp đơn cùng nhóm: đơn trả đúng tiền hóa đơn gộp với nhau, các đơn còn lại gộp với nhau */
   const g=new Map();a.forEach(i=>{const k=i.cust||'Khách lẻ';if(!g.has(k))g.set(k,[]);g.get(k).push(i)});
