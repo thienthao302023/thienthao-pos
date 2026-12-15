@@ -366,6 +366,8 @@ const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
    - bán thấp hơn giá gốc → bỏ qua, không tính lời lỗ */
 const lineProfit=l=>{const c=Number(l.cost)||0,p=Number(l.price)||0,q=Number(l.qty)||0;if(!c)return Math.round(p*q*.3);return p<c?0:(p-c)*q};
 const invProfit=i=>sum(i.lines||[],lineProfit);
+/* Số loại hàng (số dòng) · tổng số lượng – ở giỏ và chi tiết hóa đơn (chủ tiệm yêu cầu 16/12/2026) */
+const lnCnt=ls=>`${(ls||[]).length} loại · ${sum(ls||[],l=>num(l.qty))} cái`;
 /* Chi tiết tiền lời từng sản phẩm trong hóa đơn (bấm con mắt; chủ tiệm yêu cầu 16/12/2026: bỏ chữ "Tiền lời", chỉ còn con mắt) */
 function pfDetail(ls){const r=(ls||[]).map(l=>{const c=num(l.cost),p=num(l.price),q=num(l.qty)||1,v=lineProfit(l),lo=c&&p<c;
   const t=!c?'tạm 30%':lo?`<span style="color:var(--bad)">−${money(c-p)}</span>`:money(p-c);
@@ -790,7 +792,7 @@ gio(){const c=curCart();
  return chips+`<div class="card cbox">
 <label class="mu">Khách hàng</label><div class="cw"><input data-cf="cust" type="search" autocomplete="off" value="${esc(c.cust)}" placeholder="Chọn hoặc gõ tên khách"><div class="cl" hidden></div></div>
 <label class="mu">Ghi chú đơn</label><input class="nte" data-cf="note" value="${esc(c.note||'')}" placeholder="Ghi chú (in trên bill)"></div>
-<div class="sec"><span>Sản phẩm</span><small>${qn} món</small></div>`+LN+
+<div class="sec"><span>Sản phẩm</span><small>${lnCnt(c.lines)}</small></div>`+LN+
 `<button class="delc" data-act="delcart">${ui.cd===c.id?'Bấm lần nữa để xóa giỏ này':'Xóa giỏ này'}</button>
 <div class="cbar"><div><small>Tổng cộng</small><b>${money(tot)}</b></div><button class="btn p" data-act="order">Lưu</button></div>`},
 no(){if(ui.nc){const c=ui.nc,a=S.inv.filter(i=>i.cust===c),d=bal(c);
@@ -1050,7 +1052,7 @@ A.inv=id=>{if(ui.dr&&ui.dr.id!==id)ui.dr=null;const i0=S.inv.find(x=>x.id===id)|
  const rpTable=k=>{const rp=recent(ln[k].code);return `<div class="rp">${rp.length?`<table>${rp.map(r=>`<tr data-act="rpset" data-v="${E},${k},${r.p}" style="cursor:pointer"><td>${esc(r.c)} (${dd(r.t)})</td><td class="r"><b>${money(r.p)}</b></td></tr>`).join('')}</table><small>Bấm vào một giá để áp dụng</small>`:'<div class="mu">Chưa có giá bán trước đây</div>'}</div>`};
  const lines=pd?i.lines.map((l,k)=>lineCard(l,{a:['irm','ipp','iq'],v:E+','+k,e:'iedit',t:l.at||i0.ts})).join('')+`<div style="display:flex;gap:6px;margin-top:2px"><button class="btn" style="flex:1" data-act="iadd" data-v="${E}">+ Thêm sản phẩm</button>${i.lines.length>1?`<button class="btn" style="flex:1" data-act="isplit" data-v="${E}">${ii(IC.cut)}Tách đơn</button>`:''}</div>`:'';
  const payEdit=ui.pe===id?`<div class="q" style="gap:6px;margin-top:8px"><button class="btn" style="width:42px;height:42px" data-act="pstep" data-v="${E},-100000">−</button><input id="amt" data-pp="${E}" inputmode="numeric" value="${fmt(i.paid)}" style="flex:1;height:42px;text-align:center;font-size:17px;font-weight:700"><button class="btn" style="width:42px;height:42px" data-act="pstep" data-v="${E},100000">+</button></div>`:'',tn=od+d;
- M(`<div class="mh">${pd?`<div style="flex:1;min-width:0"><label class="ci-l">Khách hàng</label><div class="cw"><input data-ic="${E}" type="search" autocomplete="off" value="${esc(i.cust)}" placeholder="Tên khách"><div class="cl" hidden></div></div></div>`:`<h3>${esc(i.cust)}</h3>`}</div><div class="mu" style="margin:6px 0">${dt(i.ts)} · ${pd?'Chờ gửi':ii(IC.check)+'Đã gửi'}</div>${lines}
+ M(`<div class="mh">${pd?`<div style="flex:1;min-width:0"><label class="ci-l">Khách hàng</label><div class="cw"><input data-ic="${E}" type="search" autocomplete="off" value="${esc(i.cust)}" placeholder="Tên khách"><div class="cl" hidden></div></div></div>`:`<h3>${esc(i.cust)}</h3>`}</div><div class="mu" style="margin:6px 0;display:flex;justify-content:space-between;gap:8px"><span>${dt(i.ts)} · ${pd?'Chờ gửi':ii(IC.check)+'Đã gửi'}</span><b style="color:var(--tx);white-space:nowrap">${lnCnt(i.lines)}</b></div>${lines}
 ${pd?'':`<table style="margin-top:6px">${i.lines.map(l=>`<tr><td>${esc(l.name)}<br><small>${l.qty} × ${money(l.price)} · ${dt(l.at||i0.ts)}</small></td><td class="r">${money(l.price*l.qty)}</td></tr>`).join('')}</table>`}
 <div class="g3"><div><small>Đơn này</small><b>${fmt(i.total)}</b></div><div><small>Nợ cũ</small><b>${fmt(od)}</b></div><div class="pc${ui.pe===id?' on':''}" data-act="pe" data-v="${E}"><small>Khách trả ${ii(IC.pen)}</small><b style="color:var(--ok)">${fmt(i.paid)}</b></div></div>
 <div class="tbar${tn<=0?' ok':''}"><span><b>${tn<0?'Khách dư':'Tổng nợ'}</b><small>đến đơn này</small></span><span class="big">${money(Math.abs(tn))}</span></div>

@@ -42,6 +42,8 @@ App POS chạy trên GitHub Pages (`index.html` một file), dữ liệu trên S
 
 - Màn hóa đơn: không còn chữ "Tiền lời", chỉ nút con mắt (`A.pf`); bấm thì hiện khung chi tiết lời từng sản phẩm (`pfDetail`, 1 dòng/sản phẩm, 4 cột: tên (tự cắt) | lời 1 cái (căn phải) | ×SL | số tiền, chữ số đều (tabular-nums) để thẳng hàng: "Tên… · lời 1 cái×SL" (vd "· 3.700đ×5", bán 1 cái thì chỉ ghi tên (tên chiếm luôn 2 cột giữa, colspan); dòng cuối "Tổng"; lỗ = "−3.000đ" đỏ; không giá gốc = "tạm 30%") + số tiền, tên tự cắt, phần lời luôn hiện đủ; không có giá gốc = tạm 30%; bán dưới giá gốc = lỗ, không tính) + tổng.
 
+- Giỏ (tiêu đề Sản phẩm) và chi tiết hóa đơn (cạnh ngày giờ) hiện "N loại · M cái" (`lnCnt`: số dòng hàng · tổng số lượng).
+
 - Chờ xử lý: bấm 1 khách (`ui.cc`) chỉ hiện nút "Tất cả đơn chờ" + danh sách hóa đơn của khách, không có dòng tổng công nợ (chủ tiệm bỏ 16/12/2026).
 
 - Chỉ gộp đơn chờ cùng khách, theo 2 nhóm (`mrgKind`): 'du' = trả đúng bằng tiền hóa đơn; 'no' = mọi đơn còn lại (thiếu, dư, nợ, chỉ trả tiền). Mỗi nhóm có nút riêng khi có ≥2 đơn. Bill đơn gộp in như đơn thường (đã thử tách theo đơn gốc nhưng chủ tiệm bỏ).
