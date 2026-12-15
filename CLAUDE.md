@@ -42,7 +42,7 @@ App POS chạy trên GitHub Pages (`index.html` một file), dữ liệu trên S
 
 - Màn hóa đơn: không còn chữ "Tiền lời", chỉ nút con mắt (`A.pf`); bấm thì hiện khung chi tiết lời từng sản phẩm (`pfDetail`, 1 dòng/sản phẩm, 4 cột: tên (tự cắt) | lời 1 cái (căn phải) | ×SL | số tiền, chữ số đều (tabular-nums) để thẳng hàng: "Tên… · lời 1 cái×SL" (vd "· 3.700đ×5", bán 1 cái thì chỉ ghi tên (tên chiếm luôn 2 cột giữa, colspan); dòng cuối "Tổng"; lỗ = "−3.000đ" đỏ; không giá gốc = "tạm 30%") + số tiền, tên tự cắt, phần lời luôn hiện đủ; không có giá gốc = tạm 30%; bán dưới giá gốc = lỗ, không tính) + tổng.
 
-- Giữ cố định khi cuộn (16/12/2026): giỏ – ô Khách hàng (`.ccust`, dính dưới thanh trên) + thanh Tổng cộng (`.cbar`); chi tiết hóa đơn – đầu (`.ihd`: khách, ngày, số loại) dính trên, phần Đơn này/Tổng nợ/nút trả/Lịch sử/con mắt/Đóng-In bill (`.ibot`) dính dưới, chỉ danh sách hàng cuộn.
+- Giữ cố định khi cuộn (16/12/2026): giỏ – ô Khách hàng (`.ccust`, dính dưới thanh trên) + thanh Tổng cộng (`.cbar`); chi tiết hóa đơn – đầu (`.ihd`: khách, ngày, số loại) dính trên, phần Đơn này/Tổng nợ/nút trả/Lịch sử/con mắt/Đóng-In bill (`.ibot`) dính dưới, chỉ danh sách hàng cuộn. Các phần đứng yên dùng nền đặc (card chồng lên --bg; kiểu kính dùng rgb(24,26,34)) vì --card ở các kiểu kính/tối là màu trong suốt.
 - Giỏ (tiêu đề Sản phẩm) và chi tiết hóa đơn (cạnh ngày giờ) hiện "N loại · M cái" (`lnCnt`: số dòng hàng · tổng số lượng).
 
 - Chờ xử lý: bấm 1 khách (`ui.cc`) chỉ hiện nút "Tất cả đơn chờ" + danh sách hóa đơn của khách, không có dòng tổng công nợ (chủ tiệm bỏ 16/12/2026).
