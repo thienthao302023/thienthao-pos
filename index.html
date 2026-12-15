@@ -1059,10 +1059,10 @@ function xf(i,isNew){const c=num(i.cost),p=num(i.price);ui.xm=isNew?'pct':(i.xm=
 <div class="pr"><span style="display:flex;justify-content:space-between;align-items:center">Cộng thêm vào giá gốc<span class="seg"><button class="btn chip${pc?' on':''}" data-act="xm" data-v="pct">%</button><button class="btn chip${pc?'':' on'}" data-act="xm" data-v="amt">đ</button></span></span><input id="f_ex" inputmode="decimal" placeholder="${pc?'Số %':'Số tiền'}" value="${ex}" style="margin:0"></div>
 <div class="pr sell"><span>Giá bán</span><input id="f_price" inputmode="numeric" placeholder="Để trống" value="${p?fmt(p):''}"></div>
 <div id="f_lb" class="psum ${sm.k}">${sm.t}</div></div>`}
-A.xm=(v,t)=>{if(v!==ui.xm){const c=num($('#f_cost').value),p=num($('#f_price').value),d=p-c,e=$('#f_ex');e.value=!p?'':v==='pct'?(c?r2(d/c*100):''):d;e.placeholder=v==='pct'?'Số %':'Số tiền'}ui.xm=v;pick(t);A.xcalc()};
+A.xm=(v,t)=>{if(v!==ui.xm){const c=num($('#f_cost').value),p=num($('#f_price').value),d=p-c,e=$('#f_ex');e.value=!p?'':v==='pct'?(c?r2(d/c*100):''):d;e.placeholder=v==='pct'?'Số %':'Số tiền'}ui.xm=v;pick(t);setTimeout(A.fdirty,0);psumSet()};
 /* Gõ giá bán → tự suy ra +% hoặc +tiền so với giá gốc */
 A.pcalc=()=>{setTimeout(A.fdirty,0);const c=num($('#f_cost').value),p=num($('#f_price').value),d=p-c;$('#f_ex').value=!p?'':ui.xm==='pct'?(c?r2(d/c*100):''):d;psumSet()};
-A.xcalc=()=>{setTimeout(A.fdirty,0);const ev=String($('#f_ex').value).trim();if(!ev){$('#f_price').value='';psumSet();return}/* chưa nhập phần cộng thêm → để trống giá bán */const c=num($('#f_cost').value),e=parseFloat(ev.replace(',','.'))||0,np=Math.max(0,ui.xm==='pct'?Math.round(c*(1+e/100)):Math.round(c+e));$('#f_price').value=np?fmt(np):'';psumSet()};
+A.xcalc=()=>{setTimeout(A.fdirty,0);const ev=String($('#f_ex').value).trim();if(!ev){$('#f_price').value='';psumSet();return}/* chưa nhập phần cộng thêm → để trống giá bán */const c=num($('#f_cost').value),e=parseFloat(ev.replace(',','.'))||0,np=Math.max(0,ui.xm==='pct'?Math.round(c*(1+e/100)/500)*500:Math.round(c+e));$('#f_price').value=np?fmt(np):'';psumSet()};
 /* Mã 13 số mới có số kiểm tra EAN-13 đúng, in thành mã vạch quét ra đúng y mã */
 const genCode=()=>{let c;do{c=String(1+Math.floor(Math.random()*9));for(let k=0;k<11;k++)c+=Math.floor(Math.random()*10);let s=0;for(let k=11,w=3;k>=0;k--,w=4-w)s+=(+c[k])*w;c+=(10-s%10)%10}while(IDX.has(slug(c)));return c};
 /* 3 lần bán gần nhất cùng 1 giá, khác giá bán mặc định → gợi ý cập nhật (dùng hóa đơn đã có trên máy, không tốn Supabase) */
@@ -1124,7 +1124,8 @@ A.saveitem=old=>{const g=k=>$('#f_'+k).value.trim(),code=g('code');if(!code||!g(
  if(S.items.some(x=>x.id!==me&&nrm(x.name)===nn))return toast('Tên hàng này đã có, hãy đặt tên khác');
  const cost=num(g('cost')),d={code,name:g('name'),cost,price:num(g('price')),note:g('note'),xm:ui.xm==='pct'?'pct':'amt'};
  if(!old){d.hist=[H(['Tạo hàng'])];putItem(d);logAct({k:'it',ref:slug(code),name:d.name,ch:[`Tạo hàng ${code} · ${money(d.price)}`]});closeM();return toast('Đã lưu')}
- const o=IDX.get(old)||{};if(o.sug!=null)d.sug=o.sug;if(o.ln)d.ln=o.ln;const ch=itemDiff(o,d);if(!ch.length){closeM();return toast('Không có thay đổi')}
+ const o=IDX.get(old)||{};if(o.sug!=null)d.sug=o.sug;if(o.ln)d.ln=o.ln;
+ if(d.xm==='pct'&&d.cost&&d.price){const ev=parseFloat(String(($('#f_ex')||{}).value||'').replace(',','.')),om=o.mk&&o.mk.c===num(o.cost)&&o.mk.p===num(o.price)?o.mk.pct:null;d.mk={pct:om!=null&&r2(om)===ev?om:isNaN(ev)?(d.price/d.cost-1)*100:ev,c:d.cost,p:d.price}}const ch=itemDiff(o,d);if(d.xm!==(o.xm==='pct'?'pct':'amt'))ch.push(`Cộng thêm theo: ${o.xm==='pct'?'%':'tiền'} → ${d.xm==='pct'?'%':'tiền'}`);if(!ch.length){closeM();return toast('Không có thay đổi')}
  ui.pend={d,old,ch};M(`<h3>Xác nhận lưu thay đổi?</h3><div class="mu">${esc(o.name||'')}</div>${chgList(ch)}<div class="ac"><button class="btn" data-act="pendback">Quay lại sửa</button><button class="btn p" data-act="pendok">Xác nhận lưu</button></div>`)};
 A.pendback=()=>{const p=ui.pend;if(p)form(p.d,p.old)};
 A.pendok=()=>{const p=ui.pend;if(!p)return;p.d.hist=addHist(IDX.get(p.old),p.ch);putItem(p.d,p.old);logAct({k:'it',ref:slug(p.d.code),name:p.d.name,ch:p.ch});ui.pend=null;closeM();toast('Đã lưu')};
