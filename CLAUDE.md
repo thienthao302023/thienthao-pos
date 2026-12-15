@@ -25,7 +25,8 @@ App POS chạy trên GitHub Pages (`index.html` một file), dữ liệu trên S
 
 ## In tem / in bill trực tiếp (app Android)
 
-- Đang thử nghiệm ở `beta/index.html` (bản sao của `index.html` + mục "6b. IN TEM"). `app.html` là trang mở đầu của app Android: đang chuyển tới `beta/`; khi đưa vào chính thức thì chép phần mới vào `index.html` (bỏ các chỉnh đường dẫn `../` và nhãn "BẢN THỬ" của beta) và đổi `app.html` thành `./`.
+- Phần in nằm trong `index.html`, mục "6b. IN TEM" (đã đưa vào chính thức 15/12/2026). `app.html` là trang mở đầu của app Android, chuyển vào `./`. `beta/index.html` chỉ còn chuyển hướng về app chính (giữ lại để máy nào còn mở bản thử không bị trang trắng); muốn thử nghiệm lần sau thì làm lại bản beta như cũ.
+- Điểm dừng tem (lệnh OFFSET) đã in thử chuẩn: 35×22 là -2 mm, 54×92 là 0.
 - App Android: `android-app/` (Capacitor, mở thẳng GitHub Pages, user agent có `TTPOSApp`). Bộ in `native/TtPrinterPlugin.java`: `send` (LAN/Bluetooth, gửi nguyên byte), `btList`, `share`. Build bằng `.github/workflows/android.yml` (chỉ khi sửa `android-app/`), APK lên Releases. Cần 3 secret: ANDROID_KEYSTORE_B64, ANDROID_KEY_PASS, ANDROID_KEY_ALIAS.
 - **An toàn máy in:** máy loại Tem CHỈ nhận lệnh TSPL (SIZE/GAP/DIRECTION/REFERENCE/CLS/BITMAP/PRINT), máy loại Bill CHỈ nhận ESC/POS. Không bao giờ gửi ESC/POS tới máy tem (từng làm máy tem chuyển chế độ, phải reset). Không gửi lệnh cài đặt hệ thống.
 - Phần in chỉ đọc dữ liệu, không ghi Supabase. Máy in, khổ tem (`tt_prn`), danh sách in (`tt_pq`) lưu localStorage từng máy.
