@@ -31,6 +31,13 @@ App POS chạy trên GitHub Pages (`index.html` một file), dữ liệu trên S
 - Đổi mã hàng thì lịch sử nhập cũ không đi theo (id hàng đổi).
 - Tab Kho: mỗi dòng có nút Nhập hàng (`.knh`). Mở sửa hàng (`form`): nếu 3 lần bán gần nhất cùng 1 giá và khác giá bán mặc định (`sold3`, dùng hóa đơn trên máy) thì hiện khung gợi ý "Đổi giá bán thành …" (`A.kcp` → `A.cpok`). Khi thêm vào giỏ vẫn còn gợi ý cũ theo 2 lần bán.
 
+## Nợ NCC (tab thứ 5, nợ với công ty cung cấp hàng)
+
+- Khác với "Công nợ" trong Đơn hàng (nợ của khách). Chỉ ghi tổng tiền hóa đơn, không liên quan kho. Tab bị che như Báo cáo (`privKey` trả 'ncc').
+- coll `ncc` (công ty, ~20 dòng, đồng bộ `.small()`): `{id,name,phone,lay,tra,dues:[{e,d,c}]}` – lay/tra là tổng lấy hàng/đã trả. coll `nccg` (từng ghi chép, id = `<id cty>.<thời gian>`): KHÔNG đồng bộ khi mở app, chỉ tải khi mở 1 công ty (chủ tiệm chọn để tiết kiệm Egress). Mở công ty thì tính lại tổng từ ghi chép và tự sửa nếu lệch (`ncSum`, `ncLoad`).
+- Nhắc hạn (chủ tiệm chốt 15/12/2026): không cần biết trả cho hóa đơn nào. Một lần lấy hàng có hạn trả coi như xong khi tổng đã trả ≥ tổng lấy hàng cộng dồn tới lần đó (xếp theo ngày). Còn ≤3 ngày → vàng, quá hạn → đỏ, công ty quá hạn lên đầu, chấm đỏ trên tab = số công ty quá hạn (`nccOver`).
+- Chỉ xóa được công ty chưa có ghi chép. Sửa ghi chép lưu `hist` trong ghi chép.
+
 ## In tem / in bill trực tiếp (app Android)
 
 - Phần in nằm trong `index.html`, mục "6b. IN TEM" (đã đưa vào chính thức 15/12/2026). `app.html` là trang mở đầu của app Android, chuyển vào `./`. `beta/index.html` chỉ còn chuyển hướng về app chính (giữ lại để máy nào còn mở bản thử không bị trang trắng); muốn thử nghiệm lần sau thì làm lại bản beta như cũ.
