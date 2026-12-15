@@ -1285,7 +1285,7 @@ function rowCv(p,cells){const W=Math.ceil(p.paper)*8,H=Math.round(p.h*8),cv=cvs(
 function bits(cv,blackBit,th){const W=cv.width,H=cv.height,d=cv.getContext('2d').getImageData(0,0,W,H).data,wb=Math.ceil(W/8),o=new Uint8Array(wb*H);if(!blackBit)o.fill(255);
  for(let y=0;y<H;y++)for(let i=0;i<W;i++){const k=(y*W+i)*4;if(d[k]*.3+d[k+1]*.59+d[k+2]*.11<(th||128)){const b=y*wb+(i>>3),m=128>>(i&7);if(blackBit)o[b]|=m;else o[b]&=~m}}return{wb,H,o}}
 /* Lệnh TSPL: gửi lại SIZE / GAP / DIRECTION / REFERENCE mỗi lần in, mỗi hàng: CLS + BITMAP + PRINT */
-function tspl(p,rows,inv){const a=[enc8(`SIZE ${p.paper} mm,${p.h} mm\r\nGAP ${p.gap} mm,0 mm\r\nDIRECTION 1\r\nREFERENCE 0,0\r\n`)];
+function tspl(p,rows,inv){const a=[enc8(`SIZE ${p.paper} mm,${p.h} mm\r\nGAP ${p.gap} mm,0 mm\r\nOFFSET ${Math.max(-10,Math.min(10,+p.off||0))} mm\r\nDIRECTION 1\r\nREFERENCE 0,0\r\n`)];
  for(const r of rows){const b=bits(r.cv,inv?1:0);a.push(enc8(`CLS\r\nBITMAP 0,0,${b.wb},${b.H},0,`),b.o,enc8(`\r\nPRINT ${r.n},1\r\n`))}return cat(a)}
 /* Lệnh ESC/POS cho máy bill: in ảnh (GS v 0) rồi đẩy giấy, cắt giấy nếu có dao cắt */
 function escBill(cv,dots,cut){let c=cv;if(cv.width!==dots){c=cvs(dots,Math.round(cv.height*dots/cv.width));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(cv,0,0,c.width,c.height)}
@@ -1397,7 +1397,7 @@ V.mi=()=>{const lab=t=>t==='bill'?'Bill':'Tem';
 ${PS.printers.map(p=>`<div class="row" style="cursor:default"><div class="g"><b>${esc(p.name)}${PS.def[p.type]===p.id?' <small class="pb ok">Mặc định</small>':''}</b><small>${lab(p.type)}${p.type==='bill'?' · K'+p.paper+(p.cut!==false?' · cắt giấy':''):''} · ${p.conn==='bt'?'Bluetooth '+esc(p.bname||p.addr||'(chưa chọn)'):esc(p.host)+':'+(p.port||9100)}</small></div><button class="btn sm" data-act="prtest" data-v="${esc(p.id)}">In thử</button><button class="btn sm" data-act="predit" data-v="${esc(p.id)}">Sửa</button></div>`).join('')}
 <div class="ac"><button class="btn" data-act="predit" data-v="">+ Thêm máy in</button></div></div>
 <div class="card" style="padding:12px;margin-bottom:8px"><b style="font-size:15px">${ii(IC.rcpt)}Khổ tem</b>
-${PS.profiles.map(p=>`<div class="row" style="cursor:default"><div class="g"><b>${esc(p.name)}</b><small>${p.w}×${p.h} mm · ${p.cols} tem/hàng · khe ${p.gap} mm${+p.rot?' · xoay '+p.rot+'°':''}</small></div><button class="btn sm" data-act="pfedit" data-v="${esc(p.id)}">Sửa</button></div>`).join('')}
+${PS.profiles.map(p=>`<div class="row" style="cursor:default"><div class="g"><b>${esc(p.name)}</b><small>${p.w}×${p.h} mm · ${p.cols} tem/hàng · khe ${p.gap} mm${+p.rot?' · xoay '+p.rot+'°':''}${+p.off?' · dừng '+(p.off>0?'+':'')+p.off+' mm':''}</small></div><button class="btn sm" data-act="pfedit" data-v="${esc(p.id)}">Sửa</button></div>`).join('')}
 <div class="ac"><button class="btn" data-act="pfedit" data-v="">+ Thêm khổ tem</button></div></div>
 <div class="card" style="padding:12px;margin-bottom:8px"><b style="font-size:15px;display:block">${ii(IC.font)}Nội dung tem</b>
 <label>Dòng chữ đầu tem mã vạch</label><input value="${esc(PS.head)}" placeholder="${esc(((S.cfg||{}).name||'').trim()||'PHỤ TÙNG THIÊN THẢO')}" onchange="PS.head=this.value;psSave()" style="width:100%"><div class="mu">Để trống thì dùng tên cửa hàng.</div>
@@ -1436,13 +1436,13 @@ A.prtest=async id=>{const p=PS.printers.find(x=>x.id===id);if(!p||printing)retur
   else{const pf=prof(PS.pBar);await printLabels(pf,Array.from({length:pf.cols},(_,i)=>({tpl:'text',text:'IN THỬ\nTem '+(i+1)})),p)}toast('Đã gửi lệnh in thử')}
  catch(e){toast(errMsg(e))}finally{printing=false}};
 /* Sửa / thêm khổ tem */
-const PF=[['name','Tên khổ'],['w','Rộng tem (mm)'],['h','Dài tem (mm)'],['gap','Khe giữa tem (mm)'],['paper','Khổ giấy cả cuộn (mm)'],['cols','Số tem mỗi hàng'],['x0','Lề trái tem đầu (điểm)'],['pitch','Khoảng cách các tem (điểm)'],['aw','Rộng vùng in mỗi tem (điểm)'],['py','Lề trên / dưới (điểm)']];
+const PF=[['name','Tên khổ'],['w','Rộng tem (mm)'],['h','Dài tem (mm)'],['gap','Khe giữa tem (mm)'],['paper','Khổ giấy cả cuộn (mm)'],['cols','Số tem mỗi hàng'],['x0','Lề trái tem đầu (điểm)'],['pitch','Khoảng cách các tem (điểm)'],['aw','Rộng vùng in mỗi tem (điểm)'],['py','Lề trên / dưới (điểm)'],['off','Chỉnh điểm dừng (mm)']];
 A.pfedit=id=>{const p=id?{...prof(id)}:{id:'',name:'Khổ mới',w:40,h:30,gap:2,paper:40,cols:1,x0:16,pitch:0,aw:288,py:12,rot:0};ui.pf2=p;
- M(`<h3>${p.id?'Sửa khổ tem':'Thêm khổ tem'}</h3><div class="mu">Máy 203 dpi: 8 điểm = 1 mm. Chiều rộng là chiều ngang đầu in, chiều dài là chiều giấy chạy ra.</div><div class="pfg">${PF.map(([k,l])=>`<div${k==='name'?' style="grid-column:1/-1"':''}><label>${l}</label><input id="pf_${k}" value="${esc(p[k])}"${k==='name'?'':' inputmode="decimal"'} oninput="pfGrab();pfPv()" style="width:100%"></div>`).join('')}
+ M(`<h3>${p.id?'Sửa khổ tem':'Thêm khổ tem'}</h3><div class="mu">Máy 203 dpi: 8 điểm = 1 mm. Chiều rộng là chiều ngang đầu in, chiều dài là chiều giấy chạy ra.</div><div class="pfg">${PF.map(([k,l])=>`<div${k==='name'?' style="grid-column:1/-1"':''}><label>${l}</label><input id="pf_${k}" value="${esc(p[k])}"${k==='name'?'':k==='off'?' inputmode="text"':' inputmode="decimal"'} oninput="pfGrab();pfPv()" style="width:100%"></div>`).join('')}
 <div><label>Xoay nội dung</label><select id="pf_rot" onchange="pfGrab();pfPv()" style="width:100%">${[0,90,180,270].map(r=>`<option value="${r}"${+p.rot===r?' selected':''}>${r}°</option>`).join('')}</select></div></div>
-<label>Xem trước (1 hàng tem)</label><div id="pf_pv" class="tpv"></div><div id="prst" class="mu"></div>
+<div class="mu">Chỉnh điểm dừng: tem chạy ra quá xa (xé bị dính tem sau) thì nhập số âm, ví dụ -2; dừng chưa tới thì nhập số dương. Bấm In thử để xem.</div><label>Xem trước (1 hàng tem)</label><div id="pf_pv" class="tpv"></div><div id="prst" class="mu"></div>
 <div class="ac"><button class="btn" data-act="close">Hủy</button>${p.id&&PS.profiles.length>1?'<button class="btn d" data-act="pfdel">Xóa</button>':''}<button class="btn" data-act="pftest">In thử</button><button class="btn p" data-act="pfsave">Lưu</button></div>`);pfPv()};
-function pfGrab(){const p=ui.pf2;if(!p)return;for(const [k] of PF){const e=$('#pf_'+k);if(e)p[k]=k==='name'?e.value:Math.max(0,parseFloat(String(e.value).replace(',','.'))||0)}const r=$('#pf_rot');if(r)p.rot=+r.value;
+function pfGrab(){const p=ui.pf2;if(!p)return;for(const [k] of PF){const e=$('#pf_'+k);if(e){const v=parseFloat(String(e.value).replace(',','.'))||0;p[k]=k==='name'?e.value:k==='off'?Math.max(-10,Math.min(10,v)):Math.max(0,v)}}const r=$('#pf_rot');if(r)p.rot=+r.value;
  p.cols=Math.min(6,Math.max(1,Math.round(p.cols||1)));p.paper=Math.min(110,p.paper);p.h=Math.min(300,p.h)}
 const pfOk=p=>p.w>0&&p.h>0&&p.paper>0&&p.aw>0&&p.h*8-2*p.py>8;
 async function pfPv(){const p=ui.pf2,el=$('#pf_pv');if(!el||!p)return;if(!pfOk(p)){el.innerHTML='<div class="mu" style="color:var(--bad)">Thông số chưa hợp lệ</div>';return}
