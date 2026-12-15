@@ -916,9 +916,8 @@ ${pd?'':`<table style="margin-top:6px">${i.lines.map(l=>`<tr><td>${esc(l.name)}<
 <div class="pbs"><button class="btn" data-act="psetcf" data-v="${E},all1">Trả đơn này</button><button class="btn" data-act="psetcf" data-v="${E},all2">Trả hết nợ</button><button class="btn${ui.pe===id?' on':''}" data-act="pe" data-v="${E}">${ii(IC.pen)}Nhập số khác</button></div>${payEdit}
 ${i.note?`<div style="margin-top:6px"><small>Ghi chú</small><br>${esc(i.note)}</div>`:''}
 <div class="ift"><span style="display:flex;gap:6px;align-items:center">${histBtn('i:'+id,i0.hist)}<button class="btn sm xdel${ui.cd===id?' on':''}" data-act="delinv" data-v="${E}">${ui.cd===id?'Bấm lần nữa để xóa':ii(IC.trash)+'Xóa đơn'}</button></span><span class="mu">Tiền lời ${ui.pf?`<b style="color:var(--ok)">${money(i.profit)}</b>`:'•••'} <button class="btn sm" data-act="pf" data-v="${E}">${io(ui.pf?IC.eyeOff:IC.eye)}</button></span></div>${ui.hs==='i:'+id?histHtml(i0.hist):''}
-<div class="mf"><button class="btn" data-act="close">Đóng</button>
-${dr&&invDiff(i0,dv(id)).length?`<button class="btn" data-act="ddisc" data-v="${E}">Hủy thay đổi</button><button class="btn p main" data-act="dsave" data-v="${E}">Lưu thay đổi</button>`
- :`<button class="btn p main" data-act="bill" data-v="${E}">${ico(IC.rcpt)} In bill</button>`}</div>`)};
+<div class="mf">${dr&&invDiff(i0,dv(id)).length?`<button class="btn" data-act="close">Đóng</button><button class="btn" data-act="ddisc" data-v="${E}">Hủy thay đổi</button><button class="btn p main" data-act="dsave" data-v="${E}">Lưu thay đổi</button>`
+ :`<button class="btn main" data-act="close">Đóng</button><button class="btn p" data-act="bill" data-v="${E}">${ii(IC.rcpt)}In bill</button>`}</div>`)};
 A.ddisc=id=>{ui.dr=null;ui.pe=null;ui.rp=null;A.inv(id)};
 A.pe=id=>{ui.pe=ui.pe===id?null:id;A.inv(id)};
 A.pf=id=>{ui.pf=!ui.pf;A.inv(id)};
