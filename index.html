@@ -423,6 +423,8 @@ function rmInv(id){delete INV[id];rebuildInv();if(DB)DB.collection('inv').doc(id
 function subInv(){if(!DB)return;unI&&unI();unI=DB.collection('inv').orderBy('ts','desc').limit(ui.days).onSnapshot(s=>{s.docChanges().forEach(c=>{if(c.type==='removed')delete INV[c.doc.id];else INV[c.doc.id]=c.doc.data()});rbInv()},()=>{})}
 async function refreshInv(id){try{const s=await DB.collection('inv').doc(id).get();if(s.exists){INV[id]=s.data();rebuildInv()}}catch(e){}}
 const bal=c=>sum(S.inv.filter(i=>i.cust===c),i=>i.total-i.paid);
+/* Nợ cũ của khách TRƯỚC một đơn (chỉ tính các đơn tạo trước đơn đó), dùng cho khung đơn và bill */
+const debtBefore=(c,id,ts)=>sum(S.inv.filter(z=>z.cust===c&&z.id!==id&&(z.ts<ts||(z.ts===ts&&String(z.id)<String(id)))),z=>(z.total||0)-(z.paid||0));
 
 /* ---- Giỏ hàng ---- */
 function putCart(id,d){const o=S.carts.find(x=>x.id===id);if(o)Object.assign(o,d);else S.carts.push({id,...d});sched();if(DB)DB.collection('carts').doc(id).set(d).catch(wer)}
@@ -896,7 +898,7 @@ const editInv=(id,f)=>{const i=ipd(id);if(!i)return;const b=INV[id],lines=i.line
 A.inv=id=>{if(ui.dr&&ui.dr.id!==id)ui.dr=null;const i0=S.inv.find(x=>x.id===id)||INV[id];if(!i0)return toast('Không tìm thấy hóa đơn');
  const dr=ui.dr&&ui.dr.id===id?ui.dr:null,ln=dr?dr.lines:(i0.lines||[]),E=esc(id);
  const i={...i0,lines:ln,total:dr?sum(ln,l=>l.price*l.qty):(i0.total||0),paid:dr?dr.paid:(i0.paid||0),profit:invProfit({lines:ln}),cust:dr&&dr.cust!=null?dr.cust:(i0.cust||'Khách lẻ')};
- const d=i.total-i.paid,pd=i.status==='pending',od=bal(i.cust)-(i0.cust===i.cust?((i0.total||0)-(i0.paid||0)):0);
+ const d=i.total-i.paid,pd=i.status==='pending',od=debtBefore(i.cust,id,i0.ts);
  const rpTable=k=>{const rp=recent(ln[k].code);return `<div class="rp">${rp.length?`<table>${rp.map(r=>`<tr data-act="rpset" data-v="${E},${k},${r.p}" style="cursor:pointer"><td>${esc(r.c)} (${dd(r.t)})</td><td class="r"><b>${money(r.p)}</b></td></tr>`).join('')}</table><small>Bấm vào một giá để áp dụng</small>`:'<div class="mu">Chưa có giá bán trước đây</div>'}</div>`};
  const lines=pd?i.lines.map((l,k)=>lineCard(l,{a:['irm','ipp','iq'],v:E+','+k,e:'iedit',t:l.at||i0.ts})).join('')+`<div style="display:flex;gap:6px;margin-top:2px"><button class="btn" style="flex:1" data-act="iadd" data-v="${E}">+ Thêm sản phẩm</button>${i.lines.length>1?`<button class="btn" style="flex:1" data-act="isplit" data-v="${E}">${ii(IC.cut)}Tách đơn</button>`:''}</div>`:'';
  const payEdit=ui.pe===id?`<div class="q" style="gap:6px;margin-top:8px"><button class="btn" style="width:42px;height:42px" data-act="pstep" data-v="${E},-100000">−</button><input id="amt" data-pp="${E}" inputmode="numeric" value="${fmt(i.paid)}" style="flex:1;height:42px;text-align:center;font-size:17px;font-weight:700"><button class="btn" style="width:42px;height:42px" data-act="pstep" data-v="${E},100000">+</button></div>`:'',tn=od+d;
@@ -916,11 +918,11 @@ A.pf=id=>{ui.pf=!ui.pf;A.inv(id)};
 /* Đổi "Khách trả" → vào bản nháp, bấm Lưu thay đổi. Nhập lần đầu (đơn đang 0đ) thì khi lưu không hỏi, không ghi nhật ký */
 function setPaid(id,v){if(INV[id])setDr(id,{paid:Math.max(0,v)})}
 /* Nút "Trả đơn này" / "Trả hết nợ": hỏi xác nhận số tiền trước */
-const payAmt=(id,k)=>{const i=dv(id),b=INV[id];if(!i)return null;const od=bal(i.cust)-(b.cust===i.cust?(b.total-b.paid):0);return k==='all1'?i.total:i.total+Math.max(0,od)};
+const payAmt=(id,k)=>{const i=dv(id),b=INV[id];if(!i)return null;const od=debtBefore(i.cust,id,b.ts);return k==='all1'?i.total:i.total+Math.max(0,od)};
 A.psetcf=v=>{const [id,k]=v.split(','),a=payAmt(id,k),i=dv(id);if(a==null)return;
  M(`<h3>Xác nhận khách trả?</h3><p>${esc(i.cust)} trả <b style="color:var(--ok);font-size:18px">${money(a)}</b><br><span class="mu">${k==='all1'?'Trả đủ tiền đơn này':'Trả hết nợ (nợ cũ + đơn này)'}</span></p><div class="ac"><button class="btn" data-act="inv" data-v="${esc(id)}">Hủy</button><button class="btn p" data-act="psetok" data-v="${esc(v)}">Xác nhận</button></div>`)};
 A.psetok=v=>{const [id,k]=v.split(','),a=payAmt(id,k),b=INV[id];if(a==null)return;const other=ui.dr&&ui.dr.id===id&&invDiff(b,{...dv(id),paid:b.paid||0}).length>0;setPaid(id,a);if(!other)A.dsaveok(id);else toast('Đã ghi số tiền — bấm Lưu thay đổi để lưu cùng các thay đổi khác')};
-A.pset=v=>{const [id,k]=v.split(','),i=dv(id);if(!i)return;const b=INV[id],od=bal(i.cust)-(b.cust===i.cust?(b.total-b.paid):0);setPaid(id,k==='all1'?i.total:i.total+Math.max(0,od))};
+A.pset=v=>{const [id,k]=v.split(','),i=dv(id);if(!i)return;const b=INV[id],od=debtBefore(i.cust,id,b.ts);setPaid(id,k==='all1'?i.total:i.total+Math.max(0,od))};
 A.pstep=v=>{const [id,s]=v.split(','),i=dv(id);if(i)setPaid(id,i.paid+Number(s))};
 const chLog=(b,d)=>invDiff(b,d).filter(c=>!((b.paid||0)===0&&c.startsWith('Khách trả:')));
 A.dsave=id=>{const d=dv(id),b=INV[id];if(!d)return;if(!invDiff(b,d).length){ui.dr=null;A.inv(id);return toast('Không có thay đổi')}const ch=chLog(b,d);if(!ch.length)return A.dsaveok(id);
@@ -1171,7 +1173,7 @@ function drawB(x,i,title,W,P,dry){let y=P;const L=f=>{if(!dry)f()};x.fillStyle='
  for(const l of rows){T(l.name,28,'left',1);LR('   '+l.qty+' x '+fmt(l.price),fmt(l.price*l.qty),28,0,1)}
  if(rows.length)HR(1);
  if(rows.length&&i.total)LR('Tổng cộng',fmt(i.total),30,1);
- if(i.id){const o=sum(S.inv.filter(z=>z.cust===i.cust&&z.id!==i.id&&z.ts<i.ts),z=>z.total-z.paid);if(o)LR('Đơn cũ còn',fmt(o),30,0);if(i.paid)LR('Khách trả',fmt(i.paid),30,0);
+ if(i.id){const o=debtBefore(i.cust,i.id,i.ts);if(o)LR('Đơn cũ còn',fmt(o),30,0);if(i.paid)LR('Khách trả',fmt(i.paid),30,0);
   if(o||i.paid){HR(0,3);LR('TỔNG CÔNG NỢ',fmt(i.total+o-i.paid),36,1)}}
  const bk=ui.bank&&bankOf(ui.bank);
  if(bk&&window.QRGen){y+=16;const q=new QRGen(-1,QRGen.ECL.M);q.addData(vietqr(bk.bin,bk.stk));q.make();const n=q.getModuleCount(),m=Math.floor(464/(n+8)),sz=m*(n+8),ox=Math.round((W-sz)/2);
