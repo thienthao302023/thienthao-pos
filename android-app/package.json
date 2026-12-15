@@ -1,0 +1,11 @@
+{
+  "name": "thienthao-pos-android",
+  "private": true,
+  "version": "1.0.0",
+  "description": "App Android cho POS Thiên Thảo: mở trang GitHub Pages và gửi lệnh in thẳng tới máy in (LAN / Bluetooth)",
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/cli": "^7.0.0",
+    "@capacitor/core": "^7.0.0"
+  }
+}
