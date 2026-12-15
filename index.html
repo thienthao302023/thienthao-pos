@@ -1094,10 +1094,13 @@ A.frppick=v=>{$('#f_price').value=fmt(v);A.pcalc()};
 A.kq=(v,t)=>{if(t.querySelector('input'))return;const k=v.lastIndexOf(','),id=v.slice(0,k),f=v.slice(k+1),it=IDX.get(id);if(!it)return;
  t.classList.add('ed');t.innerHTML=`<input inputmode="numeric" value="${it[f]?fmt(it[f]):''}" data-kq="${esc(v)}">`;const e=t.firstChild;e.focus();e.select();
  e.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();ev.stopPropagation();e.blur()}if(ev.key==='Escape'){e.dataset.cancel=1;e.blur()}};
- e.onblur=()=>{const n=num(e.value),o=IDX.get(id);if(!e.dataset.cancel&&o&&n!==num(o[f]))kqAsk(id,f==='cost'?{...o,cost:n,price:keepMk(o,n)}:{...o,[f]:n})
+ e.onblur=()=>{const n=num(e.value),o=IDX.get(id);if(!e.dataset.cancel&&o&&n!==num(o[f]))kqAsk(id,f==='cost'?{...o,cost:n,...keepMk(o,n)}:{...o,[f]:n})
   setTimeout(()=>{if(dirty)render();else renderList()},0)}};
-/* Đổi giá gốc → tính lại giá bán, giữ phần cộng thêm theo kiểu của món (xm): % (làm tròn nghìn) hoặc số tiền. Chủ tiệm chốt 15/12/2026, giá gốc giảm thì giá bán cũng giảm */
-const keepMk=(o,nc)=>{const c=num(o.cost),p=num(o.price);if(!p||!c||!nc)return p;return Math.max(0,o.xm==='pct'?Math.round(p/c*nc/1000)*1000:p+(nc-c))};
+/* Đổi giá gốc → tính lại giá bán, giữ phần cộng thêm theo kiểu của món (xm): % hoặc số tiền. Giá gốc giảm thì giá bán cũng giảm (chủ tiệm chốt 15/12/2026).
+   Kiểu %: làm tròn 500đ; nhớ % chính xác ở o.mk={pct,c,p} để đổi nhiều lần không bị trôi (chỉ dùng khi giá gốc/giá bán vẫn đúng như lúc nhớ) */
+const keepMk=(o,nc)=>{const c=num(o.cost),p=num(o.price);if(!p||!c||!nc)return {};
+ if(o.xm!=='pct')return {price:Math.max(0,p+(nc-c))};
+ const pct=o.mk&&o.mk.c===c&&o.mk.p===p?o.mk.pct:(p/c-1)*100,np=Math.max(0,Math.round(nc*(1+pct/100)/500)*500);return {price:np,mk:{pct,c:nc,p:np}}};
 function kqAsk(id,nd){const o=IDX.get(id);if(!o)return;const ch=itemDiff(o,nd);if(!ch.length)return;ui.kqp={id,nd,ch};
  M(`<h3>Xác nhận thay đổi?</h3><div class="mu">${esc(o.name)} · ${esc(o.code)}</div>${chgList(ch)}<div class="mu">Sau khi đổi: giá gốc ${money(nd.cost)} · giá bán ${money(nd.price)} ${mkTag(nd)}</div><div class="ac"><button class="btn" data-act="close">Hủy</button><button class="btn p" data-act="kqok">Xác nhận lưu</button></div>`)}
 /* Kho: bấm vào "+tiền · +%" để sửa phần cộng thêm: gõ số tiền (15000) hoặc phần trăm (30%) → tính lại giá bán */
