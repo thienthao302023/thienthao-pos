@@ -168,7 +168,7 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 /* Bảng nổi (chi tiết, hóa đơn, sửa…) — nằm hơi cao hơn giữa màn hình */
 #modal{position:fixed;inset:0;background:transparent;z-index:20;display:flex;align-items:center;justify-content:center;overscroll-behavior:contain;touch-action:none}
 #modal[hidden]{display:none}
-#modal::before{content:'';position:fixed;left:-50vw;right:-50vw;top:-50vh;bottom:-50vh;background:rgba(0,0,0,.5);z-index:-1}#modal{isolation:isolate}
+#modal::before{content:'';position:fixed;left:-50vw;right:-50vw;top:-50vh;bottom:-50vh;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);z-index:-1}#modal{isolation:isolate}
 .mb{touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:var(--card);width:100%;max-width:560px;max-height:80%;overflow:auto;border-radius:14px;padding:10px 12px;margin-bottom:12vh}
 .mb h3{margin:0}
 .mb label{display:block;font-size:12px;color:var(--mu);margin-top:4px}
@@ -757,7 +757,8 @@ top(){const n=Date.now();let f;
    ========================================================= */
 const A={};
 let scn=null;
-const M=h=>{const m=$('#modal');m.innerHTML=`<div class="mb">${h}</div>`;m.hidden=false;ui.mv=null;document.body.classList.add('mo');fitVV()};
+/* k: khóa của bảng; vẽ lại cùng một bảng (vd bấm +/− trong đơn) thì giữ nguyên vị trí cuộn, không nhảy lên đầu */
+const M=(h,k)=>{const m=$('#modal'),ob=m.hidden?null:m.querySelector('.mb'),st=k&&ob&&ob.dataset.k===k?ob.scrollTop:0;m.innerHTML=`<div class="mb"${k?` data-k="${esc(k)}"`:''}>${h}</div>`;m.hidden=false;ui.mv=null;document.body.classList.add('mo');fitVV();if(st)m.querySelector('.mb').scrollTop=st};
 function closeM(){const m=$('#modal');m.hidden=true;m.classList.remove('kb');m.style.top=m.style.height=m.style.bottom='';document.body.classList.remove('mo');ui.cd=null;ui.dr=null;ui.mv=null;ui.autoSend=false;ui.hs=null;if(scn){const s=scn;scn=null;s.stop().then(()=>s.clear()).catch(()=>{})}}
 function fitVV(){const m=$('#modal'),v=window.visualViewport;if(!m||m.hidden||!v)return;const z=parseFloat(getComputedStyle(document.documentElement).zoom)||1;m.style.top=v.offsetTop/z+'px';m.style.height=v.height/z+'px';m.style.bottom='auto'}
 if(window.visualViewport){visualViewport.addEventListener('resize',fitVV);visualViewport.addEventListener('scroll',fitVV)}
@@ -921,7 +922,7 @@ ${pd?'':`<table style="margin-top:6px">${i.lines.map(l=>`<tr><td>${esc(l.name)}<
 ${i.note?`<div style="margin-top:6px"><small>Ghi chú</small><br>${esc(i.note)}</div>`:''}
 <div class="ift"><span style="display:flex;gap:6px;align-items:center">${histBtn('i:'+id,i0.hist)}<button class="btn sm xdel${ui.cd===id?' on':''}" data-act="delinv" data-v="${E}">${ui.cd===id?'Bấm lần nữa để xóa':ii(IC.trash)+'Xóa đơn'}</button></span><span class="mu">Tiền lời ${ui.pf?`<b style="color:var(--ok)">${money(i.profit)}</b>`:'•••'} <button class="btn sm" data-act="pf" data-v="${E}">${io(ui.pf?IC.eyeOff:IC.eye)}</button></span></div>${ui.hs==='i:'+id?histHtml(i0.hist):''}
 <div class="mf">${dr&&invDiff(i0,dv(id)).length?`<button class="btn" data-act="close">Đóng</button><button class="btn" data-act="ddisc" data-v="${E}">Hủy thay đổi</button><button class="btn p main" data-act="dsave" data-v="${E}">Lưu thay đổi</button>`
- :`<button class="btn main" data-act="close">Đóng</button><button class="btn p" data-act="bill" data-v="${E}">${ii(IC.rcpt)}In bill</button>`}</div>`)};
+ :`<button class="btn main" data-act="close">Đóng</button><button class="btn p" data-act="bill" data-v="${E}">${ii(IC.rcpt)}In bill</button>`}</div>`,'i:'+id)};
 A.ddisc=id=>{ui.dr=null;ui.pe=null;ui.rp=null;A.inv(id)};
 A.pe=id=>{ui.pe=ui.pe===id?null:id;A.inv(id)};
 A.pf=id=>{ui.pf=!ui.pf;A.inv(id)};
