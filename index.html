@@ -383,6 +383,8 @@ const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
 const lineProfit=l=>{const c=Number(l.cost)||0,p=Number(l.price)||0,q=Number(l.qty)||0;if(!c)return Math.round(p*q*.3);return p<c?0:(p-c)*q};
 const invProfit=i=>sum(i.lines||[],lineProfit);
 /* Số loại hàng (số dòng) · tổng số lượng – ở giỏ và chi tiết hóa đơn (chủ tiệm yêu cầu 16/12/2026) */
+/* Ghi chú "Trả tiền" (đơn chỉ thu tiền) chỉ giữ khi đơn KHÔNG có sản phẩm; đơn có hàng (vd sau gộp) thì bỏ (chủ tiệm yêu cầu 16/12/2026) */
+const invNote=i=>(i.lines||[]).length?String(i.note||'').split(';').map(x=>x.trim()).filter(x=>x&&x!=='Trả tiền').join('; '):String(i.note||'');
 const lnCnt=ls=>`${(ls||[]).length} loại · ${sum(ls||[],l=>num(l.qty))} cái`;
 /* Chi tiết tiền lời từng sản phẩm trong hóa đơn (bấm con mắt; chủ tiệm yêu cầu 16/12/2026: bỏ chữ "Tiền lời", chỉ còn con mắt) */
 function pfDetail(ls){const r=(ls||[]).map(l=>{const c=num(l.cost),p=num(l.price),q=num(l.qty)||1,v=lineProfit(l),lo=c&&p<c;
@@ -735,7 +737,7 @@ function itemRows(kho){
  if(!S.items.length)return ui.ready?empty('Chưa có hàng. Vào <b>Hệ thống → Kho</b> để thêm/import, hoặc<br><br><button class="btn p" data-act="seed">Nạp dữ liệu mẫu</button>'):empty('Đang tải…');
  const {out,more}=matchItems(ui.lim);if(!out.length)return empty('Không tìm thấy');
  return `<div class="mu" style="margin:0 2px 4px">${S.items.length.toLocaleString('vi-VN')} mặt hàng</div>`+(kho?`<div class="khh"><span>Mặt hàng</span><span>Giá gốc</span><span>Giá bán</span><span></span></div>`:'')+out.map(i=>kho?`<div class="row kh" data-act="edit" data-v="${esc(i.id)}"><div class="g"><b>${esc(i.name)}</b><small>${esc(i.code)}</small>${i.note?`<small class="knote">${ii(IC.note)}${esc(String(i.note).replace(/\s*\n\s*/g,' · '))}</small>`:''}</div><span class="kq kc" data-act="kq" data-v="${esc(i.id)},cost">${i.cost?fmt(i.cost):'—'}</span><span class="kq kb">${fmt(i.price)}${mkTag(i)}</span><button class="btn knh" data-act="nh" data-v="${esc(i.id)}" title="Nhập hàng" aria-label="Nhập hàng">${io(IC.nhap)}</button></div>`:`<div class="row" data-act="view" data-v="${esc(i.id)}"><div class="g"><b>${esc(i.name)}</b><small>${esc(i.code)}</small>${i.note?`<small class="knote">${ii(IC.note)}${esc(String(i.note).replace(/\s*\n\s*/g,' · '))}</small>`:''}</div><div class="p">${money(i.price)}</div><button class="btn sm p" data-act="add" data-v="${esc(i.id)}" aria-label="Thêm vào giỏ">+</button></div>`).join('')+(more?moreBtn:'')}
-function invRow(i,act,nm){const send=i.status==='pending',d=i.total-i.paid,E=esc(i.id);return `<div class="row inv" data-act="${typeof act==='string'?act:'inv'}" data-v="${E}"><div class="g"><b${nm?` class="hcn" data-act="hdcust" data-v="${esc(i.cust||'Khách lẻ')}"`:''}>${esc(i.cust)}</b><small>${dt(i.ts)}${send?'':' · <span class="sent">'+ii(IC.check)+'Đã gửi</span>'}</small>${i.note?`<div class="nt">${ii(IC.note)}${esc(i.note)}</div>`:''}</div><div class="r2"><div class="p">${money(i.total)}</div>${i.paid>0&&i.paid===i.total?'<small class="pb ok">Trả đủ</small>':i.paid>0?`<small class="pb ${i.paid>i.total?'in':'wn'}">Trả: ${money(i.paid)}</small>`:d>0?'<small class="debt">Nợ</small>':''}</div>${send?`<button class="btn sm" data-act="sendbill" data-v="${E}">Gửi</button>`:`<button class="btn sm" style="opacity:.4" data-act="sendbill" data-v="${E}">Gửi</button>`}</div>`}
+function invRow(i,act,nm){const send=i.status==='pending',d=i.total-i.paid,E=esc(i.id);return `<div class="row inv" data-act="${typeof act==='string'?act:'inv'}" data-v="${E}"><div class="g"><b${nm?` class="hcn" data-act="hdcust" data-v="${esc(i.cust||'Khách lẻ')}"`:''}>${esc(i.cust)}</b><small>${dt(i.ts)}${send?'':' · <span class="sent">'+ii(IC.check)+'Đã gửi</span>'}</small>${invNote(i)?`<div class="nt">${ii(IC.note)}${esc(invNote(i))}</div>`:''}</div><div class="r2"><div class="p">${money(i.total)}</div>${i.paid>0&&i.paid===i.total?'<small class="pb ok">Trả đủ</small>':i.paid>0?`<small class="pb ${i.paid>i.total?'in':'wn'}">Trả: ${money(i.paid)}</small>`:d>0?'<small class="debt">Nợ</small>':''}</div>${send?`<button class="btn sm" data-act="sendbill" data-v="${E}">Gửi</button>`:`<button class="btn sm" style="opacity:.4" data-act="sendbill" data-v="${E}">Gửi</button>`}</div>`}
 const fi=i=>!ui.q||nrm(i.no+' '+i.cust).includes(nrm(ui.q));
 /* Một sản phẩm trong giỏ / hóa đơn (2 dòng). o.a = [hành động Xóa, đổi giá, đổi số lượng] */
 /* Đơn chưa gửi: mỗi món 2 dòng gọn (kiểu B, chủ tiệm chọn 16/12/2026): tên + thành tiền / giá 1 cái + nút ± + thùng rác. Bấm dòng → sửa như cũ */
@@ -881,7 +883,7 @@ A.mrg=v=>{if(ui.cd!=='m'+v){ui.cd='m'+v;return renderList()}ui.cd=null;const k=v
  const l=S.inv.filter(i=>i.status==='pending'&&(i.cust||'Khách lẻ')===c&&mrgKind(i)===k).sort((x,y)=>x.ts-y.ts);if(l.length<2)return renderList();
  const tg=l[0],rest=l.slice(1),lines=[];
  for(const i of l)for(const x0 of i.lines||[]){const x={...x0,at:x0.at||i.ts},o=lines.find(y=>y.code===x.code&&y.name===x.name&&y.price===x.price);if(o){o.qty+=x.qty;o.at=Math.min(o.at,x.at)}else lines.push(x)}
- const total=sum(lines,x=>x.price*x.qty),paid=sum(l,i=>i.paid||0),note=[...new Set(l.map(i=>(i.note||'').trim()).filter(Boolean))].join('; ');
+ const total=sum(lines,x=>x.price*x.qty),paid=sum(l,i=>i.paid||0),note=invNote({lines,note:[...new Set(l.map(i=>(i.note||'').trim()).filter(Boolean))].join('; ')});
  updInv(tg.id,{lines,total,profit:sum(lines,lineProfit),paid,note,hist:addHist(tg,[`Gộp đơn: ${rest.map(i=>(i.no||i.id)+' ('+money(i.total)+')').join(', ')}`,`Tổng tiền: ${money(tg.total)} → ${money(total)}`])});
  {const m=mrgLines(l);logAct({k:'inv',ref:tg.id,name:c,mrg:1,ch:[`Gộp ${l.length} đơn chờ:`,...m.items,m.after+' ('+m.keep+')'],snaps:l.map(i=>({...i}))})}
  for(const b of rest)rmInv(b.id);
@@ -1087,7 +1089,7 @@ ${pd?'':`<table style="margin-top:6px">${i.lines.map(l=>`<tr><td>${esc(l.name)}<
 <div class="ibot"><div class="g3"><div><small>Đơn này</small><b>${fmt(i.total)}</b></div><div><small>Nợ cũ</small><b>${fmt(od)}</b></div><div class="pc${ui.pe===id?' on':''}" data-act="pe" data-v="${E}"><small>Khách trả ${ii(IC.pen)}</small><b style="color:var(--ok)">${fmt(i.paid)}</b></div></div>
 <div class="tbar${tn<=0?' ok':''}"><span><b>${tn<0?'Khách dư':'Tổng nợ'}</b><small>đến đơn này</small></span><span class="big">${money(Math.abs(tn))}</span></div>
 ${ui.pe===id?(()=>{const p1=i.paid===i.total,p2=!p1&&od>0&&i.paid===i.total+od;return `<div class="pbs"><button class="btn${p1?' on':''}" data-act="psetcf" data-v="${E},all1">${p1?ii(IC.check):''}Trả đơn này</button><button class="btn${p2?' on':''}" data-act="psetcf" data-v="${E},all2">${p2?ii(IC.check):''}Trả hết nợ</button></div>`})()+payEdit:''}
-${i.note?`<div style="margin-top:6px"><small>Ghi chú</small><br>${esc(i.note)}</div>`:''}
+${invNote(i)?`<div style="margin-top:6px"><small>Ghi chú</small><br>${esc(invNote(i))}</div>`:''}
 <div class="ift"><span style="display:flex;gap:6px;align-items:center">${histBtn('i:'+id,i0.hist)}<button class="btn sm xdel${ui.cd===id?' on':''}" data-act="delinv" data-v="${E}">${ui.cd===id?'Bấm lần nữa để xóa':ii(IC.trash)+'Xóa đơn'}</button></span><button class="btn sm${ui.pf?' on':''}" data-act="pf" data-v="${E}" aria-label="Xem tiền lời">${io(ui.pf?IC.eyeOff:IC.eye)}</button></div>${ui.pf?pfDetail(i.lines):''}${ui.hs==='i:'+id?histHtml(i0.hist):''}
 <div class="mf">${dr&&invDiff(i0,dv(id)).length?`<button class="btn" data-act="close">Đóng</button><button class="btn" data-act="ddisc" data-v="${E}">Hủy thay đổi</button><button class="btn p main" data-act="dsave" data-v="${E}">Lưu thay đổi</button>`
  :`<button class="btn main" data-act="close">Đóng</button><button class="btn p" data-act="bill" data-v="${E}">${ii(IC.rcpt)}In bill</button>`}</div></div>`,'i:'+id)};
@@ -1362,7 +1364,7 @@ function drawB(x,i,title,W,P,dry){let y=P;const L=f=>{if(!dry)f()};x.fillStyle='
  T(title==='BÁO GIÁ'?'BÁO GIÁ':'HOÁ ĐƠN',50,'center',1);y+=2;
  if(i.cust)T('Khách hàng: '+i.cust,30,'left');
  T('Ngày bán: '+p2(d0.getDate())+'/'+p2(d0.getMonth()+1)+'/'+d0.getFullYear()+' '+p2(d0.getHours())+':'+p2(d0.getMinutes()),30,'left');
- if(i.note)T('Ghi chú: '+i.note,26,'left');
+ if(invNote(i))T('Ghi chú: '+invNote(i),26,'left');
  y+=6;
  /* cột: sản phẩm | SL | đơn giá | thành tiền */
  const X0=P,X4=W-P,CW=[280,42,116],X1=X0+CW[0],X2=X1+CW[1],X3=X2+CW[2],pad=6,LW=1.5;
