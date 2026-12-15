@@ -388,7 +388,7 @@ let DB=null,dirty=false,raf=0,rt=0,it=0,unI=null;
 const FONTS=[{k:'',n:'Be Vietnam Pro',f:"'Be Vietnam Pro'"},{k:'inter',n:'Inter',f:"'Inter'",g:'Inter:wght@400;500;600;700'},{k:'cousine',n:'Chữ đều nét (Cousine)',f:"'Cousine',monospace",g:'Cousine:wght@400;700'}];
 function loadFont(ft){if(!ft.g||document.getElementById('gf_'+ft.k))return;const l=document.createElement('link');l.id='gf_'+ft.k;l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+ft.g+'&display=swap';document.head.appendChild(l)}
 const SKINS=[{k:'g1',n:'Kính xanh đêm',m:'dark',b:'#0b1020',c:'rgba(255,255,255,.07)',a:'#60a5fa',g:true,bl:'#3b82f6'},{k:'g2',n:'Kính đỏ đen',m:'dark',b:'#0c0a0a',c:'rgba(255,255,255,.07)',a:'#ff5a61',g:true,bl:'#ff3b47'},{k:'g3',n:'Kính xanh ngọc',m:'dark',b:'#061614',c:'rgba(255,255,255,.07)',a:'#2dd4bf',g:true,bl:'#14b8a6'},{k:'g4',n:'Kính tím hồng',m:'dark',b:'#0d0d12',c:'rgba(255,255,255,.07)',a:'#c084fc',g:true,bl:'#a855f7'},{k:'dm',n:'Tối dịu',m:'dark',b:'#17191d',c:'rgba(255,255,255,.055)',a:'#ff8f8f',g:true,bl:''},{k:'kem',n:'Trắng kem',m:'light',b:'#fbfaf8',c:'#ffffff',a:'#d65a5a',g:false,bl:''},{k:'pas',n:'Pastel hồng',m:'light',b:'#fff5f2',c:'#ffffff',a:'#e2706a',g:false,bl:''},{k:'xd',n:'Xanh dương sáng',m:'light',b:'#f4f6fb',c:'#ffffff',a:'#2f6fed',g:false,bl:''}];
-const SET={theme:'auto',skin:'',font:'',zoom:100,priv:true,start:'hang'};try{Object.assign(SET,JSON.parse(localStorage.getItem('tt_set')||'{}'))}catch(e){}
+const SET={theme:'auto',skin:'',font:'',zoom:100,priv:true,lock:null,start:'hang'};try{Object.assign(SET,JSON.parse(localStorage.getItem('tt_set')||'{}'))}catch(e){}
 const saveSet=()=>{try{localStorage.setItem('tt_set',JSON.stringify(SET))}catch(e){}};
 function applySet(){const r=document.documentElement,sk=SKINS.find(x=>x.k===SET.skin);if(sk){r.dataset.skin=sk.k;r.dataset.theme=sk.m;if(sk.g)r.dataset.glass='1';else delete r.dataset.glass}else{delete r.dataset.skin;delete r.dataset.glass;if(SET.theme==='auto')delete r.dataset.theme;else r.dataset.theme=SET.theme}r.style.zoom=SET.zoom/100;{const ft=FONTS.find(x=>x.k===SET.font)||FONTS[0];loadFont(ft);r.style.setProperty('--ff',ft.f)}
  const dk=sk?sk.m==='dark':SET.theme==='dark'||(SET.theme==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches),m=document.querySelector('meta[name=theme-color]');if(m)m.content=dk?'#1c1f24':'#22262b'}
@@ -628,7 +628,10 @@ const IC={x:'M18 6 6 18M6 6l12 12',truck:'M1 4h14v12H1zM15 8h4l4 4v4h-8zM5.5 21a
 const TRASH=ico('M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 002 2h6a2 2 0 002-2l1-12M9 7V4.5A1.5 1.5 0 0110.5 3h3A1.5 1.5 0 0115 4.5V7');
 const NAV=[['hang',ico('M3 7l9-4 9 4-9 4-9-4zM3 7v10l9 4 9-4V7M12 11v10'),'Hàng'],['gio',ico('M3 4h2l2.4 11h10.2l2-8H6.2M9 20a1 1 0 100-2 1 1 0 000 2zM17 20a1 1 0 100-2 1 1 0 000 2z'),'Giỏ'],['don',ico('M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3'),'Đơn hàng'],['bao',ico('M4 20V10M10 20V4M16 20v-7M22 20H2'),'Báo cáo'],['ncc',ico('M1 4h14v12H1zM15 8h4l4 4v4h-8zM5.5 21a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM18.5 21a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z'),'Nợ NCC']];
 /* Tab riêng tư (Kho và nhóm Báo cáo): che lại, bấm mới xem; tự che lại khi rời tab hoặc thoát app */
-const privKey=k=>SET.priv&&k==='ncc'?'ncc':!SET.priv||k==='kho'||!SUB.some(x=>x[0]===k)?null:['bao','cfg'].includes(tabOf(k))?tabOf(k):null;
+/* SET.lock = danh sách tab cần che (chọn ở Cài đặt). Máy cũ chưa chọn thì giữ như trước: Báo cáo, Nợ NCC, Hệ thống (trừ Kho) */
+const LOCK0=['loi','top','gan','ncc','thieu','log','du','cd'],locks=()=>Array.isArray(SET.lock)?SET.lock:SET.priv===false?[]:LOCK0;
+/* Mở khóa theo nhóm: đã bấm xem 1 tab trong nhóm (Đơn hàng / Báo cáo / Hệ thống) thì các tab bị che khác trong nhóm cũng mở */
+const privKey=k=>locks().includes(k)?(SUB.some(x=>x[0]===k)?tabOf(k):k):null;
 ui.unl={};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&Object.keys(ui.unl).length){ui.unl={};render()}});
 function render(){
@@ -706,9 +709,11 @@ cd(){const ch=(k,v,t)=>`<button class="btn chip ${String(SET[k])===String(v)?'on
  +sec(ii(IC.font)+'Phông chữ','',(FONTS.forEach(loadFont),FONTS.map(x=>ch('font',x.k,`<span style="font-family:${x.f}">${x.n}</span>`)).join('')))
  +sec(ii(IC.font)+'Cỡ chữ','',ch('zoom',90,'Nhỏ')+ch('zoom',100,'Vừa')+ch('zoom',115,'Lớn')+ch('zoom',130,'Rất lớn'))
  +sec(ii(IC.door)+'Mở app vào','Tab hiện ra mỗi khi mở app',ch('start','hang','Hàng')+ch('start','gio','Giỏ')+ch('start','hd','Hóa đơn'))
- +sec(ii(IC.lock)+'Che Báo cáo và Hệ thống','Bật: phải bấm "Bấm để xem" mới thấy số liệu',ch('priv',true,'Bật')+ch('priv',false,'Tắt'))
+ +(()=>{const L=locks(),cb=(k,n)=>`<label class="btn chip${L.includes(k)?' on':''}" style="cursor:pointer"><input type="checkbox" data-lk="${k}"${L.includes(k)?' checked':''} hidden>${ii(L.includes(k)?IC.check:'M5 5h14v14H5z')}${n}</label>`,
+  gr=[['','',[['hang','Hàng'],['gio','Giỏ'],['ncc','Nợ NCC']]],...GRP];
+  return `<div class="card" style="padding:12px;margin-bottom:8px"><b style="font-size:15px">${ii(IC.lock)}Tab cần bảo mật</b><div class="mu" style="margin:3px 0 6px">Tích chọn tab muốn che. Tab được chọn phải bấm "Bấm để xem" mới thấy nội dung, tự che lại khi rời tab hoặc thoát app.</div>${gr.map(g=>`${g[1]?`<div class="mu" style="margin:8px 0 2px">${g[1]}</div>`:''}<div class="chips wrap" style="margin:4px 0 0">${g[2].map(([k,n])=>cb(k,n)).join('')}</div>`).join('')}</div>`})()
  +`<div class="card" style="padding:12px"><b style="font-size:15px">${ii(IC.store)}Thông tin cửa hàng trên bill</b><div class="mu" style="margin:3px 0 4px">In ở đầu và cuối bill. Dùng chung cho mọi máy.</div>${fi('name','Tên cửa hàng','VD: Phụ tùng Thiên Thảo')}${fi('addr','Địa chỉ','Để trống nếu không in')}${fi('phone','Số điện thoại','Để trống nếu không in')}${fi('thanks','Lời cảm ơn cuối bill','Cảm ơn quý khách!')}<div class="ac"><button class="btn p" data-act="shopsave">Lưu thông tin</button></div></div>
- <div class="mu" style="margin:8px 2px">Giao diện, phông chữ, cỡ chữ, tab mở app và che số liệu chỉ áp dụng cho máy này.</div>`},
+ <div class="mu" style="margin:8px 2px">Giao diện, phông chữ, cỡ chữ, tab mở app và tab cần bảo mật chỉ áp dụng cho máy này.</div>`},
 du(){const k=ksPlan(),y=new Date().getFullYear();
  return `<div class="card" style="padding:12px"><b style="font-size:15px">${ii(IC.save)}Sao lưu</b><div class="mu" style="margin:4px 0 8px">Tải toàn bộ dữ liệu (hàng, hóa đơn, công nợ) về máy thành file Excel.</div><div class="ac" style="margin:0"><button class="btn p" data-act="bkup">Sao lưu ra Excel</button><button class="btn" data-act="rsup">${ii(IC.up)}Khôi phục từ file</button></div></div>
 <div class="card" style="padding:12px;margin-top:8px"><b style="font-size:15px">${ii(IC.book)}Kết sổ cuối năm</b><div class="mu" style="margin:4px 0 6px">Xóa các hóa đơn <b>đã gửi</b> để bắt đầu năm mới. Khách còn nợ sẽ có 1 hóa đơn <b>"Nợ cũ chuyển sang"</b> ghi đúng số tiền còn thiếu. Hóa đơn <b>chờ xử lý</b>, danh sách hàng và giá giữ nguyên.</div>
@@ -1677,6 +1682,7 @@ document.addEventListener('input',e=>{const t=e.target,id=t.id;
  else if(/^f_/.test(id))A.fdirty();
  if(isCI(t))showCl(t,false)});
 document.addEventListener('change',e=>{const t=e.target,d=t.dataset||{},c=curCart();
+ if(d.lk){const L=new Set(locks());t.checked?L.add(d.lk):L.delete(d.lk);SET.lock=[...L];saveSet();const pk=privKey('cd');ui.unl=pk?{[pk]:true}:{};ui.curLock=pk;render();return}   // Cài đặt → Tab cần bảo mật
  if(d.pp&&INV[d.pp])setPaid(d.pp,num(t.value));
  else if(d.rn!=null&&ui.rn){ui.rn.touched.add(d.rn);t.checked?ui.rn.off.delete(d.rn):ui.rn.off.add(d.rn);rnPrev()}
  else if(d.sp!=null&&ui.sp){const k=+d.sp;t.checked?ui.sp.add(k):ui.sp.delete(k);const m=$('[data-act=isplitok]');spSum(m&&m.dataset.v)}
