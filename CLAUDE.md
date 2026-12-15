@@ -29,6 +29,7 @@ App POS chạy trên GitHub Pages (`index.html` một file), dữ liệu trên S
 - Điểm dừng tem (lệnh OFFSET) đã in thử chuẩn: 35×22 là -2 mm, 54×92 là 0.
 - App Android: `android-app/` (Capacitor, mở thẳng GitHub Pages, user agent có `TTPOSApp`). Bộ in `native/TtPrinterPlugin.java`: `send` (LAN/Bluetooth, gửi nguyên byte), `btList`, `share`. Build bằng `.github/workflows/android.yml` (chỉ khi sửa `android-app/`), APK lên Releases. Cần 3 secret: ANDROID_KEYSTORE_B64, ANDROID_KEY_PASS, ANDROID_KEY_ALIAS.
 - Trên Android có thể có 2 biểu tượng "Thiên Thảo": app APK thật (phiên bản 1.0.x, có `TTPOSApp` + Capacitor) và biểu tượng do Chrome/Brave tạo (WebAPK, phiên bản "1") – bản này không in thẳng được, chỉ hiện "In PC". Trong WebView của app không đăng ký service worker (nếu không app mất bộ in).
+- Nút Quay lại trong app Android: `MainActivity` gọi `window.ttBack()` (trả false = thoát app). Trình duyệt dùng lịch sử (popstate). Thứ tự: bảng (nút Quay lại / đóng) → mục đầu của tab → tab Hàng → xóa tìm kiếm → báo bấm lần nữa để thoát.
 - **An toàn máy in:** máy loại Tem CHỈ nhận lệnh TSPL (SIZE/GAP/DIRECTION/REFERENCE/CLS/BITMAP/PRINT), máy loại Bill CHỈ nhận ESC/POS. Không bao giờ gửi ESC/POS tới máy tem (từng làm máy tem chuyển chế độ, phải reset). Không gửi lệnh cài đặt hệ thống.
 - Phần in chỉ đọc dữ liệu, không ghi Supabase. Máy in, khổ tem (`tt_prn`), danh sách in (`tt_pq`) lưu localStorage từng máy.
 - Máy tem: Xprinter XP-365B 203 dpi, 192.168.1.199:9100. Máy bill: ZyWell Zy-Q822 K80 có dao cắt, 192.168.1.198:9100.
