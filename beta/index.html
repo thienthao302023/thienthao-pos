@@ -1289,8 +1289,12 @@ function tspl(p,rows,inv){const a=[enc8(`SIZE ${p.paper} mm,${p.h} mm\r\nGAP ${p
  for(const r of rows){const b=bits(r.cv,inv?1:0);a.push(enc8(`CLS\r\nBITMAP 0,0,${b.wb},${b.H},0,`),b.o,enc8(`\r\nPRINT ${r.n},1\r\n`))}return cat(a)}
 /* Lệnh ESC/POS cho máy bill: in ảnh (GS v 0) rồi đẩy giấy, cắt giấy nếu có dao cắt */
 function escBill(cv,dots,cut){let c=cv;if(cv.width!==dots){c=cvs(dots,Math.round(cv.height*dots/cv.width));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(cv,0,0,c.width,c.height)}
- const b=bits(c,1,160),a=[new Uint8Array([0x1B,0x40])];for(let y=0;y<b.H;y+=255){const h=Math.min(255,b.H-y);a.push(new Uint8Array([0x1D,0x76,0x30,0,b.wb&255,b.wb>>8,h&255,h>>8]),b.o.subarray(y*b.wb,(y+h)*b.wb))}
- a.push(new Uint8Array([0x1B,0x64,4]));if(cut)a.push(new Uint8Array([0x1D,0x56,0x42,0]));return cat(a)}
+ const b=bits(c,1,160),a=[new Uint8Array([0x1B,0x40])],emp=y=>{for(let i=y*b.wb;i<(y+1)*b.wb;i++)if(b.o[i])return false;return true};
+ /* bỏ dòng trắng thừa ở đầu và cuối bill (chừa 8 dòng) */
+ let y0=0,y1=b.H;while(y0<b.H&&emp(y0))y0++;while(y1>y0&&emp(y1-1))y1--;y0=Math.max(0,y0-8);y1=Math.min(b.H,y1+8);
+ for(let y=y0;y<y1;y+=255){const h=Math.min(255,y1-y);a.push(new Uint8Array([0x1D,0x76,0x30,0,b.wb&255,b.wb>>8,h&255,h>>8]),b.o.subarray(y*b.wb,(y+h)*b.wb))}
+ /* có dao cắt: lệnh cắt tự đẩy giấy tới dao rồi cắt; không có dao: đẩy 3 dòng để xé */
+ a.push(cut?new Uint8Array([0x1D,0x56,0x42,0]):new Uint8Array([0x1B,0x64,3]));return cat(a)}
 function mkRows(p,cells){const R=[];for(let i=0;i<cells.length;i+=p.cols){const row=cells.slice(i,i+p.cols);while(row.length<p.cols)row.push(null);const k=JSON.stringify(row),l=R[R.length-1];if(l&&l.k===k)l.n++;else R.push({k,cells:row,n:1})}return R}
 async function prepTem(cells){const t=cells.filter(Boolean);if(t.some(c=>c.tpl!=='text')){await loadQR().catch(()=>{});await tFont(PS.fBar,headTxt()+t.map(c=>(c.name||'')+(c.code||'')).join(''))}
  if(t.some(c=>c.tpl==='text'))await tFont(PS.fText,t.map(c=>c.text||'').join(''))}
