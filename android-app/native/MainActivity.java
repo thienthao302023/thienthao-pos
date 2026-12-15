@@ -13,17 +13,18 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(TtPrinterPlugin.class);
         super.onCreate(savedInstanceState);
 
-        // Nút / cử chỉ Quay lại: chuyển cho trang web xử lý (đóng bảng → về tab Hàng → báo "bấm lần nữa để thoát").
-        // Trang web hết đường lùi thì mới thoát app.
+        // Nút / cử chỉ Quay lại: hỏi trang web (window.ttBack). Trang trả về false thì mới thoát app.
+        // Trang chưa có ttBack (đang tải, mất mạng) thì lùi trang nếu được, không thì thoát.
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
-                WebView w = getBridge() != null ? getBridge().getWebView() : null;
-                if (w != null && w.canGoBack()) {
-                    w.goBack();
-                } else {
-                    finish();
-                }
+                final WebView w = getBridge() != null ? getBridge().getWebView() : null;
+                if (w == null) { finish(); return; }
+                w.evaluateJavascript("(function(){try{return typeof window.ttBack==='function'?(window.ttBack()?'1':'0'):'n'}catch(e){return '1'}})()", r -> {
+                    String v = r == null ? "" : r.replace("\"", "");
+                    if ("0".equals(v)) finish();
+                    else if ("n".equals(v)) { if (w.canGoBack()) w.goBack(); else finish(); }
+                });
             }
         });
     }
