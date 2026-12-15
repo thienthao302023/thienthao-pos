@@ -4,7 +4,7 @@ App POS chạy trên GitHub Pages (`index.html` một file), dữ liệu trên S
 
 ## Quy tắc bắt buộc
 
-1. **Egress Supabase:** với MỌI yêu cầu, trước khi làm phải nói rõ thay đổi đó có ảnh hưởng tới Egress (lưu lượng tải xuống) của Supabase hay không. Nếu có: ước lượng tốn khoảng bao nhiêu và đưa cách làm tiết kiệm hơn để chủ tiệm chọn. Gói miễn phí chỉ có 5 GB egress/tháng.
+1. **Egress Supabase:** với MỌI yêu cầu, tự kiểm tra thay đổi có ảnh hưởng tới Egress (lưu lượng tải xuống) của Supabase không. CHỈ nói với chủ tiệm khi CÓ tốn (chủ tiệm dặn 16/12/2026: không tốn thì khỏi ghi): ước lượng tốn khoảng bao nhiêu và đưa cách làm tiết kiệm hơn để chủ tiệm chọn. Gói miễn phí chỉ có 5 GB egress/tháng.
 2. Không tự ý tải toàn bộ bảng lớn từ Supabase khi kiểm tra (ví dụ bảng `gia_de_xuat` ~55.000 dòng) – chỉ truy vấn đúng phần cần.
 3. Thay đổi dữ liệu hàng loạt (xóa, đổi tên, kết sổ…) phải hỏi trước.
 4. Trước khi sửa code luôn lấy bản mới nhất từ GitHub (có thể có người khác vừa sửa), sửa xong chạy thử rồi mới đẩy lên.
