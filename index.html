@@ -1343,12 +1343,19 @@ function drawQR(x,s,bx,by,size){if(!window.QRGen)return 0;const q=new QRGen(-1,Q
  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))x.fillRect(bx+c*m,oy+r*m,m,m);return sz}
 
 /* ---- Vẽ 1 tem trong khung W×H (điểm máy in) ---- */
+/* Bố cục tem mã vạch (chủ tiệm chốt 15/12/2026, "bản 2"):
+   QR bên trái (~60% chiều cao tem), nhích vào trong 6 chấm (~0,75 mm) từ mép trái và mép trên để in không mất mép;
+   QR tự nhỏ lại nếu cần để mã vạch đủ chỗ.
+   Bên phải QR: dòng chữ đầu tem, mã vạch, mã hàng. Mã vạch dài quá thì cắt ngay mép tem (không tràn sang tem kế bên).
+   Dưới cùng: tên hàng cả bề ngang, tự xuống dòng + tự chọn cỡ chữ lớn nhất vừa khung. */
 function drawCell(x,c,W,H){x.fillStyle='#000';
  if(c.tpl==='text'){drawT(x,c.text,PS.fText,0,0,W,H,H);return}
- const f=PS.fBar,hh=Math.round(H*.16);drawT(x,headTxt(),f,0,0,W,hh,hh);x.fillRect(0,hh+1,W,2);
- const y1=hh+6,mh=Math.round(H*.5),q=drawQR(x,c.code,0,y1,mh),bx=q?q+8:0,bw=W-bx,ct=Math.round(mh*.26),bh=mh-ct-3;
- c._fit=drawC128(x,c.code,bx,y1,bw,bh);drawT(x,c.code,f,bx,y1+bh+2,bw,ct,ct);x.fillRect(bx,y1+mh+2,bw,2);
- const y2=y1+mh+7;drawT(x,c.name,f,0,y2,W,H-y2,H-y2)}
+ const f=PS.fBar,PD=6,S=Math.round(H*.6),mods=[...c128(c.code)].reduce((t,d)=>t+ +d,0),qs=Math.min(S-PD,Math.max(Math.round(H*.36),W-PD-8-mods)),
+  q=drawQR(x,c.code,PD,PD+Math.floor((S-PD-qs)/2),qs),bx=q?PD+q+8:0,bw=W-bx;
+ const hh=Math.round(S*.2);drawT(x,headTxt(),f,bx,0,bw,hh,hh);x.fillRect(bx,hh+1,bw,2);
+ const by=hh+7,ct=Math.round(S*.22),bh=S-by-ct-2;
+ x.save();x.beginPath();x.rect(bx,by,bw,S-by);x.clip();c._fit=drawC128(x,c.code,bx,by,bw,bh);drawT(x,c.code,f,bx,by+bh+2,bw,ct,ct);x.restore();
+ x.fillRect(0,S+3,W,2);const y2=S+7;drawT(x,c.name,f,0,y2,W,H-y2,H-y2)}
 /* 1 hàng tem (cả khổ giấy), cells: mảng dài = số tem/hàng, null = để trống */
 function rowCv(p,cells){const W=Math.ceil(p.paper)*8,H=Math.round(p.h*8),cv=cvs(W,H),x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);const bh=H-2*p.py;
  cells.forEach((c,i)=>{if(!c)return;x.save();x.translate(p.x0+i*p.pitch,p.py);x.beginPath();x.rect(0,0,p.aw,bh);x.clip();const r=+p.rot||0;
