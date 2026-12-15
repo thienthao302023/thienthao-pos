@@ -22,7 +22,7 @@ App POS chạy trên GitHub Pages (`index.html` một file), dữ liệu trên S
 - Mã 13 số cũ do app tạo không đúng số kiểm tra EAN-13; quét mã vạch khớp theo 12 số đầu (`scanItem`). Mã mới tạo đã đúng chuẩn.
 - Giá bán gần đây (`recent`) tìm theo mã hàng hoặc đúng tên hàng.
 - Kiểu giao diện, cỡ chữ… lưu trong trình duyệt từng máy (`tt_set`), không tốn Supabase.
-- Tab cần bảo mật (Cài đặt, chủ tiệm yêu cầu 15/12/2026): tích chọn từng tab, lưu `SET.lock` (mảng mã tab, từng máy). Máy chưa chọn lần nào dùng `LOCK0` (giống bản cũ `SET.priv`: Báo cáo, Nợ NCC, Hệ thống trừ Kho). Mở khóa theo nhóm (`privKey` trả mã nhóm cho tab con).
+- Tab cần bảo mật (Cài đặt, chủ tiệm yêu cầu 15/12/2026): tích chọn từng tab, lưu `SET.lock` (mảng mã tab, từng máy). Máy chưa chọn lần nào dùng `LOCK0` (cả nhóm Báo cáo, Hệ thống trừ Kho). Mở khóa theo nhóm (`privKey` trả mã nhóm cho tab con).
 
 ## Nhập hàng (giá gốc tự tính)
 
@@ -36,9 +36,11 @@ App POS chạy trên GitHub Pages (`index.html` một file), dữ liệu trên S
 
 - Chỉ gộp đơn chờ cùng khách, theo 2 nhóm (`mrgKind`): 'du' = trả đúng bằng tiền hóa đơn; 'no' = mọi đơn còn lại (thiếu, dư, nợ, chỉ trả tiền). Mỗi nhóm có nút riêng khi có ≥2 đơn. Bill đơn gộp in như đơn thường (đã thử tách theo đơn gốc nhưng chủ tiệm bỏ).
 
-## Nợ NCC (tab thứ 5, nợ với công ty cung cấp hàng)
+## Nợ NCC (tab con trong Báo cáo, nợ với công ty cung cấp hàng)
 
-- Khác với "Công nợ" trong Đơn hàng (nợ của khách). Chỉ ghi tổng tiền hóa đơn, không liên quan kho. Tab bị che như Báo cáo (`privKey` trả 'ncc').
+- 15/12/2026 chủ tiệm chuyển: Công nợ + Nợ NCC vào Báo cáo, Đã bán vào Đơn hàng (`GRP`). Thanh dưới còn 4 nút; chấm đỏ quá hạn NCC hiện trên nút Báo cáo và nút Nợ NCC. `LOCK0` che Công nợ thay cho Đã bán (theo nhóm Báo cáo).
+
+- Khác với "Công nợ" trong Đơn hàng (nợ của khách). Chỉ ghi tổng tiền hóa đơn, không liên quan kho. Bị che cùng nhóm Báo cáo (`privKey` trả 'bao').
 - coll `ncc` (công ty, ~20 dòng, đồng bộ `.small()`): `{id,name,phone,lay,tra,dues:[{e,d,c}]}` – lay/tra là tổng lấy hàng/đã trả. coll `nccg` (từng ghi chép, id = `<id cty>.<thời gian>`): KHÔNG đồng bộ khi mở app, chỉ tải khi mở 1 công ty (chủ tiệm chọn để tiết kiệm Egress). Mở công ty thì tính lại tổng từ ghi chép và tự sửa nếu lệch (`ncSum`, `ncLoad`).
 - Nhắc hạn (chủ tiệm chốt 15/12/2026): không cần biết trả cho hóa đơn nào. Một lần lấy hàng có hạn trả coi như xong khi tổng đã trả ≥ tổng lấy hàng cộng dồn tới lần đó (xếp theo ngày). Còn ≤3 ngày → vàng, quá hạn → đỏ, công ty quá hạn lên đầu, chấm đỏ trên tab = số công ty quá hạn (`nccOver`).
 - Chỉ xóa được công ty chưa có ghi chép. Sửa ghi chép lưu `hist` trong ghi chép.
