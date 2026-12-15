@@ -1365,7 +1365,7 @@ function drawB(x,i,title,W,P,dry){let y=P;const L=f=>{if(!dry)f()};x.fillStyle='
  if(i.note)T('Ghi chú: '+i.note,26,'left');
  y+=6;
  /* cột: sản phẩm | SL | đơn giá | thành tiền */
- const X0=P,X4=W-P,CW=[280,42,116],X1=X0+CW[0],X2=X1+CW[1],X3=X2+CW[2],pad=6,LW=3;
+ const X0=P,X4=W-P,CW=[280,42,116],X1=X0+CW[0],X2=X1+CW[1],X3=X2+CW[2],pad=6,LW=1.5;
  const box=(xa,xb,ya,yb)=>L(()=>{x.lineWidth=LW;x.strokeRect(xa,ya,xb-xa,yb-ya)});
  const cell=(t,xa,xb,ya,h,sz,b,al)=>{const s=fit(t,xb-xa-2*pad,sz,b);L(()=>{FN(s,b);x.textAlign=al;x.fillText(t,al==='right'?xb-pad:al==='center'?(xa+xb)/2:xa+pad,ya+Math.round((h-s*1.15)/2))})};
  /* hàng tiêu đề */
