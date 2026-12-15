@@ -111,6 +111,8 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 .ac{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
 .ac .btn{flex:1;min-width:100px}
 .ac .btn.sm{flex:none;min-width:0;margin-left:auto}
+[data-act=adcost],[data-act=lecost]{display:inline-flex;align-items:center;gap:5px}
+[data-act=adcost] svg,[data-act=lecost] svg{width:16px;height:16px;flex:none}
 .ac .btn[data-act=addok]{min-height:46px;font-size:15px}
 
 /* Dòng danh sách, thẻ */
@@ -634,7 +636,7 @@ const lineCard=(l,o)=>`<div class="card ln" data-act="${o.e}" data-v="${o.v}" st
 /* Bảng sửa 1 sản phẩm (đơn giá + số lượng) — dùng chung cho giỏ hàng và hóa đơn */
 function lineEdit(l,save,back,ex){ui.leCost=Number(l.cost)||Number((S.items.find(x=>x.code===l.code)||{}).cost)||0;const rp=recent(l.code,ex,l.name).slice(0,ui.leAll?20:5),stp=(a,v,t)=>`<button class="btn" style="width:44px;height:44px;padding:0;flex:none;font-size:18px" data-act="${a}" data-v="${v}">${t}</button>`;
  M(`<h3>${esc(l.name)}</h3><div class="mu">${esc(l.code)}</div>
-<div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px"><label style="margin:0">Đơn giá</label><button class="btn sm" data-act="lecost">👁 Giá gốc</button></div><div id="le_c" class="mu" hidden style="margin:2px 0 4px;font-size:14px"></div><div class="q" style="gap:6px">${stp('lep',-1000,'−')}<input id="le_p" inputmode="numeric" value="${fmt(l.price)}" style="flex:1;height:44px;font-size:18px;text-align:center">${stp('lep',1000,'+')}</div>
+<div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px"><label style="margin:0">Đơn giá</label><button class="btn sm" data-act="lecost">${ico(IC.eye)}Giá gốc</button></div><div id="le_c" class="mu" hidden style="margin:2px 0 4px;font-size:14px"></div><div class="q" style="gap:6px">${stp('lep',-1000,'−')}<input id="le_p" inputmode="numeric" value="${fmt(l.price)}" style="flex:1;height:44px;font-size:18px;text-align:center">${stp('lep',1000,'+')}</div>
 <label>Số lượng</label><div class="q" style="gap:6px">${stp('leq',-1,'−')}<input id="le_q" inputmode="numeric" value="${l.qty}" style="flex:1;height:44px;font-size:18px;text-align:center">${stp('leq',1,'+')}</div>
 ${rp.length?`<label>Giá bán gần đây <small>· bấm để chọn</small></label><table>${rp.map(r=>`<tr data-act="lepick" data-v="${r.p}" style="cursor:pointer"><td>${esc(r.c)} (${dd(r.t)})</td><td class="r"><b>${money(r.p)}</b></td></tr>`).join('')}</table>`:''}
 <div class="ac"><button class="btn" data-act="${back[0]}" data-v="${back[1]}">Hủy</button><button class="btn p" data-act="${save[0]}" data-v="${save[1]}">Lưu</button></div>`)}
@@ -814,7 +816,7 @@ A.cpok=async id=>{const i=IDX.get(id),p=ui.sk[id];if(!i||!p)return toast('Không
 /* ---- Thêm vào giỏ ---- */
 A.add=id=>{const it=IDX.get(id);if(!it)return;const rp=recent(it.code),cc=curCart();ui.ad={id,cart:cc?cc.id:'new'};
  const stp=(act,v,s)=>`<button class="btn" style="width:36px;height:38px;padding:0;flex:none" data-act="${act}" data-v="${v}">${s}</button>`;
- M(`<div class="mh"><h3>${esc(it.name)}</h3><button class="btn sm" data-act="adcost" style="flex:none">👁 Giá gốc</button></div><div id="ad_c" class="mu" hidden style="margin:4px 0;font-size:14px"></div><label>Chọn giá bán</label><select id="aps" style="width:100%;margin-top:4px" onchange="$('#ap').value=fmt(this.value);adCostShow()"><option value="${it.price}">Mặc định · ${money(it.price)}</option>${rp.map(r=>`<option value="${r.p}">${money(r.p)} · ${esc(r.c)} (${dd(r.t)})</option>`).join('')}</select>
+ M(`<div class="mh"><h3>${esc(it.name)}</h3><button class="btn sm" data-act="adcost" style="flex:none">${ico(IC.eye)}Giá gốc</button></div><div id="ad_c" class="mu" hidden style="margin:4px 0;font-size:14px"></div><label>Chọn giá bán</label><select id="aps" style="width:100%;margin-top:4px" onchange="$('#ap').value=fmt(this.value);adCostShow()"><option value="${it.price}">Mặc định · ${money(it.price)}</option>${rp.map(r=>`<option value="${r.p}">${money(r.p)} · ${esc(r.c)} (${dd(r.t)})</option>`).join('')}</select>
 <div style="display:flex;gap:10px;align-items:flex-start"><div style="flex:1;min-width:0"><label>Giá bán</label><div class="q">${stp('apd',-1000,'−')}<input id="ap" inputmode="numeric" value="${fmt(it.price)}" style="flex:1;min-width:0;height:38px;text-align:center">${stp('apd',1000,'+')}</div></div><div style="flex:none"><label>Số lượng</label><div class="q">${stp('aqd',-1,'−')}<input id="aq" inputmode="numeric" value="1" style="width:48px;height:38px;text-align:center">${stp('aqd',1,'+')}</div></div></div>
 <label>Thêm vào giỏ</label><div class="chips wrap">${sortedCarts().map(c=>`<button class="btn chip ${cc&&c.id===cc.id?'on':''}" data-act="ac" data-v="${c.id}">${esc(c.name)}</button>`).join('')}<button class="btn chip ${cc?'':'on'}" data-act="ac" data-v="new">+ Giỏ mới</button></div>
 <div class="ac"><button class="btn" data-act="close">Hủy</button><button class="btn p" data-act="addok">Thêm vào giỏ</button></div>`)};
@@ -825,7 +827,7 @@ A.aqd=v=>{const e=$('#aq');e.value=Math.max(1,(num(e.value)||1)+Number(v))};
 A.apd=v=>{const e=$('#ap');e.value=fmt(Math.max(0,num(e.value)+Number(v)));adCostShow()};
 /* Bảng + Giỏ: ẩn/hiện giá gốc (mặc định ẩn) */
 function adCostShow(){const b=$('#ad_c'),e=$('#ap'),it=ui.ad&&IDX.get(ui.ad.id);if(!b||!e||!it||b.hidden)return;const c=Number(it.cost)||0,d=num(e.value)-c;b.innerHTML=c?`Giá gốc <b style="color:var(--tx)">${money(c)}</b> <span style="color:${d<0?'var(--bad)':'var(--ok)'}">(${d<0?'−':'+'}${fmt(Math.abs(d))})</span>`:'Chưa có giá gốc'}
-A.adcost=(v,t)=>{const b=$('#ad_c');if(!b)return;b.hidden=!b.hidden;t.textContent=b.hidden?'👁 Giá gốc':'🙈 Ẩn giá gốc';adCostShow()};
+A.adcost=(v,t)=>{const b=$('#ad_c');if(!b)return;b.hidden=!b.hidden;t.innerHTML=b.hidden?ico(IC.eye)+'Giá gốc':ico(IC.eye+'M3 3l18 18')+'Ẩn giá gốc';adCostShow()};
 A.ac=(v,t)=>{ui.ad.cart=v;pick(t)};
 A.addok=()=>{const a=ui.ad,it=IDX.get(a.id);if(!it)return;
  const c=a.cart==='new'?newCart():S.carts.find(x=>x.id===a.cart)||newCart(),price=num($('#ap').value)||it.price,q=Math.max(1,num($('#aq').value)),lines=c.lines.map(x=>({...x})),l=lines.find(x=>x.code===it.code&&x.price===price);
@@ -854,7 +856,7 @@ A.cpp=v=>{const [i,d]=v.split(',');editCart(i,l=>l.price=Math.max(0,l.price+Numb
 A.lep=v=>{const e=$('#le_p');e.value=fmt(Math.max(0,num(e.value)+Number(v)));leCostShow()};
 /* Ẩn / hiện giá gốc trong bảng sửa sản phẩm: "Giá gốc 250.000đ (+31.000)" */
 function leCostShow(){const b=$('#le_c'),e=$('#le_p');if(!b||!e||b.hidden)return;const c=ui.leCost,d=num(e.value)-c;b.innerHTML=c?`Giá gốc <b style="color:var(--tx)">${money(c)}</b> <span style="color:${d<0?'var(--bad)':'var(--ok)'}">(${d<0?'−':'+'}${fmt(Math.abs(d))})</span>`:'Chưa có giá gốc'}
-A.lecost=(v,t)=>{const b=$('#le_c');if(!b)return;b.hidden=!b.hidden;t.textContent=b.hidden?'👁 Giá gốc':'🙈 Ẩn giá gốc';leCostShow()};
+A.lecost=(v,t)=>{const b=$('#le_c');if(!b)return;b.hidden=!b.hidden;t.innerHTML=b.hidden?ico(IC.eye)+'Giá gốc':ico(IC.eye+'M3 3l18 18')+'Ẩn giá gốc';leCostShow()};
 A.leq=v=>{const e=$('#le_q');e.value=Math.max(1,(num(e.value)||1)+Number(v))};
 A.lepick=v=>{$('#le_p').value=fmt(v);leCostShow()};
 A.cedit=v=>{const c=curCart(),l=c&&c.lines[+v];if(l)lineEdit(l,['cesave',v],['close',''])};
