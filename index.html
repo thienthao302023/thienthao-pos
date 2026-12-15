@@ -1261,7 +1261,7 @@ async function shareFiles(fs){try{if(navigator.share){await navigator.share({fil
 function doneShare(ok){const i=ui.cur;if(!(ok&&i&&i.id&&i.status==='pending'))return;if(ui.autoSend){ui.autoSend=false;A.sent(i.id);return}M(`<h3>Đã in bill?</h3><p>Chuyển hóa đơn của <b>${esc(i.cust)}</b> sang <b>Đã gửi</b>?</p><div class="ac"><button class="btn" data-act="close">Chưa</button><button class="btn p" data-act="sent" data-v="${esc(i.id)}">${ii(IC.check)}Đã gửi</button></div>`)}
 function shareModal(i,title,auto){ui.cur=i;ui.ct=title;ui.bank='';
  const bks=BANKS.map(([o,a])=>`<div style="margin-top:6px"><small><b>${o}</b></small><div class="chips wrap" style="margin:3px 0 0">${a.map(b=>`<button class="btn chip${ui.bank===b[0]?' on':''}" data-act="bank" data-v="${b[0]}">${b[1]}</button>`).join('')}</div></div>`).join('');
- M(`<div class="mh"><h3>${i.id?'In bill':'In báo giá'}</h3>${!i.id?'':i.status==='pending'?`<button class="btn sm ckb" data-act="tickcf" data-v="${esc(i.id)}"><span class="bx"></span>Đã gửi</button>`:'<span class="sentb">'+ii(IC.check)+'Đã gửi</span>'}</div><label>Mã QR chuyển khoản <small>· bấm lại để bỏ</small></label>${bks}<div id="pv" style="text-align:center;margin:8px 0 6px"></div><div class="ac"><button class="btn p" data-act="shimg">Chia sẻ hình ảnh</button><button class="btn p" data-act="shpdf">Chia sẻ PDF</button>${APP?'':`<button class="btn p" data-act="shpc">${ii(IC.print)}In PC</button>`}</div>${APP?`<div class="ac"><button class="btn p main" data-act="shbill">${ii(IC.print)}In máy bill</button></div>`:''}<div class="ac"><button class="btn" data-act="${i.id&&!auto?'inv':'close'}" data-v="${esc(i.id||'')}">Quay lại</button></div>`);pvBill()}
+ M(`<div class="mh"><h3>${i.id?'In bill':'In báo giá'}</h3>${!i.id?'':i.status==='pending'?`<button class="btn sm ckb" data-act="tickcf" data-v="${esc(i.id)}"><span class="bx"></span>Đã gửi</button>`:'<span class="sentb">'+ii(IC.check)+'Đã gửi</span>'}</div><label>Mã QR chuyển khoản <small>· bấm lại để bỏ</small></label>${bks}<div id="pv" style="text-align:center;margin:8px 0 6px"></div><div class="ac"><button class="btn p" data-act="shimg">Chia sẻ hình ảnh</button><button class="btn p" data-act="shpdf">Chia sẻ PDF</button>${APP?'':`<button class="btn p" data-act="shpc">${ii(IC.print)}In PC</button>`}</div>${PRN?`<div class="ac"><button class="btn p main" data-act="shbill">${ii(IC.print)}In máy bill</button></div>`:''}<div class="ac"><button class="btn" data-act="${i.id&&!auto?'inv':'close'}" data-v="${esc(i.id||'')}">Quay lại</button></div>`);pvBill()}
 async function pvBill(){if(ui.bank)try{await loadQR()}catch(e){toast('Không tải được bộ tạo mã QR')}const pv=$('#pv');if(!pv||!ui.cur)return;const c=billCanvas(ui.cur,ui.ct);c.style.cssText='width:100%;max-width:300px;border:1px dashed #999';pv.innerHTML='';pv.appendChild(c)}
 A.bank=(v,t)=>{ui.bank=ui.bank===v?'':v;t.parentNode.parentNode.parentNode.querySelectorAll('[data-act=bank]').forEach(b=>b.classList.toggle('on',b.dataset.v===ui.bank));pvBill()};
 async function freshCur(){const i=ui.cur;if(i&&i.id){await refreshInv(i.id);if(INV[i.id])ui.cur=INV[i.id]}}
@@ -1277,13 +1277,17 @@ A.shpdf=async()=>{await freshCur();if(ui.bank)await loadQR().catch(()=>{});const
 
 /* =========================================================
    6b. IN TEM (máy tem, lệnh TSPL) + IN BILL TRỰC TIẾP (máy bill, lệnh ESC/POS)
-   - Chỉ gửi lệnh được trong app Android (trình duyệt không kết nối thẳng tới máy in).
+   - Chỉ gửi lệnh được trong app Android hoặc app máy tính Windows (trình duyệt không kết nối thẳng tới máy in).
+   - App máy tính (desktop-app/, Electron): chỉ in qua mạng LAN, bộ gửi lệnh là window.ttDesktop.send.
    - Máy loại "Tem" CHỈ nhận lệnh TSPL; máy loại "Bill" CHỈ nhận lệnh ESC/POS.
    - Phần này chỉ ĐỌC dữ liệu hàng / hóa đơn để in, không ghi gì lên Supabase.
    - Máy in, khổ tem, danh sách in lưu riêng trên từng máy (localStorage).
    ========================================================= */
 const APP=/TTPOSApp/.test(navigator.userAgent)||!!(window.Capacitor&&window.Capacitor.getPlatform&&window.Capacitor.getPlatform()==='android');
-const natv=(m,o)=>{const C=window.Capacitor;if(!APP||!C)return Promise.reject(new Error('Chỉ in được trong app Android'));
+/* App máy tính Windows (Electron): user agent có TTPOSDesktop, bộ in là window.ttDesktop */
+const DESK=/TTPOSDesktop/.test(navigator.userAgent)&&!!window.ttDesktop,PRN=APP||DESK;
+const natv=(m,o)=>{if(DESK){if(m==='send')return window.ttDesktop.send(o||{});return Promise.reject(new Error('App máy tính không hỗ trợ việc này'))}
+ const C=window.Capacitor;if(!APP||!C)return Promise.reject(new Error('Chỉ in được trong app Android hoặc app máy tính'));
  if(C.nativePromise)return C.nativePromise('TtPrinter',m,o||{});
  const P=C.Plugins&&C.Plugins.TtPrinter;if(P&&P[m])return P[m](o||{});return Promise.reject(new Error('App chưa có bộ in, hãy cài bản app mới'))};
 const b64=u=>{let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
@@ -1369,9 +1373,9 @@ async function prepTem(cells){const t=cells.filter(Boolean);if(t.some(c=>c.tpl!=
  if(t.some(c=>c.tpl==='text'))await tFont(PS.fText,t.map(c=>c.text||'').join(''))}
 
 /* ---- Gửi lệnh tới máy in (kiểm tra đúng loại máy trước khi gửi) ---- */
-async function prnSend(pr,bytes,type){if(!APP)throw new Error('Chỉ in được trong app Android (trình duyệt không kết nối được máy in)');
+async function prnSend(pr,bytes,type){if(!PRN)throw new Error('Chỉ in được trong app Android hoặc app máy tính (trình duyệt không kết nối được máy in)');
  if(!pr)throw new Error('Chưa cài máy in (Hệ thống → Máy in)');if(pr.type!==type)throw new Error('Sai loại máy in');
- if(pr.conn==='bt'){if(!pr.addr)throw new Error('Máy in Bluetooth chưa chọn thiết bị');return natv('send',{conn:'bt',address:pr.addr,data:b64(bytes)})}
+ if(pr.conn==='bt'){if(DESK)throw new Error('App máy tính chỉ in qua mạng LAN. Sửa máy in sang kết nối Mạng LAN (IP)');if(!pr.addr)throw new Error('Máy in Bluetooth chưa chọn thiết bị');return natv('send',{conn:'bt',address:pr.addr,data:b64(bytes)})}
  const h=(pr.host||'').trim();if(!h)throw new Error('Máy in chưa có địa chỉ IP');
  if(PS.printers.some(o=>o!==pr&&o.type!==pr.type&&o.conn!=='bt'&&(o.host||'').trim()===h))throw new Error('IP '+h+' đang được đặt cho cả máy bill và máy tem. Sửa lại trong Hệ thống → Máy in');
  return natv('send',{conn:'lan',host:h,port:+pr.port||9100,timeout:8000,data:b64(bytes)})}
@@ -1532,7 +1536,7 @@ A.shbill=async()=>{const pr=prnOf('bill');if(!pr)return toast('Chưa cài máy i
 /* ---- Trang Hệ thống → Máy in ---- */
 GRP.find(g=>g[0]==='cfg')[2].push(['mi','Máy in']);
 V.mi=()=>{const lab=t=>t==='bill'?'Bill':'Tem';
- return (APP?'':`<div class="card" style="padding:12px;margin-bottom:8px;border-left:3px solid var(--wn);border-radius:0">Lệnh in chỉ gửi được trong <b>app Android</b>. Trên trình duyệt vẫn cài đặt, xem trước tem và xuất Excel được.</div>`)
+ return (PRN?'':`<div class="card" style="padding:12px;margin-bottom:8px;border-left:3px solid var(--wn);border-radius:0">Lệnh in chỉ gửi được trong <b>app Android</b> hoặc <b>app máy tính Windows</b>. Trên trình duyệt vẫn cài đặt, xem trước tem và xuất Excel được.</div>`)
  +`<div class="card" style="padding:12px;margin-bottom:8px"><b style="font-size:15px">${ii(IC.print)}Máy in</b><div class="mu" style="margin:3px 0 6px">Máy loại Bill chỉ nhận lệnh in bill. Máy loại Tem chỉ nhận lệnh in tem.</div>
 ${PS.printers.map(p=>`<div class="row" style="cursor:default"><div class="g"><b>${esc(p.name)}${PS.def[p.type]===p.id?' <small class="pb ok">Mặc định</small>':''}</b><small>${lab(p.type)}${p.type==='bill'?' · K'+p.paper+(p.cut!==false?' · cắt giấy':''):''} · ${p.conn==='bt'?'Bluetooth '+esc(p.bname||p.addr||'(chưa chọn)'):esc(p.host)+':'+(p.port||9100)}</small></div><button class="btn sm" data-act="prtest" data-v="${esc(p.id)}">In thử</button><button class="btn sm" data-act="predit" data-v="${esc(p.id)}">Sửa</button></div>`).join('')}
 <div class="ac"><button class="btn" data-act="predit" data-v="">+ Thêm máy in</button></div></div>

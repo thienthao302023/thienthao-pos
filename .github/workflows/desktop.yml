@@ -1,0 +1,61 @@
+name: Build app máy tính Windows
+
+# Chỉ chạy khi sửa phần app máy tính, hoặc bấm chạy tay (Actions → Build app máy tính Windows → Run workflow).
+# Sửa trang web (index.html) KHÔNG làm chạy lại build: app tự mở trang mới nhất.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'desktop-app/**'
+      - '.github/workflows/desktop.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: desktop-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Biểu tượng + phiên bản
+        shell: bash
+        working-directory: desktop-app
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          mkdir -p build
+          cp ../icon-512.png build/icon.png
+          npm pkg set version="1.0.$RUN_NUMBER"
+
+      - name: Đóng gói file cài (.exe)
+        working-directory: desktop-app
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          npm install --no-audit --no-fund
+          npm run dist
+
+      # Đưa lên 1 bản phát hành cố định tên "pc-app" (không đè lên link tải APK Android bản mới nhất)
+      - name: Đưa file cài lên mục Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: pc-app
+          name: App máy tính Windows
+          body: |
+            Tải file **ThienThao-POS-Setup.exe** bên dưới về máy tính Windows rồi mở để cài (bản 1.0.${{ github.run_number }}).
+            Link luôn trỏ bản mới nhất: https://github.com/${{ github.repository }}/releases/download/pc-app/ThienThao-POS-Setup.exe
+            Lần đầu mở nếu Windows báo "Windows protected your PC": bấm More info → Run anyway.
+            App chỉ in qua mạng LAN, máy tính phải cùng mạng với máy in.
+          files: desktop-app/dist/ThienThao-POS-Setup.exe
+          make_latest: false
+          overwrite_files: true

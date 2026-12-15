@@ -1,3 +1,6 @@
 __pycache__/
 android-app/node_modules/
 android-app/android/
+desktop-app/node_modules/
+desktop-app/dist/
+desktop-app/build/
