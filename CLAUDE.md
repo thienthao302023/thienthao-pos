@@ -31,6 +31,10 @@ App POS chạy trên GitHub Pages (`index.html` một file), dữ liệu trên S
 - Đổi mã hàng thì lịch sử nhập cũ không đi theo (id hàng đổi).
 - Tab Kho: mỗi dòng có nút Nhập hàng (`.knh`). Mở sửa hàng (`form`): nếu 3 lần bán gần nhất cùng 1 giá và khác giá bán mặc định (`sold3`, dùng hóa đơn trên máy) thì hiện khung gợi ý "Đổi giá bán thành …" (`A.kcp` → `A.cpok`). Khi thêm vào giỏ vẫn còn gợi ý cũ theo 2 lần bán.
 
+## Gộp đơn (chủ tiệm chốt 15/12/2026)
+
+- Chỉ gộp đơn chờ cùng khách, theo 2 nhóm (`mrgKind`): 'du' = trả đúng bằng tiền hóa đơn; 'no' = mọi đơn còn lại (thiếu, dư, nợ, chỉ trả tiền). Mỗi nhóm có nút riêng khi có ≥2 đơn. Bill đơn gộp in như đơn thường (đã thử tách theo đơn gốc nhưng chủ tiệm bỏ).
+
 ## Nợ NCC (tab thứ 5, nợ với công ty cung cấp hàng)
 
 - Khác với "Công nợ" trong Đơn hàng (nợ của khách). Chỉ ghi tổng tiền hóa đơn, không liên quan kho. Tab bị che như Báo cáo (`privKey` trả 'ncc').
@@ -46,5 +50,6 @@ App POS chạy trên GitHub Pages (`index.html` một file), dữ liệu trên S
 - Trên Android có thể có 2 biểu tượng "Thiên Thảo": app APK thật (phiên bản 1.0.x, có `TTPOSApp` + Capacitor) và biểu tượng do Chrome/Brave tạo (WebAPK, phiên bản "1") – bản này không in thẳng được, chỉ hiện "In PC". Trong WebView của app không đăng ký service worker (nếu không app mất bộ in).
 - Nút Quay lại trong app Android: `MainActivity` gọi `window.ttBack()` (trả false = thoát app). Trình duyệt dùng lịch sử (popstate). Thứ tự: bảng (nút Quay lại / đóng) → mục đầu của tab → tab Hàng → xóa tìm kiếm → báo bấm lần nữa để thoát.
 - **An toàn máy in:** máy loại Tem CHỈ nhận lệnh TSPL (SIZE/GAP/DIRECTION/REFERENCE/CLS/BITMAP/PRINT), máy loại Bill CHỈ nhận ESC/POS. Không bao giờ gửi ESC/POS tới máy tem (từng làm máy tem chuyển chế độ, phải reset). Không gửi lệnh cài đặt hệ thống.
+- Màn In tem (`A.pq`, nút máy in trên thanh trên cùng): súng bắn mã gắn điện thoại (gõ mã + Enter) → `pqBump` thêm vào danh sách, bắn lại cùng món + cùng kiểu thì +1; bắt được cả khi con trỏ không ở ô nhập (phím gõ nhanh <100ms kết thúc bằng Enter). 3 kiểu tem (`pkKind`): Mã (mã vạch, tem nhỏ), Tên nhỏ (chữ, tem nhỏ), Tem lớn (khổ có h≥40 hoặc w≥50 mm); màu từng kiểu chọn ở Hệ thống → Máy in, lưu `PS.kcol`. Ghi chú dòng in thành "Tên (ghi chú)", mã giữ nguyên. Dòng `kind:'free'` = tên ngoài danh sách hàng (mã tùy chọn). Kiểu "Bắn vào" lưu localStorage `tt_pqk`.
 - Phần in chỉ đọc dữ liệu, không ghi Supabase. Máy in, khổ tem (`tt_prn`), danh sách in (`tt_pq`) lưu localStorage từng máy.
 - Máy tem: Xprinter XP-365B 203 dpi, 192.168.1.199:9100. Máy bill: ZyWell Zy-Q822 K80 có dao cắt, 192.168.1.198:9100.
