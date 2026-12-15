@@ -90,6 +90,7 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 .seg .btn.on{background:var(--card);color:var(--tx);border:0;box-shadow:0 1px 2px rgba(0,0,0,.15)}
 /* Nút chọn kiểu cộng thêm (Theo % / Theo tiền): nút đang chọn tô xanh đậm, cùng màu nhãn cộng thêm ở tab Kho */
 .pfd{margin-top:8px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--ok) 8%,transparent);border:1px solid color-mix(in srgb,var(--ok) 30%,transparent)}.pfd td{font-size:13px}.pfd .pfn{max-width:0;width:100%}.pfl{display:flex;min-width:0}.pfnm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.pft{flex:none;white-space:nowrap}.pfd tr:last-child td{border-bottom:0}
+.st .egp{color:#c9cdd2}.st .egp.wn{color:var(--wn)}.st .egp.bad{color:#fca5a5;font-weight:700}
 .lw{display:inline-flex;vertical-align:middle;margin-left:5px;color:var(--bad)}.lw[hidden]{display:none}.lw svg{width:17px;height:17px}
 .cw{display:flex;gap:8px;align-items:flex-start;margin:10px 0;padding:10px 12px;border-radius:10px;font-size:13.5px;line-height:1.4}
 .cw .ii{width:22px;height:22px;flex:none;margin:0}
@@ -472,6 +473,30 @@ const cartCount=()=>{const c=curCart();return c?sum(c.lines,l=>l.qty):0};
    3. KẾT NỐI SUPABASE (đăng nhập + đồng bộ thời gian thực)
    ========================================================= */
 const SB_URL='https://jggcjxyelgoomsgtyifb.supabase.co',SB_KEY='sb_publishable_mWGYVUBiYdNqbodk8bizGA_CEQihXue';
+/* ===== Đếm Egress (ƯỚC TÍNH, chủ tiệm yêu cầu 16/12/2026) =====
+   Supabase không cho app đọc số Egress thật (cần chìa khóa quản trị – không được để trong trang công khai).
+   Mỗi máy tự cộng số byte tải về từ Supabase (fetch + kênh thời gian thực) vào localStorage tt_eg {k: chu kỳ, b: byte, p: byte đã gửi},
+   ~15 phút gửi lên cfg/eg.<mã máy> một lần. Tổng = cộng các máy cùng chu kỳ. cfg/egbase {k,v,off,day}: số chủ tiệm gõ từ trang Supabase để hiệu chỉnh
+   (tổng = v + (tổng các máy − off)), day = ngày bắt đầu chu kỳ tính tiền. */
+const EGQ=5e9;
+let EGB=(()=>{try{return JSON.parse(localStorage.getItem('tt_egb')||'null')}catch(e){return null}})(),EGD=[];
+const egKey=(day,now=new Date())=>{day=Math.min(31,Math.max(1,+day||1));let y=now.getFullYear(),m=now.getMonth();const dim=(y,m)=>new Date(y,m+1,0).getDate();
+ if(now.getDate()<Math.min(day,dim(y,m))){m--;if(m<0){m=11;y--}}return y+'-'+p2(m+1)+'-'+p2(Math.min(day,dim(y,m)))};
+const EG=(()=>{let d;try{d=JSON.parse(localStorage.getItem('tt_eg')||'{}')}catch(e){d={}}
+ let dev='';try{dev=localStorage.getItem('tt_dev')||'';if(!dev){dev=Math.random().toString(36).slice(2,10);localStorage.setItem('tt_dev',dev)}}catch(e){dev='x'}
+ let t=0;const save=()=>{try{localStorage.setItem('tt_eg',JSON.stringify(d))}catch(e){}};
+ const cur=()=>{const k=egKey(EGB&&EGB.day);if(d.k!==k){d={k,b:0,p:0};save()}return d};
+ return {dev,cur,add(n){if(!(n>0))return;cur().b+=n;clearTimeout(t);t=setTimeout(save,3000)},
+  push(force){const c=cur();if(!DB||(!force&&c.b-c.p<20000))return;c.p=c.b;save();DB.collection('cfg').doc('eg.'+dev).set({id:'eg.'+dev,k:c.k,b:c.b,ts:Date.now()}).catch(()=>{})}}})();
+function egSum(){const c=EG.cur(),k=c.k;let sm=0,me=false;
+ for(const x of EGD){if(x.k!==k)continue;if(x.id==='eg.'+EG.dev){me=true;sm+=Math.max(x.b||0,c.b)}else sm+=x.b||0}
+ return me?sm:sm+c.b}
+function egUsed(){const sm=egSum(),k=EG.cur().k;return EGB&&EGB.k===k?Math.max(0,(EGB.v||0)+sm-(EGB.off||0)):sm}
+const egPct=()=>egUsed()/EGQ*100,egFmt=b=>b>=1e9?(b/1e9).toFixed(2).replace('.',',')+' GB':Math.round(b/1e6)+' MB';
+const egTxt=()=>{const v=egPct();return `<span class="egp${v>=90?' bad':v>=70?' wn':''}"> · Egress ${v<10?v.toFixed(1).replace('.',','):Math.round(v)}%</span>`};
+/* fetch có đếm: ưu tiên content-length (số byte thật đi qua mạng), không có thì đếm kích thước nội dung; +400 byte phần đầu mỗi lần gọi */
+const egFetch=async(u,o)=>{const r=await fetch(u,o);try{const cl=+r.headers.get('content-length');if(cl)EG.add(cl+400);else r.clone().blob().then(b=>EG.add(b.size+400)).catch(()=>{})}catch(e){}return r};
+class EgWS extends WebSocket{constructor(u,p){p===undefined?super(u):super(u,p);this.addEventListener('message',e=>{const x=e.data;EG.add(typeof x==='string'?x.length:(x&&(x.size||x.byteLength))||0)})}}
 let sb=null;
 /* App Android (WebView, UA có "; wv)"): KHÔNG dùng service worker. Nếu service worker trả trang thì app không gắn được bộ in (mất nút In máy bill).
    Máy nào đã lỡ cài service worker thì gỡ ra, xóa bộ nhớ đệm và tải lại 1 lần. */
@@ -570,7 +595,7 @@ function ensureLogin(){return new Promise(async res=>{
 });}
 (async()=>{
  const st=$('#st');
- try{sb=supabase.createClient(SB_URL,SB_KEY)}catch(e){st.textContent='Lỗi tải thư viện';render();return}
+ try{sb=supabase.createClient(SB_URL,SB_KEY,{global:{fetch:egFetch},realtime:{transport:EgWS}})}catch(e){st.textContent='Lỗi tải thư viện';render();return}
  const ses=await ensureLogin();ui.me=((ses&&ses.user&&ses.user.email)||'').split('@')[0];
  DB=mkDB();ui.ready=true;st.textContent='Đang đồng bộ…';
  $('.hd').insertAdjacentHTML('beforeend',`<span style="display:flex;align-items:center"><input type="file" id="rs_f" accept=".json,.xlsx" hidden><button class="btn sm gear" id="pqb" data-act="pq" title="Danh sách in tem" aria-label="Danh sách in tem">${ico(IC.print)}<i id="pqn"></i></button><button class="btn sm gear" id="gear" data-act="tab" data-v="cfg" title="Hệ thống" aria-label="Hệ thống">${ico(IC.gear)}</button><button class="btn sm" id="lo">Thoát</button></span>`);pqBadge();
@@ -579,9 +604,9 @@ function ensureLogin(){return new Promise(async res=>{
  /* Dòng trạng thái: ưu tiên báo thay đổi chưa lưu lên máy chủ */
  let conn=null;const stUpd=()=>{const n=DB.qlen();
   if(n){st.textContent=DB.qerr()?`Chưa lưu lên máy chủ ${n} thay đổi · bấm thử lại`:`Đang lưu ${n} thay đổi…`;st.className='st'+(DB.qerr()?' bad':'')}
-  else if(conn===true){st.textContent='Đã đồng bộ';st.className='st ok'}
+  else if(conn===true){st.innerHTML='Đã đồng bộ'+egTxt();st.className='st ok'}
   else{st.textContent=conn?'Mất kết nối'+(conn.m?': '+conn.m:''):'Đang đồng bộ…';st.className='st'}};
- DB.onq=stUpd;st.onclick=()=>{DB.retry();resync&&resync(true)};
+ DB.onq=stUpd;window.egRef=stUpd;setInterval(()=>{EG.push();stUpd()},15*60e3);setTimeout(()=>EG.push(),60e3);document.addEventListener('visibilitychange',()=>{if(document.hidden)EG.push()});st.onclick=()=>{DB.retry();resync&&resync(true)};
  const ok=()=>{conn=true;stUpd()},er=e=>{const m=e&&(e.message||e.code)?String(e.message||e.code).slice(0,70):'';conn={m};stUpd();console.error('sync',e)};
  DB.retry();setInterval(()=>{if(DB.qlen()&&!DB.qbusy())DB.retry()},15000);
  DB.collection('it').onSnapshot(s=>{s.docChanges().forEach(c=>{const id=c.doc.id;if(c.type==='removed')delete OV[id];else{OV[id]=c.doc.data();nsSet(OV[id])}});rbItems()},er,ok);
@@ -589,7 +614,7 @@ function ensureLogin(){return new Promise(async res=>{
   /* Hóa đơn bị xóa / gộp ở máy khác: dựa vào nhật ký để bỏ khỏi máy này (tải phần mới không thấy được dòng đã xóa) */
   let rm=0;s.docChanges().forEach(c=>{if(c.type==='removed')return;const e=c.doc.data();if(e.k!=='inv'||e.restored)return;const ids=e.del?[e.ref]:e.mrg&&e.snaps?e.snaps.slice(1).map(x=>x.id):[];ids.forEach(id=>{const i=INV[id];if(i&&(i.ts||0)<=e.ts){delete INV[id];rm++}})});if(rm)rbInv();
   if(ui.tab==='cfg'&&ui.sub==='log')sched()},()=>{});
- DB.collection('cfg').small().onSnapshot(s=>{const d=s.docs.find(x=>x.id==='shop');S.cfg=d?d.data():{};const ep=s.docs.find(x=>x.id==='epoch'),et=ep?ep.data().ts||0:0;if(et>(+localStorage.getItem('tt_epoch')||0)){try{localStorage.setItem('tt_epoch',et)}catch(e){}DB.full()}if(ui.tab==='cfg'&&ui.sub==='cd')sched()},()=>{});
+ DB.collection('cfg').small().onSnapshot(s=>{const d=s.docs.find(x=>x.id==='shop');S.cfg=d?d.data():{};EGD=s.docs.filter(x=>x.id.startsWith('eg.')).map(x=>x.data());{const b=s.docs.find(x=>x.id==='egbase');EGB=b?b.data():null;try{localStorage.setItem('tt_egb',JSON.stringify(EGB))}catch(e){}}stUpd();const ep=s.docs.find(x=>x.id==='epoch'),et=ep?ep.data().ts||0:0;if(et>(+localStorage.getItem('tt_epoch')||0)){try{localStorage.setItem('tt_epoch',et)}catch(e){}DB.full()}if(ui.tab==='cfg'&&ui.sub==='cd')sched()},()=>{});
  DB.collection('carts').small().onSnapshot(s=>{S.carts=s.docs.map(d=>({id:d.id,...d.data()}));sched()},er,ok);
  DB.collection('ncc').small().onSnapshot(s=>{S.ncc=s.docs.map(d=>d.data()).filter(x=>x&&!x.del);sched()},()=>{});
  subInv();render();
@@ -740,6 +765,11 @@ cd(){const ch=(k,v,t)=>`<button class="btn chip ${String(SET[k])===String(v)?'on
  +(()=>{const L=locks(),cb=(k,n)=>`<label class="btn chip${L.includes(k)?' on':''}" style="cursor:pointer"><input type="checkbox" data-lk="${k}"${L.includes(k)?' checked':''} hidden>${ii(L.includes(k)?IC.check:'M5 5h14v14H5z')}${n}</label>`,
   gr=[['','',[['hang','Hàng'],['gio','Giỏ']]],...GRP];
   return `<div class="card" style="padding:12px;margin-bottom:8px"><b style="font-size:15px">${ii(IC.lock)}Tab cần bảo mật</b><div class="mu" style="margin:3px 0 6px">Tích chọn tab muốn che. Tab được chọn phải bấm "Bấm để xem" mới thấy nội dung, tự che lại khi rời tab hoặc thoát app.</div>${gr.map(g=>`${g[1]?`<div class="mu" style="margin:8px 0 2px">${g[1]}</div>`:''}<div class="chips wrap" style="margin:4px 0 0">${g[2].map(([k,n])=>cb(k,n)).join('')}</div>`).join('')}</div>`})()
+ +(()=>{const u=egUsed(),v=egPct(),k=EG.cur().k,dd=k.split('-');return `<div class="card" style="padding:12px;margin-bottom:8px"><b style="font-size:15px">${ii(IC.down)}Egress Supabase (ước tính)</b>
+<div style="margin:6px 0"><b style="font-size:18px;color:${v>=90?'var(--bad)':v>=70?'var(--wn)':'var(--ok)'}">${v<10?v.toFixed(1).replace('.',','):Math.round(v)}%</b> <span class="mu">· khoảng ${egFmt(u)} / 5 GB · chu kỳ từ ${dd[2]}/${dd[1]}</span></div>
+<div class="mu" style="margin-bottom:6px">App tự cộng dữ liệu các máy tải về, nên chỉ là số gần đúng. Thỉnh thoảng mở trang Supabase xem số chính xác rồi gõ vào đây để app tính tiếp từ đó.</div>
+<div style="display:flex;gap:6px"><div style="flex:1"><label class="mu" style="display:block;margin:0 0 3px">Số trên trang Supabase (GB)</label><input id="eg_v" inputmode="decimal" placeholder="VD: 0,85" style="width:100%"></div><div style="width:110px"><label class="mu" style="display:block;margin:0 0 3px">Ngày đầu chu kỳ</label><input id="eg_d" inputmode="numeric" value="${(EGB&&EGB.day)||1}" style="width:100%"></div></div>
+<div class="ac"><a class="btn" href="https://supabase.com/dashboard/org/_/usage" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">Mở trang Supabase</a><button class="btn p" data-act="egsave">Lưu số này</button></div></div>`})()
  +`<div class="card" style="padding:12px"><b style="font-size:15px">${ii(IC.store)}Thông tin cửa hàng trên bill</b><div class="mu" style="margin:3px 0 4px">In ở đầu và cuối bill. Dùng chung cho mọi máy.</div>${fi('name','Tên cửa hàng','VD: Phụ tùng Thiên Thảo')}${fi('addr','Địa chỉ','Để trống nếu không in')}${fi('phone','Số điện thoại','Để trống nếu không in')}${fi('thanks','Lời cảm ơn cuối bill','Cảm ơn quý khách!')}<div class="ac"><button class="btn p" data-act="shopsave">Lưu thông tin</button></div></div>
  <div class="mu" style="margin:8px 2px">Giao diện, phông chữ, cỡ chữ, tab mở app và tab cần bảo mật chỉ áp dụng cho máy này.</div>`},
 du(){const k=ksPlan(),y=new Date().getFullYear();
@@ -828,6 +858,10 @@ A.ncust=v=>{ui.nc=v||null;render();scrollTo(0,0)};
 A.chocust=id=>{const i=id&&(S.inv.find(x=>x.id===id)||INV[id]);ui.cc=i?(i.cust||'Khách lẻ'):null;render();scrollTo(0,0)};
 ui.gs={};
 A.set=v=>{const i=v.indexOf(':'),k=v.slice(0,i),x=v.slice(i+1);SET[k]=k==='zoom'?+x:k==='priv'?x==='true':x;saveSet();applySet();if(k==='priv'){ui.unl={cfg:true};ui.curLock=SET.priv?'cfg':null}render()};
+A.egsave=()=>{const v=parseFloat(String(($('#eg_v')||{}).value||'').replace(',','.')),day=Math.min(31,Math.max(1,num(($('#eg_d')||{}).value)||1));
+ if(isNaN(v)||v<0||v>100)return toast('Gõ số GB đang thấy trên trang Supabase, VD 0,85');
+ const k=egKey(day),old=EGB;EGB={id:'egbase',k,v:Math.round(v*1e9),off:0,day,ts:Date.now()};EGB.off=egSum();/* off = tổng các máy lúc này (cùng chu kỳ mới) */
+ EG.push(true);DB.collection('cfg').doc('egbase').set(EGB).catch(()=>{EGB=old});try{localStorage.setItem('tt_egb',JSON.stringify(EGB))}catch(e){}render();window.egRef&&egRef();toast('Đã lưu · app tính tiếp từ '+String(v).replace('.',',')+' GB')};
 A.shopsave=()=>{const g=k=>(($('#sh_'+k)||{}).value||'').trim(),d={id:'shop',name:g('name'),addr:g('addr'),phone:g('phone'),thanks:g('thanks')};S.cfg=d;if(DB)DB.collection('cfg').doc('shop').set(d).catch(wer);toast('Đã lưu thông tin cửa hàng')};
 A.unlock=k=>{ui.unl[k]=true;render()};
 /* ---- Kết sổ cuối năm ---- */

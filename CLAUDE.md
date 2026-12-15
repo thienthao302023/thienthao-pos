@@ -12,6 +12,8 @@ App POS chạy trên GitHub Pages (`index.html` một file), dữ liệu trên S
 
 ## Cách app đồng bộ dữ liệu (đừng làm hỏng)
 
+- Đếm Egress ƯỚC TÍNH (16/12/2026): `createClient` dùng `egFetch` (content-length hoặc kích thước nội dung +400B) và `EgWS` (kênh thời gian thực) để mỗi máy cộng byte vào localStorage `tt_eg`; ~15 phút / khi ẩn app gửi cfg `eg.<mã máy>` {k,b}. Tổng hiện cạnh "Đã đồng bộ" (`egTxt`, vàng ≥70%, đỏ ≥90%, mốc 5 GB). Cài đặt → Egress Supabase: gõ số GB trên trang Supabase + ngày đầu chu kỳ → cfg `egbase` {k,v,off,day}; tổng = v + (tổng máy − off). Không có API đọc Egress thật; KHÔNG đưa chìa khóa quản trị Supabase vào trang.
+
 - Mọi dữ liệu nằm trong bảng `docs` (cột `coll`, `id`, `data`, `ts`, `updated_at`). Các `coll`: `it` (hàng), `inv` (hóa đơn), `carts` (giỏ), `log` (nhật ký), `cfg` (cài đặt cửa hàng, `epoch`).
 - Dữ liệu được lưu sẵn trên máy (IndexedDB). Mở app / vuốt xuống chỉ tải phần mới (`updated_at` mới hơn, lùi 15 phút), tải toàn bộ tối đa 6 tiếng/lần. `carts` và `cfg` nhỏ nên luôn tải đủ.
 - Hóa đơn bị xóa/gộp ở máy khác được nhận biết qua `log` (vì tải phần mới không thấy dòng đã xóa). Xóa hàng loạt / khôi phục thì gọi `bumpEpoch()` để các máy khác tải lại toàn bộ.
