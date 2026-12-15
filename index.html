@@ -251,6 +251,11 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 .kh .kc{cursor:text;text-decoration:underline dotted;text-underline-offset:3px}
 .kh .kb small.mk{display:inline-block;margin-top:3px;white-space:nowrap;font-size:12px;font-weight:600;color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent);padding:1px 6px;border-radius:6px}.kh .kb small.mk b{margin-left:3px}.kh .kb small.mk.neg{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent)}
 .kh .kb small.mk[data-act]{cursor:pointer;text-decoration:underline dotted}
+/* Phần cộng thêm: kiểu món đang dùng (% hoặc tiền) có lớp phủ, phần còn lại chữ nhạt */
+small.mk{display:inline-flex!important;gap:3px;align-items:center;background:none!important;padding:0!important;color:var(--ok);font-weight:600}
+small.mk.neg{color:var(--bad)}
+small.mk span{padding:1px 5px;border-radius:6px;opacity:.6}
+small.mk span.on{opacity:1;font-weight:700;background:color-mix(in srgb,currentColor 16%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 35%,transparent)}
 .kh .kb small.mk input{width:100%;height:24px;font-size:12px;padding:1px 4px;text-align:right;margin-top:2px}
 .kh .kq input{width:100%;height:36px;padding:2px 6px;text-align:right;font-size:15px;font-weight:700}
 /* Tab Kho: nền vàng cam có sọc chéo nhẹ để không nhầm với tab Hàng (sửa giá, nhập hàng) */
@@ -656,7 +661,7 @@ const moreBtn='<button class="btn" style="width:100%" data-act="more">Hiện th�
 const scanBtn='<button class="btn" data-act="scan" aria-label="Quét mã">'+io(IC.cam)+'</button>';
 
 /* Lời so với giá gốc: "+10.000 · 50%" (đỏ nếu bán dưới giá gốc) */
-const mkTag=(i,ed)=>{const c=num(i.cost),p=num(i.price);if(!c||!p)return '';const d=p-c,pc=Math.round(Math.abs(d)/c*100),sg=d<0?'−':'+';return `<small class="mk${d<0?' neg':''}"${ed?` data-act="kmk" data-v="${esc(i.id)}"`:''}>${sg}${fmt(Math.abs(d))} <b>${sg}${pc}%</b></small>`};
+const mkTag=(i,ed)=>{const c=num(i.cost),p=num(i.price);if(!c||!p)return '';const d=p-c,pc=Math.round(Math.abs(d)/c*100),sg=d<0?'−':'+',P=i.xm==='pct';return `<small class="mk${d<0?' neg':''}"${ed?` data-act="kmk" data-v="${esc(i.id)}"`:''} title="${P?'Món này cộng theo %':'Món này cộng theo số tiền'}"><span${P?'':' class="on"'}>${sg}${fmt(Math.abs(d))}</span><span${P?' class="on"':''}>${sg}${pc}%</span></small>`};
 const noteHit=i=>{const q=phr(ui.q);return q&&i.note&&nrm(i.note).replace(/\s+/g,' ').includes(q)&&!nrm(i.name+' '+i.code).replace(/\s+/g,' ').includes(q)?`<small class="nh">${ii(IC.note)}${esc(i.note)}</small>`:''};
 function itemRows(kho){
  if(!S.items.length)return ui.ready?empty('Chưa có hàng. Vào <b>Hệ thống → Kho</b> để thêm/import, hoặc<br><br><button class="btn p" data-act="seed">Nạp dữ liệu mẫu</button>'):empty('Đang tải…');
@@ -1104,10 +1109,10 @@ const keepMk=(o,nc)=>{const c=num(o.cost),p=num(o.price);if(!p||!c||!nc)return {
 function kqAsk(id,nd){const o=IDX.get(id);if(!o)return;const ch=itemDiff(o,nd);if(!ch.length)return;ui.kqp={id,nd,ch};
  M(`<h3>Xác nhận thay đổi?</h3><div class="mu">${esc(o.name)} · ${esc(o.code)}</div>${chgList(ch)}<div class="mu">Sau khi đổi: giá gốc ${money(nd.cost)} · giá bán ${money(nd.price)} ${mkTag(nd)}</div><div class="ac"><button class="btn" data-act="close">Hủy</button><button class="btn p" data-act="kqok">Xác nhận lưu</button></div>`)}
 /* Kho: bấm vào "+tiền · +%" để sửa phần cộng thêm: gõ số tiền (15000) hoặc phần trăm (30%) → tính lại giá bán */
-A.kmk=(id,t)=>{const it=IDX.get(id);if(!it||t.querySelector('input'))return;const d=num(it.price)-num(it.cost);
- t.innerHTML=`<input data-km="1" placeholder="tiền hoặc %" value="${d}">`;const e=t.firstChild;e.onclick=ev=>ev.stopPropagation();e.focus();e.select();
+A.kmk=(id,t)=>{const it=IDX.get(id);if(!it||t.querySelector('input'))return;const c=num(it.cost),d=num(it.price)-c,pv=it.xm==='pct'&&c?(it.mk&&it.mk.c===c&&it.mk.p===num(it.price)?r2(it.mk.pct):r2(d/c*100))+'%':d;
+ t.innerHTML=`<input data-km="1" placeholder="tiền hoặc %" value="${pv}">`;const e=t.firstChild;e.onclick=ev=>ev.stopPropagation();e.focus();e.select();
  e.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();ev.stopPropagation();e.blur()}if(ev.key==='Escape'){e.dataset.cancel=1;e.blur()}};
- e.onblur=()=>{const o=IDX.get(id),v=String(e.value).trim();if(!e.dataset.cancel&&o&&v){const c=num(o.cost),pc=/%$/.test(v),x=parseFloat(v.replace('%','').replace(/\./g,'').replace(',','.'))||0,np=Math.max(0,Math.round(pc?c*(1+x/100):c+x));if(np!==num(o.price))kqAsk(id,{...o,price:np})}
+ e.onblur=()=>{const o=IDX.get(id),v=String(e.value).trim();if(!e.dataset.cancel&&o&&v){const c=num(o.cost),pc=/%$/.test(v),x=parseFloat(v.replace('%','').replace(/\./g,'').replace(',','.'))||0,np=Math.max(0,Math.round(pc?c*(1+x/100):c+x)),nd={...o,price:np,xm:pc?'pct':'amt'};if(pc)nd.mk={pct:x,c,p:np};else delete nd.mk;if(np!==num(o.price))kqAsk(id,nd);else if(nd.xm!==o.xm){putItem(nd);toast(pc?'Món này cộng theo %':'Món này cộng theo số tiền')}}
   setTimeout(()=>{if(dirty)render();else renderList()},0)}};
 A.kqok=()=>{const p=ui.kqp;if(!p)return;const o=IDX.get(p.id);ui.kqp=null;closeM();if(!o)return;p.nd.hist=addHist(o,p.ch);putItem(p.nd);logAct({k:'it',ref:p.id,name:o.name,ch:p.ch});toast('Đã lưu')};
 A.edit=id=>{const i=IDX.get(id);if(i){ui.frp=false;ui.frpAll=false;ui.fhs=false;form(i,id)}};
