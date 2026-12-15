@@ -441,7 +441,11 @@ const cartCount=()=>{const c=curCart();return c?sum(c.lines,l=>l.qty):0};
    ========================================================= */
 const SB_URL='https://jggcjxyelgoomsgtyifb.supabase.co',SB_KEY='sb_publishable_mWGYVUBiYdNqbodk8bizGA_CEQihXue';
 let sb=null;
-if('serviceWorker' in navigator&&location.protocol.startsWith('http')&&!/TTPOSApp/.test(navigator.userAgent))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+/* App Android (WebView, UA có "; wv)"): KHÔNG dùng service worker. Nếu service worker trả trang thì app không gắn được bộ in (mất nút In máy bill).
+   Máy nào đã lỡ cài service worker thì gỡ ra, xóa bộ nhớ đệm và tải lại 1 lần. */
+const WV=/TTPOSApp|; wv\)/.test(navigator.userAgent);
+if('serviceWorker' in navigator&&WV)navigator.serviceWorker.getRegistrations().then(rs=>{if(!rs.length)return;Promise.all(rs.map(r=>r.unregister()).concat(window.caches?[caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k))))]:[])).then(()=>{try{if(sessionStorage.getItem('tt_swfix'))return;sessionStorage.setItem('tt_swfix','1')}catch(e){}location.reload()})}).catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')&&!WV)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 /* Bộ nhớ đệm trên máy (IndexedDB): mở app / F5 lấy dữ liệu từ máy, chỉ tải phần mới từ Supabase → tiết kiệm lưu lượng */
 const IDB=(()=>{let dbp=null;const open=()=>dbp||(dbp=new Promise((ok,no)=>{const r=indexedDB.open('ttpos',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}));
  const tx=(m,f)=>open().then(db=>new Promise((ok,no)=>{const t=db.transaction('kv',m),q=f(t.objectStore('kv'));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>no(t.error)}));
