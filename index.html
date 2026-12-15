@@ -313,7 +313,7 @@ html.ptr-on,html.ptr-on body{overscroll-behavior-y:contain}
 <div id="main"></div>
 <nav id="nav"></nav>
 <div id="modal" hidden></div>
-<div id="login" hidden><form id="lg_f"><img src="icon-192.png" alt="Thiên Thảo" style="width:110px;height:110px;display:block;margin:0 auto 12px;border-radius:24px"><h2>Phụ tùng Thiên Thảo</h2><input id="lg_e" type="email" placeholder="Email" autocomplete="username" required><input id="lg_p" type="password" placeholder="Mật khẩu" autocomplete="current-password" required><div id="lg_m"></div><button class="btn p" id="lg_b" type="submit">Đăng nhập</button></form></div>
+<div id="login" hidden><form id="lg_f"><img src="icon-192.png" alt="Thiên Thảo" style="width:110px;height:110px;display:block;margin:0 auto 12px;border-radius:24px"><h2>Phụ tùng Thiên Thảo</h2><input id="lg_e" type="email" placeholder="Email" autocomplete="username" required><div style="position:relative"><input id="lg_p" type="password" placeholder="Mật khẩu" autocomplete="current-password" required style="width:100%;padding-right:44px"><button type="button" id="lg_eye" aria-label="Hiện mật khẩu" style="position:absolute;right:4px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;background:none;color:inherit;opacity:.7;cursor:pointer;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z"/></svg></button></div><div id="lg_m"></div><button class="btn p" id="lg_b" type="submit">Đăng nhập</button></form></div>
 <div id="toast"></div>
 <script>
 /* =========================================================
@@ -530,10 +530,13 @@ function ensureLogin(){return new Promise(async res=>{
  try{const {data}=await Promise.race([sb.auth.getSession(),new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),6000))]);if(data&&data.session)return res(data.session)}catch(e){}
  const L=$('#login'),em=$('#lg_e'),pw=$('#lg_p'),msg=$('#lg_m'),bt=$('#lg_b');L.hidden=false;
  try{em.value=localStorage.getItem('lg_e')||''}catch(e){}
+ /* Nút con mắt: hiện / ẩn mật khẩu đang gõ (tránh gõ nhầm do bộ gõ tiếng Việt) */
+ $('#lg_eye').onclick=()=>{pw.type=pw.type==='password'?'text':'password';$('#lg_eye').style.opacity=pw.type==='text'?'1':'.7';pw.focus()};
  $('#lg_f').onsubmit=async e=>{e.preventDefault();msg.textContent='';bt.disabled=true;bt.textContent='Đang đăng nhập…';
-  const {data,error}=await sb.auth.signInWithPassword({email:em.value.trim(),password:pw.value});
+  let data=null,error=null;try{({data,error}=await sb.auth.signInWithPassword({email:em.value.trim(),password:pw.value}))}catch(x){error=x}
   bt.disabled=false;bt.textContent='Đăng nhập';
-  if(error){msg.textContent=/network|fetch/i.test(error.message||'')?'Không có mạng, thử lại':'Sai email hoặc mật khẩu';return}
+  /* Báo đúng lỗi: sai mật khẩu / mất mạng / lỗi khác (hiện nguyên văn để dễ tìm nguyên nhân) */
+  if(error){const m=error.message||String(error);msg.textContent=/invalid login|invalid_credentials|invalid grant/i.test(m)?'Sai email hoặc mật khẩu'+(pw.value!==pw.value.trim()?' (mật khẩu có khoảng trắng ở đầu/cuối)':''):/network|fetch/i.test(m)?'Không có mạng, thử lại':'Lỗi đăng nhập: '+m;return}
   try{localStorage.setItem('lg_e',em.value.trim())}catch(e){}
   L.hidden=true;res(data.session)};
 });}
