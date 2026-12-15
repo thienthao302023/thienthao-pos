@@ -8,14 +8,25 @@ const path = require('path');
 
 const SITE = 'https://thienthao302023.github.io/thienthao-pos/';
 const ORIGIN = 'https://thienthao302023.github.io';
-/* Một số máy Windows 10 (card đồ hoạ / driver cũ) bị trắng màn hình, không bấm được: tắt tăng tốc đồ hoạ, vẽ bằng CPU (app bán hàng không cần GPU) */
-app.disableHardwareAcceleration();
-app.commandLine.appendSwitch('disable-gpu');
-app.commandLine.appendSwitch('disable-gpu-compositing');
-
 const fs = require('fs');
 const logf = () => path.join(app.getPath('userData'), 'nhat-ky-loi.txt');
 function log(m) { try { fs.appendFileSync(logf(), new Date().toISOString() + ' ' + m + '\n'); } catch (e) {} }
+
+/* Một số máy Windows 10 có phần mềm chạy nền (diệt virus, bộ gõ…) làm phần hiển thị trang bị tắt ngay (render-process-gone, exitCode 3).
+   App chạy theo "mức an toàn" lưu trong file muc-an-toan.txt; mỗi lần phần hiển thị bị tắt sớm thì tăng 1 mức và tự mở lại app:
+   mức 1 (mặc định): tắt tăng tốc đồ hoạ + tắt sandbox + tắt RendererCodeIntegrity
+   mức 2: thêm chạy JavaScript không JIT (--jitless)
+   mức 3: thêm tắt cách ly trang (site isolation) – mức cuối */
+const lvlf = () => path.join(app.getPath('userData'), 'muc-an-toan.txt');
+let LVL = 1;
+try { LVL = Math.min(3, Math.max(1, parseInt(fs.readFileSync(lvlf(), 'utf8'), 10) || 1)); } catch (e) {}
+app.disableHardwareAcceleration();
+app.commandLine.appendSwitch('disable-gpu');
+app.commandLine.appendSwitch('disable-gpu-compositing');
+app.commandLine.appendSwitch('no-sandbox');
+app.commandLine.appendSwitch('disable-features', 'RendererCodeIntegrity,CalculateNativeWinOcclusion');
+if (LVL >= 2) app.commandLine.appendSwitch('js-flags', '--jitless');
+if (LVL >= 3) { app.commandLine.appendSwitch('disable-site-isolation-trials'); app.commandLine.appendSwitch('disable-features', 'RendererCodeIntegrity,CalculateNativeWinOcclusion,IsolateOrigins,site-per-process'); }
 
 const fromSite = (u) => typeof u === 'string' && u.startsWith(SITE);
 
@@ -72,7 +83,7 @@ function createWindow() {
     width: 1200, height: 860, minWidth: 380, minHeight: 500,
     title: 'Thiên Thảo', backgroundColor: '#f3f2ee', autoHideMenuBar: true,
     icon: path.join(__dirname, 'build', 'icon.png'),
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true }
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: false }
   });
   win.webContents.setUserAgent(win.webContents.getUserAgent() + ' TTPOSDesktop');
   /* Trang khác (link ngoài) thì mở bằng trình duyệt của máy, không mở trong app */
@@ -85,7 +96,17 @@ function createWindow() {
     else if (i.key === 'F12' || (i.control && i.shift && i.key.toLowerCase() === 'i')) { win.webContents.toggleDevTools(); e.preventDefault(); }
   });
   /* Trang treo hoặc bộ vẽ bị tắt: ghi nhật ký và cho chọn tải lại */
-  win.webContents.on('render-process-gone', (e, d) => { log('render-process-gone ' + JSON.stringify(d)); setTimeout(() => { if (win && !win.isDestroyed()) win.loadURL(SITE); }, 1000); });
+  /* Phần hiển thị bị tắt: tắt sớm (chưa mở được trang) thì tăng mức an toàn và mở lại app; tắt về sau thì tải lại trang (tối đa 3 lần liền) */
+  let crashes = 0, okLoad = false;
+  win.webContents.on('did-finish-load', () => { if (fromSite(win.webContents.getURL())) { okLoad = true; crashes = 0; } });
+  win.webContents.on('render-process-gone', (e, d) => {
+    log('render-process-gone ' + JSON.stringify(d) + ' muc=' + LVL);
+    if (d && d.reason === 'clean-exit') return;
+    crashes++;
+    if (!okLoad && LVL < 3) { try { fs.writeFileSync(lvlf(), String(LVL + 1)); } catch (x) {} log('tang muc an toan -> ' + (LVL + 1)); app.relaunch(); app.exit(0); return; }
+    if (crashes <= 3) { setTimeout(() => { if (win && !win.isDestroyed()) win.loadURL(SITE); }, 1500); return; }
+    dialog.showMessageBox(win, { type: 'error', buttons: ['Đóng app'], title: 'Thiên Thảo', message: 'App không hiển thị được trang trên máy này.', detail: 'Hãy gửi file nhật ký lỗi cho người hỗ trợ:\n' + logf() }).then(() => app.quit());
+  });
   win.on('unresponsive', () => {
     log('unresponsive');
     dialog.showMessageBox(win, { type: 'warning', buttons: ['Tải lại', 'Đợi thêm'], defaultId: 0, title: 'Thiên Thảo', message: 'App không phản hồi. Tải lại trang?' })
@@ -104,6 +125,6 @@ function createWindow() {
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
-  app.whenReady().then(() => { log('start ' + app.getVersion() + ' ' + process.getSystemVersion()); Menu.setApplicationMenu(null); createWindow(); });
+  app.whenReady().then(() => { log('start ' + app.getVersion() + ' ' + process.getSystemVersion() + ' muc=' + LVL); Menu.setApplicationMenu(null); createWindow(); });
   app.on('window-all-closed', () => app.quit());
 }
