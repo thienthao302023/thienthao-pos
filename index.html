@@ -369,8 +369,8 @@ const invProfit=i=>sum(i.lines||[],lineProfit);
 /* Chi tiết tiền lời từng sản phẩm trong hóa đơn (bấm con mắt; chủ tiệm yêu cầu 16/12/2026: bỏ chữ "Tiền lời", chỉ còn con mắt) */
 function pfDetail(ls){const r=(ls||[]).map(l=>{const c=num(l.cost),p=num(l.price),q=num(l.qty)||1,v=lineProfit(l),lo=c&&p<c;
   const t=!c?'tạm 30%':lo?`<span style="color:var(--bad)">−${money(c-p)}</span>`:money(p-c);
-  return `<tr><td class="pfn"><div class="pfl"><span class="pfnm">${esc(l.name)}</span><span class="pft">&nbsp;· ${t}${q>1&&c?'×'+q:''}</span></div></td><td class="r" style="white-space:nowrap;color:${lo?'var(--bad)':'var(--ok)'}"><b>${money(lo?0:v)}</b></td></tr>`}).join('');
- return `<div class="pfd"><table>${r}<tr><td><b>Tổng tiền lời</b></td><td class="r" style="color:var(--ok);white-space:nowrap"><b>${money(sum(ls||[],lineProfit))}</b></td></tr></table></div>`}
+  return `<tr><td class="pfn"><div class="pfl"><span class="pfnm">${esc(l.name)}</span>${q>1||!c||lo?`<span class="pft">&nbsp;· ${t}${q>1&&c?'×'+q:''}</span>`:''}</div></td><td class="r" style="white-space:nowrap;color:${lo?'var(--bad)':'var(--ok)'}"><b>${money(lo?0:v)}</b></td></tr>`}).join('');
+ return `<div class="pfd"><table>${r}<tr><td><b>Tổng</b></td><td class="r" style="color:var(--ok);white-space:nowrap"><b>${money(sum(ls||[],lineProfit))}</b></td></tr></table></div>`}
 
 /* ---- Lịch sử thay đổi (lưu ngay trong hóa đơn / sản phẩm, giữ 100 lần gần nhất) ---- */
 const H=ch=>({ts:Date.now(),by:ui.me||'',ch});
