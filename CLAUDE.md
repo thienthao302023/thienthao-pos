@@ -22,3 +22,11 @@ App POS chạy trên GitHub Pages (`index.html` một file), dữ liệu trên S
 - Mã 13 số cũ do app tạo không đúng số kiểm tra EAN-13; quét mã vạch khớp theo 12 số đầu (`scanItem`). Mã mới tạo đã đúng chuẩn.
 - Giá bán gần đây (`recent`) tìm theo mã hàng hoặc đúng tên hàng.
 - Kiểu giao diện, cỡ chữ… lưu trong trình duyệt từng máy (`tt_set`), không tốn Supabase.
+
+## In tem / in bill trực tiếp (app Android)
+
+- Đang thử nghiệm ở `beta/index.html` (bản sao của `index.html` + mục "6b. IN TEM"). `app.html` là trang mở đầu của app Android: đang chuyển tới `beta/`; khi đưa vào chính thức thì chép phần mới vào `index.html` (bỏ các chỉnh đường dẫn `../` và nhãn "BẢN THỬ" của beta) và đổi `app.html` thành `./`.
+- App Android: `android-app/` (Capacitor, mở thẳng GitHub Pages, user agent có `TTPOSApp`). Bộ in `native/TtPrinterPlugin.java`: `send` (LAN/Bluetooth, gửi nguyên byte), `btList`, `share`. Build bằng `.github/workflows/android.yml` (chỉ khi sửa `android-app/`), APK lên Releases. Cần 3 secret: ANDROID_KEYSTORE_B64, ANDROID_KEY_PASS, ANDROID_KEY_ALIAS.
+- **An toàn máy in:** máy loại Tem CHỈ nhận lệnh TSPL (SIZE/GAP/DIRECTION/REFERENCE/CLS/BITMAP/PRINT), máy loại Bill CHỈ nhận ESC/POS. Không bao giờ gửi ESC/POS tới máy tem (từng làm máy tem chuyển chế độ, phải reset). Không gửi lệnh cài đặt hệ thống.
+- Phần in chỉ đọc dữ liệu, không ghi Supabase. Máy in, khổ tem (`tt_prn`), danh sách in (`tt_pq`) lưu localStorage từng máy.
+- Máy tem: Xprinter XP-365B 203 dpi, 192.168.1.199:9100. Máy bill: ZyWell Zy-Q822 K80 có dao cắt, 192.168.1.198:9100.
