@@ -116,7 +116,10 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 .ii{width:1.15em;height:1.15em;vertical-align:-.2em;margin-right:.3em;flex:none}.io{width:1.3em;height:1.3em;vertical-align:-.25em;flex:none}#ptr svg{width:20px;height:20px;display:block}
 #pqb{position:relative}#pqb i{position:absolute;top:-6px;right:-6px;background:var(--bad);color:#fff;font-style:normal;font-size:10px;font-weight:700;min-width:16px;height:16px;line-height:16px;border-radius:8px;padding:0 3px;text-align:center}#pqb i:empty{display:none}
 .tpv{margin:6px 0;text-align:center}.tpvc{max-width:100%;max-height:320px;border:1px solid var(--bd);border-radius:6px;background:#fff}
-.pqe{display:flex;gap:6px;align-items:center;border-bottom:1px solid var(--bd);padding:6px 0}.pqe .g{flex:1;min-width:0}.pqo{display:flex;gap:4px;margin-top:4px}.pqo select{font-size:12.5px;padding:3px 6px;min-width:0;flex:1}
+.pqe{display:flex;gap:8px;align-items:center;padding:8px 8px 8px 12px;margin-bottom:6px;border-radius:10px;border-left:6px solid var(--kc);background:color-mix(in srgb,var(--kc) 13%,transparent)}.pqe .g{flex:1;min-width:0}.pqe .g b{display:block;font-size:15px}.pqe.last{box-shadow:0 0 0 2px var(--kc)}
+.pqnt{display:block;font-size:13.5px;font-style:italic;color:var(--tx);opacity:.8}.pqx{margin:-4px 0 8px;padding:8px 10px;border-radius:0 0 10px 10px;border-left:6px solid var(--kc);background:color-mix(in srgb,var(--kc) 6%,transparent)}
+.pqn{width:100%;padding:4px 10px;font-size:15px;height:38px}.pqm{display:flex;align-items:center;gap:6px;margin-top:8px}.pqm small{color:var(--mu)}.pqm span{display:flex;gap:6px;flex-wrap:wrap}
+.kdot{width:25px;height:25px;border-radius:50%;border:3px solid transparent;padding:0;cursor:pointer}.kdot.on{border-color:var(--tx);box-shadow:inset 0 0 0 2px #fff}.chip.kc{border-color:var(--kc);color:var(--kc);font-weight:600}.chip.kc.on{background:var(--kc);color:#fff}
 .pfg{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
 .ac .btn[data-act=addok]{min-height:46px;font-size:15px}
 
@@ -139,7 +142,7 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 .inv .g small{font-size:11.5px;white-space:nowrap}
 .inv .r2{text-align:left;white-space:nowrap;width:112px;flex:none}
 .grp{background:color-mix(in srgb,var(--ac) 7%,transparent);border-radius:14px;padding:6px;margin-bottom:6px}
-.grp .gh{display:flex;align-items:center;gap:8px;padding:2px 4px 6px}
+.grp .gh{display:flex;align-items:center;gap:8px;padding:2px 4px 6px;flex-wrap:wrap}.grp .gh .g{flex:1;min-width:140px}
 .grp .gh b{font-size:15px}
 .grp .row{margin-bottom:4px}
 .inv .pb{display:inline-block;margin-top:2px;font-size:11.5px;font-weight:700;padding:1px 7px;border-radius:6px}
@@ -682,9 +685,9 @@ const L={hang:()=>itemRows(0),kho:()=>itemRows(1),thieu:thieuRows,
   if(ui.cc){const c=ui.cc,a=S.inv.filter(i=>(i.cust||'Khách lẻ')===c),p=a.filter(i=>i.status==='pending'),d=sum(a,i=>i.total-i.paid);
    return `<div class="bar"><button class="btn" data-act="chocust" data-v="">${ii(IC.back)}Tất cả đơn chờ</button></div><div class="row" style="cursor:default"><div class="g"><b style="font-size:16px">${esc(c)}</b><small>${a.length} hóa đơn · ${p.length} đơn chờ (${money(sum(p,i=>i.total))})</small></div><div class="r2" style="text-align:right"><small>Đang nợ</small><div class="p" style="color:${d>0?'var(--bad)':'var(--ok)'}">${money(d)}</div></div></div>`+(a.length?a.map(i=>invRow(i)).join(''):empty('Không có hóa đơn'))}
   const a=S.inv.filter(i=>i.status==='pending'&&fi(i));if(!a.length)return empty('Không có hóa đơn chờ xử lý');
-  /* Gom các đơn chờ cùng tên khách; khách có từ 2 đơn trở lên có nút Gộp đơn */
+  /* Gom các đơn chờ cùng tên khách. Chỉ gộp đơn cùng nhóm: đơn trả đúng tiền hóa đơn gộp với nhau, các đơn còn lại gộp với nhau */
   const g=new Map();a.forEach(i=>{const k=i.cust||'Khách lẻ';if(!g.has(k))g.set(k,[]);g.get(k).push(i)});
-  const cr=i=>invRow(i,'chocust');return [...g].map(([c,l])=>l.length<2?cr(l[0]):`<div class="grp"><div class="gh"><div class="g"><b>${esc(c)}</b><small>${l.length} đơn chờ · ${money(sum(l,i=>i.total))}</small></div><button class="btn sm${ui.cd==='m'+c?' d':' p'}" data-act="mrg" data-v="${esc(c)}">${ui.cd==='m'+c?'Xác nhận gộp?':'Gộp đơn'}</button></div>${l.map(cr).join('')}</div>`).join('')}};
+  const cr=i=>invRow(i,'chocust');return [...g].map(([c,l])=>l.length<2?cr(l[0]):`<div class="grp"><div class="gh"><div class="g"><b>${esc(c)}</b><small>${l.length} đơn chờ · ${money(sum(l,i=>i.total))}</small></div>${['no','du'].map(k=>{const n=l.filter(i=>mrgKind(i)===k).length,v=k+':'+c;return n<2?'':`<button class="btn sm${ui.cd==='m'+v?' d':' p'}" data-act="mrg" data-v="${esc(v)}">${ui.cd==='m'+v?'Xác nhận gộp?':`Gộp ${n} đơn ${k==='no'?'còn lại':'trả đủ'}`}</button>`}).join('')}</div>${l.map(cr).join('')}</div>`).join('')}};
 
 const V={
 hang:()=>bar('Tìm mã, tên hàng…',scanBtn),
@@ -773,16 +776,18 @@ A.logout=async()=>{closeM();const st=$('#st');if(st)st.textContent='Đang thoát
  try{await Promise.race([sb.auth.signOut({scope:'local'}),new Promise(r=>setTimeout(r,3000))])}catch(e){}
  try{Object.keys(localStorage).filter(k=>/^sb-.*-auth-token/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}location.reload()};
 A.tab=v=>{ui.ncs=null;const g=GRP.find(x=>x[0]===v);if(g&&tabOf(ui.sub)!==v)ui.sub=ui.gs[v]||g[2][0][0];ui.tab=v;ui.nc=null;ui.q='';ui.lim=60;render();scrollTo(0,0)};
-/* Gộp các đơn chờ của 1 khách vào đơn cũ nhất: cộng sản phẩm (trùng mã + giá thì cộng số lượng), cộng tiền khách trả, nối ghi chú */
-A.mrg=c=>{if(ui.cd!=='m'+c){ui.cd='m'+c;return renderList()}ui.cd=null;
- const l=S.inv.filter(i=>i.status==='pending'&&(i.cust||'Khách lẻ')===c).sort((x,y)=>x.ts-y.ts);if(l.length<2)return renderList();
+/* Nhóm đơn để gộp: 'du' = khách trả đúng bằng tiền hóa đơn; 'no' = mọi đơn còn lại (thiếu, dư, nợ, chỉ trả tiền…) */
+const mrgKind=i=>{const t=i.total||0,p=i.paid||0;return t>0&&p===t?'du':'no'};
+/* Gộp các đơn chờ CÙNG NHÓM (trả đủ / còn lại) của 1 khách vào đơn cũ nhất: cộng sản phẩm (trùng mã + giá thì cộng số lượng), cộng tiền khách trả, nối ghi chú */
+A.mrg=v=>{if(ui.cd!=='m'+v){ui.cd='m'+v;return renderList()}ui.cd=null;const k=v.slice(0,2),c=v.slice(3);
+ const l=S.inv.filter(i=>i.status==='pending'&&(i.cust||'Khách lẻ')===c&&mrgKind(i)===k).sort((x,y)=>x.ts-y.ts);if(l.length<2)return renderList();
  const tg=l[0],rest=l.slice(1),lines=[];
  for(const i of l)for(const x0 of i.lines||[]){const x={...x0,at:x0.at||i.ts},o=lines.find(y=>y.code===x.code&&y.name===x.name&&y.price===x.price);if(o){o.qty+=x.qty;o.at=Math.min(o.at,x.at)}else lines.push(x)}
  const total=sum(lines,x=>x.price*x.qty),paid=sum(l,i=>i.paid||0),note=[...new Set(l.map(i=>(i.note||'').trim()).filter(Boolean))].join('; ');
  updInv(tg.id,{lines,total,profit:sum(lines,lineProfit),paid,note,hist:addHist(tg,[`Gộp đơn: ${rest.map(i=>(i.no||i.id)+' ('+money(i.total)+')').join(', ')}`,`Tổng tiền: ${money(tg.total)} → ${money(total)}`])});
- logAct({k:'inv',ref:tg.id,name:c,mrg:1,ch:[`Gộp ${l.length} đơn chờ vào đơn ${tg.no||tg.id} (${dt(tg.ts)})`,...rest.map(b=>`Xóa đơn ${b.no||b.id}: ${money(b.total)} (${dt(b.ts)})`),`Tổng sau gộp: ${money(total)}`],snaps:l.map(i=>({...i}))});
+ logAct({k:'inv',ref:tg.id,name:c,mrg:1,ch:[`Gộp ${l.length} đơn ${k==='no'?'còn lại':'trả đủ'} vào đơn ${tg.no||tg.id} (${dt(tg.ts)})`,...rest.map(b=>`Xóa đơn ${b.no||b.id}: ${money(b.total)} (${dt(b.ts)})`),`Tổng sau gộp: ${money(total)}`],snaps:l.map(i=>({...i}))});
  for(const b of rest)rmInv(b.id);
- toast(`Đã gộp ${l.length} đơn của ${c}`)};
+ toast(`Đã gộp ${l.length} đơn ${k==='no'?'còn lại':'trả đủ'} của ${c}`)};
 A.ncust=v=>{ui.nc=v||null;render();scrollTo(0,0)};
 A.chocust=id=>{const i=id&&(S.inv.find(x=>x.id===id)||INV[id]);ui.cc=i?(i.cust||'Khách lẻ'):null;render();scrollTo(0,0)};
 ui.gs={};
@@ -1398,8 +1403,9 @@ ${prns('label').length>1?`<label>Máy in</label>${prnSel('pt_pr','label',t.pr,'u
 async function ptPv(){const t=ui.pt,el=$('#pt_pv');if(!t||!el)return;const c=ptCell();if(!c)return;const p=prof(t.prof),n=Math.max(1,t.qty|0),cells=Array.from({length:Math.min(n,p.cols)},()=>({...c}));await prepTem(cells);if($('#pt_pv')===el)showPv(el,p,cells,n)}
 A.pttpl=v=>{ui.pt.tpl=v;ui.pt.prof=v==='text'?PS.pText:PS.pBar;ptRender()};
 A.ptq=v=>{ui.pt.qty=Math.max(1,(ui.pt.qty|0)+ +v);const e=$('#pt_q');if(e)e.value=ui.pt.qty;ptPv()};
-function pqAdd(e){const it=e.kind==='item'?IDX.get(e.id):null;if(it){e.code=it.code;e.name=it.name}
- const o=PQ.find(x=>x.kind===e.kind&&x.tpl===e.tpl&&x.prof===e.prof&&(e.kind==='item'?x.id===e.id:x.text===e.text));if(o)o.qty=(+o.qty||0)+(+e.qty||1);else PQ.push({k:uid(),...e,qty:+e.qty||1});pqSave()}
+function pqAdd(e){const it=e.kind==='item'?IDX.get(e.id):null;if(it){e.code=it.code;e.name=it.name}e.note=(e.note||'').trim();
+ const o=PQ.find(x=>x.kind===e.kind&&x.tpl===e.tpl&&x.prof===e.prof&&(x.note||'')===e.note&&(e.kind==='item'?x.id===e.id:e.kind==='free'?x.name===e.name&&(x.code||'')===(e.code||''):x.text===e.text));
+ if(o)o.qty=(+o.qty||0)+(+e.qty||1);else PQ.push({k:uid(),...e,qty:+e.qty||1});pqSave();return o||PQ[PQ.length-1]}
 A.ptadd=()=>{const t=ui.pt;pqAdd({kind:'item',id:t.id,tpl:t.tpl,prof:t.prof,qty:t.qty});closeM();toast('Đã thêm '+t.qty+' tem vào danh sách in')};
 A.ptgo=async v=>{const t=ui.pt,c=ptCell();if(!c)return;const p=prof(t.prof),n=Math.max(1,t.qty|0);
  if(v!=='force'&&p.cols>1&&n%p.cols)return M(`<h3>Số tem lẻ</h3><p>In ${n} tem khổ <b>${esc(p.name)}</b> (${p.cols} tem/hàng) thì <b>${p.cols-n%p.cols} tem cuối bỏ trống</b>.</p><div class="ac"><button class="btn" data-act="ptodd">Thêm món khác cho chẵn</button><button class="btn p" data-act="ptgo" data-v="force">In luôn</button></div><div class="ac"><button class="btn" data-act="ptback">Quay lại</button></div>`);
@@ -1408,36 +1414,102 @@ A.ptgo=async v=>{const t=ui.pt,c=ptCell();if(!c)return;const p=prof(t.prof),n=Ma
 A.ptback=()=>ptRender();
 A.ptodd=()=>{const t=ui.pt;pqAdd({kind:'item',id:t.id,tpl:t.tpl,prof:t.prof,qty:t.qty});closeM();A.tab('hang');toast('Đã thêm vào danh sách in. Chọn thêm món khác, rồi bấm nút máy in phía trên để in')};
 
-/* ---- Danh sách in (in hàng loạt, chữ tự do) ---- */
-const pqCell=e=>{if(e.kind==='text')return{tpl:'text',text:e.text};const it=IDX.get(e.id)||{code:e.code||'',name:e.name||''};return{tpl:e.tpl,code:it.code,name:it.name,text:it.name}};
-A.pq=()=>{M(`<div class="mh"><h3>Danh sách in tem</h3><button class="btn sm" data-act="close" style="flex:none">Đóng</button></div>
-<div style="display:flex;gap:6px"><input id="pq_q" type="search" placeholder="Tìm mã, tên hàng để thêm…" oninput="pqFind()" autocomplete="off" style="flex:1"><button class="btn" data-act="pqscan" aria-label="Quét mã">${io(IC.cam)}</button></div><div id="pq_r"></div>
-<div class="chips" style="margin:6px 0"><button class="btn chip" data-act="pqtxt">+ Chữ tự do</button></div><div id="pq_t"></div>
+/* ---- Màn In tem (danh sách in hàng loạt) ----
+   - Súng bắn mã vạch (gõ mã + Enter): bắn là thêm vào danh sách, bắn lại cùng món thì +1 tem.
+     Nhận được cả khi không bấm vào ô nhập (bắt phím gõ nhanh kết thúc bằng Enter).
+   - Ghi chú: tên in ra thành "Tên (ghi chú)", mã hàng giữ nguyên. Áp dụng cho tem mã vạch và tem chữ.
+   - Tên ngoài danh sách hàng (kind 'free'): tên + mã tùy chọn (có mã mới in được kiểu mã vạch). */
+const withNote=(n,nt)=>(nt=(nt||'').trim())?`${n} (${nt})`:n;
+const pqCell=e=>{if(e.kind==='text')return{tpl:'text',text:withNote(e.text,e.note)};
+ if(e.kind==='free'){const nm=withNote(e.name||'',e.note),bar=e.tpl==='bar'&&e.code;return{tpl:bar?'bar':'text',code:e.code||'',name:nm,text:nm}}
+ const it=IDX.get(e.id)||{code:e.code||'',name:e.name||''},nm=withNote(it.name,e.note);return{tpl:e.tpl,code:it.code,name:nm,text:nm}};
+const pqName=e=>e.kind==='text'?e.text:e.kind==='free'?e.name:((IDX.get(e.id)||e).name||'');
+/* 3 kiểu tem, mỗi kiểu 1 màu (đổi màu ở Hệ thống → Máy in): Mã (mã vạch, tem nhỏ) · Tên nhỏ (chữ, tem nhỏ) · Tem lớn */
+const pBig=p=>p.h>=40||p.w>=50;
+const KCOL={ma:'#16a34a',ten:'#2563eb',lon:'#d4a106'},KPAL=['#16a34a','#2563eb','#d4a106','#dc2626','#9333ea','#ea580c','#0891b2','#db2777','#64748b'];
+const KD={ma:['Mã'],ten:['Tên nhỏ'],lon:['Tem lớn']};
+const kcol=k=>(PS.kcol&&PS.kcol[k])||KCOL[k];
+const pkKind=e=>pBig(prof(e.prof))?'lon':pqCell(e).tpl==='bar'?'ma':'ten';
+const smallProf=id=>{const p=prof(id);return pBig(p)?(PS.profiles.find(x=>!pBig(x))||p).id:p.id};
+const bigProf=()=>{const p=PS.profiles.find(pBig);return p?p.id:null};
+const hasCode=e=>e.kind==='item'||(e.kind==='free'&&!!e.code);
+function kindSet(e,k){if(k==='ma'&&!hasCode(e))k='ten';if(k==='lon'&&!bigProf())k='ma';if(k==='ma'&&!hasCode(e))k='ten';
+ if(k==='ma'){e.tpl='bar';e.prof=smallProf(PS.pBar)}else if(k==='ten'){e.tpl='text';e.prof=smallProf(PS.pText)}else{e.prof=bigProf();e.tpl=hasCode(e)?'bar':'text'}return e}
+ui.pqk=(()=>{try{return localStorage.getItem('tt_pqk')||'ma'}catch(e){return 'ma'}})();
+const kChip=(k,on,act,v)=>`<button class="btn chip kc${on?' on':''}" style="--kc:${kcol(k)}" data-act="${act}" data-v="${v}">${KD[k][0]}</button>`;
+const kinds=()=>Object.keys(KD).filter(k=>k!=='lon'||bigProf());
+A.pq=()=>{ui.pqOpen=null;M(`<div class="mh"><h3>In tem</h3><button class="btn sm" data-act="close" style="flex:none">Đóng</button></div>
+<div style="display:flex;gap:6px"><input id="pq_q" type="search" enterkeyhint="go" placeholder="Bắn mã vạch, hoặc gõ mã / tên để tìm" oninput="pqFind()" onkeydown="pqKey(event)" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;height:44px;font-size:16px"><button class="btn" style="height:44px" data-act="pqscan" aria-label="Quét bằng camera">${io(IC.cam)}</button></div>
+<div id="pq_r"></div>
+<div class="pqm"><small>Bắn vào:</small><span id="pq_m"></span></div>
+<div id="prst" class="mu" style="min-height:18px;margin:2px 2px 4px"></div>
 <div id="pq_l"></div>
-${prns('label').length>1?`<label>Máy in</label>${prnSel('pq_pr','label',ui.pqp,'ui.pqp=this.value')}`:''}<div id="prst" class="mu"></div>
-<div class="ac"><button class="btn" data-act="pqxl">${ii(IC.down)}Xuất Excel</button><button class="btn" data-act="pqclr">Xóa hết</button><button class="btn p" data-act="pqgo">${ii(IC.print)}In tất cả</button></div>`);pqList()};
-function pqFind(){const r=$('#pq_r');if(!r)return;const tk=nrm(($('#pq_q')||{}).value||'').trim().split(/\s+/).filter(Boolean);if(!tk.length){r.innerHTML='';return}
- const out=[];for(const it of S.items){const s=nrm(it.name+' '+it.code);if(tk.every(t=>s.includes(t))){out.push(it);if(out.length>=8)break}}
+<div class="chips" style="margin:6px 0"><button class="btn chip" data-act="pqfree">+ Tên ngoài danh sách hàng</button></div><div id="pq_t"></div>
+${prns('label').length>1?`<label>Máy in</label>${prnSel('pq_pr','label',ui.pqp,'ui.pqp=this.value')}`:''}
+<div class="ac"><button class="btn" data-act="pqxl">${ii(IC.down)}Xuất Excel</button><button class="btn" data-act="pqclr">Xóa hết</button><button class="btn p" data-act="pqgo">${ii(IC.print)}In tất cả</button></div>`);pqMode();pqList();
+ /* Máy có súng bắn mã / bàn phím: để sẵn con trỏ ở ô nhập. Điện thoại cảm ứng thì không tự mở bàn phím */
+ if(!matchMedia('(pointer:coarse)').matches){const q=$('#pq_q');if(q)q.focus()}};
+function pqMode(){const m=$('#pq_m');if(m)m.innerHTML=kinds().map(k=>kChip(k,ui.pqk===k,'pqk',k)).join('')}
+A.pqk=k=>{ui.pqk=k;try{localStorage.setItem('tt_pqk',k)}catch(e){}pqMode()};
+function pqFind(){const r=$('#pq_r');if(!r)return;const tk=nrm(($('#pq_q')||{}).value||'').trim().split(/\s+/).filter(Boolean);if(!tk.length){r.innerHTML='';ui.pqR=[];return}
+ const out=[];for(const it of S.items){const s=nrm(it.name+' '+it.code);if(tk.every(t=>s.includes(t))){out.push(it);if(out.length>=8)break}}ui.pqR=out;
  r.innerHTML=out.length?out.map(it=>`<div class="row" data-act="pqadd" data-v="${esc(it.id)}"><div class="g"><b>${esc(it.name)}</b><small>${esc(it.code)}</small></div><span class="btn sm p">+ Thêm</span></div>`).join(''):'<div class="mu">Không tìm thấy</div>'}
+/* Thêm 1 tem cho món hàng theo kiểu đang chọn ở "Bắn vào": món đã có dòng cùng kiểu thì cộng vào dòng gần nhất (giữ ghi chú) */
+function pqBump(it){let e=null;for(let i=PQ.length-1;i>=0;i--)if(PQ[i].kind==='item'&&PQ[i].id===it.id&&pkKind(PQ[i])===ui.pqk){e=PQ[i];break}
+ if(e)e.qty=(+e.qty||0)+1;else{e=kindSet({k:uid(),kind:'item',id:it.id,code:it.code,name:it.name,note:'',qty:1},ui.pqk);PQ.push(e)}
+ pqSave();ui.pqLast=e.k;pqList();say(withNote(it.name,e.note)+' · '+KD[pkKind(e)][0]+': '+e.qty+' tem')}
+function pqScanTxt(txt){txt=String(txt||'').trim();if(!txt)return;const it=scanItem(txt);
+ if(it)pqBump(it);else{say('Không có mã '+txt+' trong kho hàng',1);try{navigator.vibrate&&navigator.vibrate([80,60,80])}catch(e){}}}
+/* Enter trong ô nhập (súng bắn tự gửi Enter): đúng mã → thêm; không đúng mã mà tìm ra đúng 1 món → thêm món đó */
+function pqKey(ev){if(ev.key!=='Enter'||ev.isComposing)return;ev.preventDefault();ev.stopPropagation();const q=ev.target,v=q.value.trim();if(!v)return;
+ const it=scanItem(v);if(it)pqBump(it);else{pqFind();if(ui.pqR&&ui.pqR.length===1)pqBump(ui.pqR[0]);else if(ui.pqR&&ui.pqR.length)return say('Có '+ui.pqR.length+' món khớp, bấm chọn món cần in',1);else{say('Không có mã '+v+' trong kho hàng',1);try{navigator.vibrate&&navigator.vibrate([80,60,80])}catch(e){}}}
+ q.value='';const r=$('#pq_r');if(r)r.innerHTML=''}
+/* Bắt súng bắn mã khi con trỏ không nằm trong ô nhập: phím gõ liên tục rất nhanh, kết thúc bằng Enter */
+(()=>{let buf='',t0=0;document.addEventListener('keydown',e=>{if(!$('#pq_q')||$('#modal').hidden)return;const t=e.target;if(t&&t.matches&&t.matches('input,textarea,select'))return;
+ const now=Date.now();if(now-t0>100)buf='';t0=now;
+ if(e.key==='Enter'){if(buf.length>=3){e.preventDefault();e.stopImmediatePropagation();pqScanTxt(buf)}buf='';return}
+ if(e.key&&e.key.length===1&&!e.ctrlKey&&!e.altKey&&!e.metaKey)buf+=e.key},true)})();
+/* Mỗi dòng chỉ hiện tên + ghi chú, tô màu theo kiểu tem. Bấm vào dòng để sửa ghi chú / đổi kiểu / xóa */
 function pqList(){const l=$('#pq_l');if(!l)return;
- if(!PQ.length){l.innerHTML='<div class="mu" style="margin:8px 0">Chưa có tem nào. Tìm hàng ở trên, hoặc bấm + Chữ tự do.</div>';return}
+ if(!PQ.length){l.innerHTML='<div class="mu" style="margin:8px 0">Chưa có tem nào. Bắn mã vạch hoặc tìm hàng ở trên.</div>';return}
  const sm={};PQ.forEach(e=>{const p=prof(e.prof);sm[p.id]=(sm[p.id]||0)+(+e.qty||0)});
- l.innerHTML=PQ.map((e,i)=>{const it=e.kind==='item'?IDX.get(e.id):null,nm=e.kind==='text'?e.text:(it?it.name:e.name);
-  return `<div class="pqe"><div class="g"><b>${esc(nm||'').replace(/\n/g,' / ')}</b><small>${e.kind==='text'?'Chữ tự do':esc(it?it.code:e.code||'')+(it?'':' · đã xóa khỏi kho')}</small><div class="pqo">${e.kind==='item'?`<select onchange="pqSet(${i},'tpl',this.value)"><option value="bar"${e.tpl==='bar'?' selected':''}>Mã vạch</option><option value="text"${e.tpl==='text'?' selected':''}>Chữ</option></select>`:''}${profSel('',prof(e.prof).id,`pqSet(${i},'prof',this.value)`)}</div></div>
-<div class="q">${stpB('pqq',i+',-1','−')}<b style="min-width:30px;text-align:center">${e.qty}</b>${stpB('pqq',i+',1','+')}</div><button class="btn sm" data-act="pqdel" data-v="${i}" aria-label="Xóa">${io(IC.x)}</button></div>`}).join('')
-  +`<div class="card" style="padding:8px 10px;margin-top:8px">${Object.entries(sm).map(([k,n])=>{const p=prof(k);return `<div><b>${esc(p.name)}</b>: ${tInfo(p,n)}</div>`}).join('')}</div>`}
-function pqSet(i,k,v){if(!PQ[i])return;PQ[i][k]=v;pqSave();pqList()}
-A.pqadd=id=>{const it=IDX.get(id);if(!it)return;pqAdd({kind:'item',id,tpl:'bar',prof:PS.pBar,qty:1});pqList();toast('Đã thêm: '+it.name)};
-A.pqq=v=>{const [i,d]=v.split(',').map(Number);if(!PQ[i])return;PQ[i].qty=Math.max(1,(+PQ[i].qty||0)+d);pqSave();pqList()};
-A.pqdel=v=>{PQ.splice(+v,1);pqSave();pqList()};
+ l.innerHTML=PQ.map((e,i)=>{const k=pkKind(e),op=ui.pqOpen===e.k,gone=e.kind==='item'&&!IDX.get(e.id);
+  return `<div class="pqe${ui.pqLast===e.k?' last':''}" style="--kc:${kcol(k)}"><div class="g" data-act="pqopen" data-v="${e.k}" style="cursor:pointer"><b>${esc(pqName(e)).replace(/\n/g,' / ')}</b>${e.note?`<small class="pqnt">${esc(e.note)}</small>`:''}${gone?'<small style="color:var(--bad)">Đã xóa khỏi kho</small>':''}</div>
+<div class="q">${stpB('pqq',i+',-1','−')}<b style="min-width:30px;text-align:center">${e.qty}</b>${stpB('pqq',i+',1','+')}</div></div>
+${op?`<div class="pqx" style="--kc:${kcol(k)}"><input class="pqn" value="${esc(e.note||'')}" placeholder="Ghi chú (VD: trắng)" onchange="pqSet(${i},'note',this.value.trim())" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}">
+<div class="chips" style="margin:6px 0">${kinds().filter(x=>x!=='ma'||hasCode(e)).map(x=>kChip(x,x===k,'pqkind',i+','+x)).join('')}</div>
+<div id="pq_pv" class="tpv"></div><div class="ac" style="margin-top:2px"><button class="btn sm d" data-act="pqdel" data-v="${i}">Xóa dòng</button><button class="btn sm" data-act="pqopen" data-v="${e.k}">Xong</button></div></div>`:''}`}).join('')
+  +`<div class="mu" style="margin:6px 2px">${Object.entries(sm).map(([k,n])=>{const p=prof(k);return `<b>${esc(p.name)}</b>: ${tInfo(p,n)}`}).join('<br>')}</div>`;if(ui.pqOpen)pqPv()}
+/* Xem trước tem của dòng đang mở */
+async function pqPv(){const el=$('#pq_pv');if(!el)return;const e=PQ.find(x=>x.k===ui.pqOpen);if(!e){el.innerHTML='';return}
+ const p=prof(e.prof),c=pqCell(e),cells=[c];await prepTem(cells);if($('#pq_pv')!==el)return;showPv(el,p,cells,0)}
+function pqSet(i,k,v){if(!PQ[i])return;PQ[i][k]=v;ui.pqLast=PQ[i].k;pqSave();pqList()}
+A.pqopen=k=>{ui.pqOpen=ui.pqOpen===k?null:k;pqList()};
+A.pqkind=v=>{const [i,k]=v.split(',');const e=PQ[+i];if(!e)return;kindSet(e,k);ui.pqLast=e.k;
+ /* đổi kiểu mà trùng 1 dòng khác (cùng món, cùng ghi chú, cùng kiểu) thì gộp số tem lại */
+ const d=PQ.find(x=>x!==e&&x.kind===e.kind&&(x.kind==='item'?x.id===e.id:x.kind==='free'?x.name===e.name&&(x.code||'')===(e.code||''):x.text===e.text)&&(x.note||'')===(e.note||'')&&x.tpl===e.tpl&&x.prof===e.prof);
+ if(d){d.qty=(+d.qty||0)+(+e.qty||0);PQ.splice(+i,1);ui.pqOpen=d.k;ui.pqLast=d.k}pqSave();pqList()};
+A.pqadd=id=>{const it=IDX.get(id);if(!it)return;pqBump(it);const q=$('#pq_q');if(q){q.value=''}const r=$('#pq_r');if(r)r.innerHTML=''};
+A.pqq=v=>{const [i,d]=v.split(',').map(Number);if(!PQ[i])return;PQ[i].qty=Math.max(1,(+PQ[i].qty||0)+d);ui.pqLast=PQ[i].k;pqSave();pqList()};
+A.pqdel=v=>{PQ.splice(+v,1);ui.pqOpen=null;pqSave();pqList()};
 A.pqclr=()=>{if(!PQ.length)return;if(ui.cd!=='pqclr'){ui.cd='pqclr';return say('Bấm Xóa hết lần nữa để xóa toàn bộ danh sách',1)}ui.cd=null;PQ=[];pqSave();pqList();say('')};
-A.pqtxt=()=>{const t=$('#pq_t');if(!t)return;if(t.innerHTML){t.innerHTML='';return}
- t.innerHTML=`<div class="card" style="padding:10px;margin-bottom:6px"><label>Chữ cần in (xuống dòng được)</label><textarea id="pq_tx" rows="3" placeholder="VD: Thiên Thảo" style="width:100%"></textarea><label>Khổ tem</label>${profSel('pq_tp',PS.pText,'')}<label>Số tem</label><input id="pq_tq" inputmode="numeric" value="1" style="width:80px"><div class="ac"><button class="btn p" data-act="pqtadd">Thêm vào danh sách</button></div></div>`;setTimeout(()=>{const e=$('#pq_tx');if(e)e.focus()},50)};
-A.pqtadd=()=>{const tx=(($('#pq_tx')||{}).value||'').trim();if(!tx)return say('Nhập chữ cần in',1);pqAdd({kind:'text',text:tx,tpl:'text',prof:($('#pq_tp')||{}).value||PS.pText,qty:Math.max(1,num(($('#pq_tq')||{}).value))});$('#pq_t').innerHTML='';pqList();say('Đã thêm chữ tự do')};
-A.pqscan=()=>scanModal(txt=>{closeM();const it=scanItem(txt);A.pq();if(it){A.pqadd(it.id)}else toast('Không tìm thấy mã '+txt)},'pq');
+A.pqfree=()=>{const t=$('#pq_t');if(!t)return;if(t.innerHTML){t.innerHTML='';return}
+ t.innerHTML=`<div class="card" style="padding:10px;margin-bottom:6px"><label>Tên cần in</label><textarea id="pq_fn" rows="2" placeholder="VD: Gương chiếu hậu" style="width:100%"></textarea>
+<label>Ghi chú</label><input id="pq_fo" autocomplete="off" placeholder="VD: trắng">
+<label>Mã hàng (không bắt buộc, có mã mới in được kiểu Mã)</label><input id="pq_fc" autocomplete="off" autocapitalize="characters" placeholder="Để trống nếu chỉ in tên">
+<label>Số tem</label><input id="pq_fq" inputmode="numeric" value="1" style="width:80px">
+<div class="mu" style="margin-top:6px">Kiểu tem theo mục "Bắn vào" đang chọn, đổi lại được sau.</div>
+<div class="ac"><button class="btn p" data-act="pqfadd">Thêm vào danh sách</button></div></div>`;setTimeout(()=>{const e=$('#pq_fn');if(e)e.focus()},50)};
+A.pqfadd=()=>{const g=id=>(($(id)||{}).value||'').trim(),nm=g('#pq_fn'),code=g('#pq_fc').toUpperCase();if(!nm)return say('Nhập tên cần in',1);
+ const e=pqAdd(kindSet({kind:'free',name:nm,code,note:g('#pq_fo'),qty:Math.max(1,num(g('#pq_fq')))},ui.pqk));ui.pqLast=e.k;$('#pq_t').innerHTML='';pqList();say('Đã thêm: '+withNote(nm,e.note))};
+/* Hệ thống → Máy in: chọn màu cho từng kiểu tem (lưu trên máy này) */
+const kcolCard=()=>`<div class="card" style="padding:12px;margin-bottom:8px"><b style="font-size:15px;display:block">${ii(IC.pal)}Màu kiểu tem (màn In tem)</b>
+${Object.keys(KD).map(k=>`<div style="display:flex;align-items:center;gap:8px;margin-top:8px"><b style="min-width:70px;color:${kcol(k)}">${KD[k][0]}</b><span style="display:flex;gap:6px;flex-wrap:wrap">${KPAL.map(c=>`<button class="kdot${kcol(k)===c?' on':''}" style="background:${c}" data-act="kcol" data-v="${k},${c}" aria-label="Chọn màu"></button>`).join('')}</span></div>`).join('')}</div>`;
+A.kcol=v=>{const [k,c]=v.split(',');PS.kcol={...(PS.kcol||{}),[k]:c};psSave();render()};
+A.pqscan=()=>scanModal(txt=>{closeM();A.pq();pqScanTxt(txt)},'pq');
 A.pqxl=async()=>{if(!PQ.length)return say('Danh sách in đang trống',1);try{await loadXlsx()}catch(e){return say('Không tải được thư viện Excel',1)}
- const rows=PQ.map(e=>{const c=pqCell(e);return{'Mã hàng':e.kind==='text'?'':c.code,'Tên hàng / Nội dung':e.kind==='text'?e.text:c.name,'Kiểu tem':c.tpl==='text'?'Chữ':'Mã vạch','Khổ tem':prof(e.prof).name,'Số lượng':+e.qty||1}});
- const ws=XLSX.utils.json_to_sheet(rows);ws['!cols']=[{wch:18},{wch:40},{wch:10},{wch:16},{wch:9}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'In tem');
+ const rows=PQ.map(e=>{const c=pqCell(e);return{'Mã hàng':c.code||'','Tên hàng / Nội dung':c.tpl==='text'?c.text:c.name,'Ghi chú':e.note||'','Kiểu tem':KD[pkKind(e)][0],'Khổ tem':prof(e.prof).name,'Số lượng':+e.qty||1}});
+ const ws=XLSX.utils.json_to_sheet(rows);ws['!cols']=[{wch:18},{wch:40},{wch:14},{wch:10},{wch:16},{wch:9}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'In tem');
  saveFile('Danh sach in tem.xlsx',new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))};
 A.pqgo=()=>{if(!PQ.length)return say('Danh sách in đang trống',1);const g=[];
  for(const e of PQ){const p=prof(e.prof),c=pqCell(e);let x=g.find(y=>y.p===p.id);if(!x)g.push(x={p:p.id,cells:[]});for(let k=0;k<(+e.qty||1);k++)x.cells.push({...c})}
@@ -1467,7 +1539,7 @@ ${PS.printers.map(p=>`<div class="row" style="cursor:default"><div class="g"><b>
 <div class="card" style="padding:12px;margin-bottom:8px"><b style="font-size:15px">${ii(IC.rcpt)}Khổ tem</b>
 ${PS.profiles.map(p=>`<div class="row" style="cursor:default"><div class="g"><b>${esc(p.name)}</b><small>${p.w}×${p.h} mm · ${p.cols} tem/hàng · khe ${p.gap} mm${+p.rot?' · xoay '+p.rot+'°':''}${+p.off?' · dừng '+(p.off>0?'+':'')+p.off+' mm':''}</small></div><button class="btn sm" data-act="pfedit" data-v="${esc(p.id)}">Sửa</button></div>`).join('')}
 <div class="ac"><button class="btn" data-act="pfedit" data-v="">+ Thêm khổ tem</button></div></div>
-<div class="card" style="padding:12px;margin-bottom:8px"><b style="font-size:15px;display:block">${ii(IC.font)}Nội dung tem</b>
+${kcolCard()}<div class="card" style="padding:12px;margin-bottom:8px"><b style="font-size:15px;display:block">${ii(IC.font)}Nội dung tem</b>
 <label>Dòng chữ đầu tem mã vạch</label><input value="${esc(PS.head)}" placeholder="${esc(((S.cfg||{}).name||'').trim()||'PHỤ TÙNG THIÊN THẢO')}" onchange="PS.head=this.value;psSave()" style="width:100%"><div class="mu">Để trống thì dùng tên cửa hàng.</div>
 <label>Phông chữ tem mã vạch</label>${fontSel(PS.fBar,'PS.fBar=this.value;psSave()')}
 <label>Phông chữ tem chữ</label>${fontSel(PS.fText,'PS.fText=this.value;psSave()')}
