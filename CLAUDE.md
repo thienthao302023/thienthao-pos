@@ -49,6 +49,7 @@ App POS chạy trên GitHub Pages (`index.html` một file), dữ liệu trên S
 - Tab Hóa đơn: bấm vào TÊN KHÁCH (gạch chấm, `.hcn`, `A.hdcust`) → chỉ hiện hóa đơn của khách đó (`ui.hc`), nút "Tất cả hóa đơn" để quay lại; bấm chỗ khác trên dòng vẫn mở hóa đơn. Đổi tab / nút Quay lại xóa lọc.
 - Chờ xử lý: bấm 1 khách (`ui.cc`) chỉ hiện nút "Tất cả đơn chờ" + danh sách hóa đơn của khách, không có dòng tổng công nợ (chủ tiệm bỏ 16/12/2026).
 
+- Nhật ký gộp đơn (16/12/2026): hiện "Gộp N đơn chờ:" + từng đơn "Đơn <ngày giờ>: <tiền> · khách trả <tiền>" + "Sau gộp: <tiền> · khách trả <tiền> (giữ lại đơn <ngày giờ>)" – dựng từ `snaps` (`mrgLines`/`mrgHtml`) nên nhật ký cũ cũng hiện đủ; không ghi mã hóa đơn.
 - Chỉ gộp đơn chờ cùng khách, theo 2 nhóm (`mrgKind`): 'du' = trả đúng bằng tiền hóa đơn; 'no' = mọi đơn còn lại (thiếu, dư, nợ, chỉ trả tiền). Mỗi nhóm có nút riêng khi có ≥2 đơn. Bill đơn gộp in như đơn thường (đã thử tách theo đơn gốc nhưng chủ tiệm bỏ).
 
 ## Nợ NCC (tab con trong Báo cáo, nợ với công ty cung cấp hàng)
