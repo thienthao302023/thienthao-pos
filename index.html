@@ -1663,6 +1663,9 @@ document.addEventListener('click',e=>{if(e.target.id==='modal'){const o=downOut;
 let qt=0;
 document.addEventListener('input',e=>{const t=e.target,id=t.id;
  if(id==='ap'||id==='le_p'||id==='f_cost'||id==='f_price'||id==='amt'||id==='tp_'||t.dataset.ip||t.dataset.kq||t.dataset.lf==='price'){const n=num(t.value);t.value=n?fmt(n):''}   // tự thêm dấu chấm ngăn cách tiền
+ if(id==='amt'&&t.dataset.pp&&INV[t.dataset.pp]){   // Khách trả: cập nhật ngay khi gõ để hiện nút "Lưu thay đổi" (không cần bấm ra ngoài)
+  const empty=!t.value;t.blur();   // blur → sự kiện change → setPaid (vẽ lại bảng); gọi thẳng setPaid sẽ bị vẽ lại 2 lần chồng nhau
+  const a=$('#amt');if(a){if(empty)a.value='';a.focus();const L=a.value.length;try{a.setSelectionRange(L,L)}catch(_){}}}
  if(id==='q'){ui.q=t.value;ui.lim=60;clearTimeout(qt);qt=setTimeout(renderList,150)}
  else if(id==='iq')A.irs();
  else if(id==='le_p')leCostShow();
