@@ -190,6 +190,8 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 .mb label{display:block;font-size:12px;color:var(--mu);margin-top:4px}
 .mb input,.mb textarea{width:100%;scroll-margin-top:80px}
 .mh{display:flex;align-items:center;justify-content:space-between;gap:8px}
+/* Chi tiết hóa đơn: cao tối đa 65% màn hình, nằm giữa (chủ tiệm chọn 16/12/2026); khi mở bàn phím vẫn theo kiểu .kb */
+.mb[data-k^="i:"]{max-height:65%;margin-bottom:0}
 #modal.kb{align-items:flex-start}
 #modal.kb .mb{max-height:100%;margin-bottom:0;border-radius:0 0 14px 14px;padding-bottom:65vh}
 
