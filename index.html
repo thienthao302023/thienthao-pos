@@ -1442,7 +1442,7 @@ function kindSet(e,k){if(k==='ma'&&!hasCode(e))k='ten';if(k==='lon'&&!bigProf())
 ui.pqk=(()=>{try{return localStorage.getItem('tt_pqk')||'ma'}catch(e){return 'ma'}})();
 const kChip=(k,on,act,v,n)=>`<button class="btn chip kc${on?' on':''}" style="--kc:${kcol(k)}" data-act="${act}" data-v="${v}">${KD[k][0]}${n!=null?`<i class="kn">${n}</i>`:''}</button>`;
 const kinds=()=>Object.keys(KD).filter(k=>k!=='lon'||bigProf());
-A.pq=()=>{ui.pqOpen=null;M(`<div class="mh"><h3>In tem</h3><button class="btn sm" data-act="close" style="flex:none">Đóng</button></div>
+A.pq=()=>{ui.pqOpen=null;if(PS.snd!==false){const f=(SOK[+PS.sOk||0]||[])[1],g=(SER[+PS.sEr||0]||[])[1];[f,g].forEach(u=>{if(typeof u==='string')try{sndLoad(u)}catch(e){}})}M(`<div class="mh"><h3>In tem</h3><button class="btn sm" data-act="close" style="flex:none">Đóng</button></div>
 <div style="display:flex;gap:6px"><input id="pq_q" type="search" enterkeyhint="go" placeholder="Bắn mã vạch, hoặc gõ mã / tên để tìm" oninput="pqFind()" onkeydown="pqKey(event)" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;height:44px;font-size:16px"><button class="btn" style="height:44px" data-act="pqscan" aria-label="Quét bằng camera">${io(IC.cam)}</button></div>
 <div id="pq_r"></div>
 <div class="pqm"><small>Bắn vào:</small><span id="pq_m"></span></div>
@@ -1462,9 +1462,13 @@ function pqFind(){const r=$('#pq_r');if(!r)return;const tk=nrm(($('#pq_q')||{}).
 /* Âm thanh khi bắn mã (tạo bằng Web Audio, không tải file). Chọn tiếng ở Hệ thống → Máy in: PS.sOk / PS.sEr (số thứ tự), PS.snd=false là tắt.
    Mỗi tiếng: danh sách nốt [tần số Hz, bắt đầu s, dài s, kiểu sóng, âm lượng] */
 const SOK=[['Bíp cao ngắn',[[1900,0,.09,'square',.12]]],['Bíp đôi',[[1500,0,.06,'square',.12],[2100,.09,.07,'square',.12]]],['Ting trong',[[1320,0,.35,'sine',.35],[2640,0,.2,'sine',.08]]],['Bíp siêu thị',[[2700,0,.08,'sine',.3]]],['Tách nhẹ',[[900,0,.04,'triangle',.3]]]];
-const SER=[['Rè trầm 2 lần',[[220,0,.22,'sawtooth',.25],[180,.3,.3,'sawtooth',.25]]],['Rè dài',[[150,0,.6,'square',.2]]],['3 bíp thấp',[[420,0,.12,'square',.18],[420,.18,.12,'square',.18],[420,.36,.12,'square',.18]]],['Tò te xuống',[[620,0,.18,'triangle',.35],[310,.22,.35,'triangle',.35]]],['Còi báo',[[900,0,.12,'square',.15],[600,.13,.12,'square',.15],[900,.26,.12,'square',.15],[600,.39,.12,'square',.15]]]];
-let actx=null;
-function playSeq(seq){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();const t=actx.currentTime+.02;
+/* Tiếng là file (chuỗi) thì phát file trong thư mục sounds/ (tải 1 lần, giữ trong bộ nhớ). Error (Pixabay): Pixabay Content License, miễn phí */
+const SER=[['Error (Pixabay)','sounds/error-pixabay.mp3'],['Rè trầm 2 lần',[[220,0,.22,'sawtooth',.25],[180,.3,.3,'sawtooth',.25]]],['Rè dài',[[150,0,.6,'square',.2]]],['3 bíp thấp',[[420,0,.12,'square',.18],[420,.18,.12,'square',.18],[420,.36,.12,'square',.18]]],['Tò te xuống',[[620,0,.18,'triangle',.35],[310,.22,.35,'triangle',.35]]],['Còi báo',[[900,0,.12,'square',.15],[600,.13,.12,'square',.15],[900,.26,.12,'square',.15],[600,.39,.12,'square',.15]]]];
+let actx=null;const SBUF={};
+const actxGet=()=>{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();return actx};
+const sndLoad=u=>SBUF[u]||(SBUF[u]=fetch(u).then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>actxGet().decodeAudioData(b,ok,no))).catch(e=>{delete SBUF[u];throw e}));
+function playSeq(seq){if(typeof seq==='string'){try{actxGet();sndLoad(seq).then(b=>{const s=actx.createBufferSource();s.buffer=b;s.connect(actx.destination);s.start()}).catch(()=>{})}catch(e){}return}
+ try{actxGet();const t=actx.currentTime+.02;
  for(const [f,st,d,ty,v] of seq){const o=actx.createOscillator(),g=actx.createGain();o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(v,t+st);g.gain.exponentialRampToValueAtTime(.001,t+st+d);o.connect(g);g.connect(actx.destination);o.start(t+st);o.stop(t+st+d+.02)}}catch(e){}}
 function beep(ok){if(PS.snd===false)return;const L=ok?SOK:SER,i=ok?PS.sOk:PS.sEr;playSeq((L[+i]||L[0])[1])}
 /* Thêm 1 tem cho món hàng theo kiểu đang chọn ở "Bắn vào": món đã có dòng cùng kiểu thì cộng vào dòng gần nhất (giữ ghi chú) */
