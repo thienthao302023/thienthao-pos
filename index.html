@@ -199,7 +199,7 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 /* Bảng Thêm vào giỏ: 2 nút cùng cao, cách xa nhau để khỏi bấm nhầm */.adb{display:flex;gap:16px;flex:none;align-items:center}.adb .btn.sm{margin:0;height:34px;display:inline-flex;align-items:center;justify-content:center;gap:5px;font-size:13px;padding:0 10px}.adb .btn.sm svg{width:18px;height:18px;margin:0}.adb [data-act=adcost]{width:40px;padding:0}
 /* Chi tiết hóa đơn: cao tối đa 85% màn hình, nằm giữa (chủ tiệm chọn 16/12/2026); khi mở bàn phím vẫn theo kiểu .kb */
 .mb[data-k^="i:"]{max-height:85%;margin-bottom:0}
-#modal.kb{align-items:flex-start}
+#modal.kb{align-items:flex-start;padding-top:max(env(safe-area-inset-top,0px),26px)}
 #modal.kb .mb{max-height:100%;margin-bottom:0;border-radius:0 0 14px 14px;padding-bottom:65vh}
 
 /* Ô chọn khách hàng + danh sách gợi ý */

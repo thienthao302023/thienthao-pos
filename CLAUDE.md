@@ -28,6 +28,7 @@ App POS chạy trên GitHub Pages (`index.html` một file), dữ liệu trên S
 
 ## Lưu ý khác
 
+- Bàn phím mở trong bảng (`#modal.kb`, 16/12/2026): bảng dính sát mép trên nên ô tên khách bị thanh trạng thái / camera che. Đã thêm `padding-top:max(env(safe-area-inset-top),26px)` cho `#modal.kb`.
 - iOS – bảng (popup) giật khi vuốt (16/12/2026): nội dung ngắn không cuộn được thì Safari đẩy cú vuốt xuống trang phía sau. Có 1 `touchmove` (passive:false) cạnh chỗ khóa thu phóng: trong `#modal` chỉ cho vuốt khi có phần tử thật sự cuộn được (dọc/ngang) hoặc thanh trượt, còn lại `preventDefault`.
 
 - Đăng nhập (16/12/2026): ô "Ghi nhớ email và mật khẩu" (`#lg_r`, mặc định bật). Đăng nhập đúng thì lưu localStorage `lg_e` (email), `lg_p` (mật khẩu, chỉ mã hoá base64 – KHÔNG phải bảo mật), `lg_r` ('0' = bỏ ghi nhớ thì xóa `lg_p`). Thoát tài khoản KHÔNG xóa các khóa này (để đăng nhập nhanh). Sai mật khẩu thì không lưu.
