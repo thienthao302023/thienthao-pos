@@ -109,7 +109,7 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 .seg.xms .btn.on{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:700;box-shadow:0 1px 3px color-mix(in srgb,var(--ok) 40%,transparent)}
 .pr.sell input{font-weight:700;margin:0}
 .psum{font-size:12.5px;color:var(--mu);margin-top:4px}
-.gdc{float:right;margin-top:-2px;padding:2px 10px;border:1.5px solid var(--ok);border-radius:999px;color:var(--ok);font-size:12.5px;font-weight:600;cursor:default;user-select:none;line-height:1.5;white-space:nowrap}.gdc[hidden]{display:none}
+.gdc{float:right;color:var(--mu);font-size:13px;font-weight:400;white-space:nowrap;user-select:none}.gdc b{color:var(--tx);font-weight:700}.gdc[hidden]{display:none}
 .psum .gdcmp{font-weight:500}.psum .gdcmp.wn{color:var(--wn)}.psum .gdcmp.mu{color:var(--mu)}
 .psum.ok{color:var(--ok)}.psum.bad{color:var(--bad)}.psum.wn{color:var(--wn)}
 .fx{display:flex;gap:14px;margin-top:12px}
@@ -1512,7 +1512,7 @@ function fgdx(ms){clearTimeout(fgdT);const el=$('#f_code');if(!el)return;const c
  if(String(ui.fgdC||'')!==code){ui.fgd=null;ui.fgdC=code;fgdPaint()}
  if(code.length<4)return;fgdT=setTimeout(async()=>{const r=await gdx(code),e=$('#f_code');if(!e||e.value.trim()!==code)return;ui.fgd=r;fgdPaint()},ms||0)}
 function fgdPaint(){const c=$('#f_gdx');if(!c)return;const r=ui.fgd;c.hidden=!(r&&r.gia);
- if(r&&r.gia){c.textContent='Đề xuất '+money(r.gia);c.title='Giá đề xuất'+(r.hang?' · '+r.hang:'')+(r.gia_le?' · Giá lẻ '+money(r.gia_le):'')+(r.ma!==String(ui.fgdC||'').toUpperCase()?' · theo mã '+r.ma:'')}fgdCmp()}
+ if(r&&r.gia){c.innerHTML='Giá đề xuất: <b>'+money(r.gia)+'</b>';c.title='Giá đề xuất'+(r.hang?' · '+r.hang:'')+(r.gia_le?' · Giá lẻ '+money(r.gia_le):'')+(r.ma!==String(ui.fgdC||'').toUpperCase()?' · theo mã '+r.ma:'')}fgdCmp()}
 function fgdCmp(){const e=$('#f_gdcmp');if(!e)return;const r=ui.fgd,p=num(($('#f_price')||{}).value);
  if(!r||!r.gia||!p){e.textContent='';return}const d=p-num(r.gia);
  e.textContent=d===0?' · bằng giá đề xuất':` · ${d>0?'cao':'thấp'} hơn đề xuất ${money(Math.abs(d))}`;e.className='gdcmp '+(d===0?'mu':'wn')}
