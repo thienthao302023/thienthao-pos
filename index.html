@@ -1340,26 +1340,24 @@ A.chk=()=>{const c=$('#f_code'),n=$('#f_name'),sv=$('.mb [data-act=saveitem]');i
 /* Nút Lưu ở bảng Sửa/Thêm hàng: mờ khi chưa có gì thay đổi, thiếu mã/tên hoặc bị trùng */
 A.fdirty=()=>{const sv=$('.mb [data-act=saveitem]');if(!sv)return;const g=k=>(($('#f_'+k)||{}).value||'').trim(),old=sv.dataset.v,code=g('code'),nm=g('name');
  const dup=(code&&slug(code)!==old&&IDX.has(slug(code)))||(nm&&S.items.some(x=>x.id!==(old||slug(code))&&nrm(x.name)===nrm(nm)));
- let ok=!!(code&&nm)&&!dup;if(ok&&old){const o=IDX.get(old)||{};ok=itemDiff(o,{code,name:nm,cost:num(g('cost')),price:num(g('price')),note:g('note')}).length>0||nyTx(o.ny)!==nyTx(nyRead())}
+ let ok=!!(code&&nm)&&!dup;if(ok&&old){const o=IDX.get(old)||{};ok=itemDiff(o,{code,name:nm,cost:num(g('cost')),price:num(g('price')),note:g('note')}).length>0}
  sv.disabled=!ok};
 /* Bấm dòng đỏ "Mã hàng này đã có" → mở Sửa hàng của món đó (16/12/2026) */
 A.dupedit=id=>{if(IDX.has(id))A.edit(id)};
-A.new=()=>{ui.ny=false;form({})};
+A.new=()=>{ui.ny=false;ui.nyP='';form({})};
 /* ---- Bảng phụ "Tính từ giá niêm yết" (Sửa hàng). Ô trống = 0, giá làm tròn 500đ.
    Giá gốc = niêm yết × (1 − %CK cho tôi); Giá sau % tăng = niêm yết × (1 + %tăng); % tăng so với giá gốc = sau tăng / giá gốc − 1.
-   Lưu cùng món hàng: ny:{p,ck,t}. (Phần CK cho thợ đã làm thử rồi bỏ 16/12/2026: thêm 2 ô giữa "Giá sau % tăng" và "% so giá gốc": %CK thợ, T = sau tăng × (1 − %CK thợ); khi đó % so giá gốc = T / giá gốc − 1.) */
-function nyBox(i){const y=i.ny||{},r=(l,inp)=>`<div class="nyr"><span>${l}</span>${inp}</div>`;
+   KHÔNG lưu Supabase: chỉ nhớ tạm %CK + %tăng trong phiên (ui.nyMem, mất khi tải lại/thoát app); giá niêm yết chỉ giữ trong bảng đang mở (ui.nyP). (Phần CK cho thợ đã làm thử rồi bỏ 16/12/2026: thêm 2 ô giữa "Giá sau % tăng" và "% so giá gốc": %CK thợ, T = sau tăng × (1 − %CK thợ); khi đó % so giá gốc = T / giá gốc − 1.) */
+function nyBox(i){const y={p:ui.nyP,...(ui.nyMem||{})},r=(l,inp)=>`<div class="nyr"><span>${l}</span>${inp}</div>`;
  return `<div class="nyp" id="nyp"${ui.ny?'':' hidden'}><div class="mh"><h4>Tính từ giá niêm yết</h4><button class="btn nyc" data-act="nyclr" aria-label="Xóa các số đã nhập" title="Xóa các số đã nhập ở bảng này">${io(IC.eras)}<span>Xóa số</span></button></div>
 ${r('Giá niêm yết',`<div class="nyi"><input id="ny_p" inputmode="numeric" placeholder="0" value="${y.p?fmt(y.p):''}"><i>đ</i></div>`)}
-${r('% chiết khấu cho tôi',`<div class="nyi"><input id="ny_ck" inputmode="decimal" placeholder="0" value="${y.ck??''}"><i>%</i></div>`)}
+${r('% chiết khấu cho tôi',`<div class="nyi"><input id="ny_ck" inputmode="decimal" placeholder="0" value="${esc(y.ck??'')}"><i>%</i></div>`)}
 ${r('Giá gốc <small>(niêm yết − chiết khấu)</small>',`<div class="nyv nyg"><b id="ny_g">—</b><button class="btn" data-act="nygoc" id="ny_bg" disabled>${io(IC.toL)}Giá gốc</button></div>`)}<div class="nysp"></div>
-${r('% tăng so với giá niêm yết',`<div class="nyi"><input id="ny_t" inputmode="decimal" placeholder="0" value="${y.t??''}"><i>%</i></div>`)}
+${r('% tăng so với giá niêm yết',`<div class="nyi"><input id="ny_t" inputmode="decimal" placeholder="0" value="${esc(y.t??'')}"><i>%</i></div>`)}
 ${r('Giá sau % tăng <small>(niêm yết + % tăng)</small>',`<div class="nyv"><b id="ny_s">—</b></div>`)}
 ${r('% tăng so với giá gốc <small>(để giá gốc thành giá sau % tăng)</small>',`<div class="nyv nyg"><b id="ny_pc">—</b><button class="btn" data-act="nypct" id="ny_bp" disabled>${io(IC.toL)}Cộng thêm %</button></div>`)}
-<div class="nyx">Các giá làm tròn 500đ. Các số ở bảng này lưu cùng món hàng khi bấm Lưu.</div></div>`}
+<div class="nyx">Các giá làm tròn 500đ. % chiết khấu và % tăng được nhớ tạm đến khi thoát app.</div></div>`}
 const nyPf=v=>parseFloat(String(v??'').trim().replace(',','.'))||0,nyR5=x=>Math.round(x/500)*500;
-function nyRead(){const e=$('#ny_p');if(!e)return null;const p=num(e.value),ck=$('#ny_ck').value.trim(),t=$('#ny_t').value.trim();if(!p&&!ck&&!t)return null;const o={p};if(ck)o.ck=nyPf(ck);if(t)o.t=nyPf(t);return o}
-const nyTx=y=>y?`${money(y.p)} · CK ${pcs(y.ck||0)}% · tăng ${pcs(y.t||0)}%`:'(trống)';
 function nyCalc(){if(!$('#ny_p'))return;const n=num($('#ny_p').value),ck=nyPf($('#ny_ck').value),t=nyPf($('#ny_t').value),G=n?nyR5(n*(1-ck/100)):0,S=n?nyR5(n*(1+t/100)):0,P=G&&S?r2((S/G-1)*100):null;ui.nyv={G,P};
  $('#ny_g').textContent=G?money(G):'—';$('#ny_s').textContent=S?money(S):'—';$('#ny_pc').textContent=P!=null?(P>=0?'+':'')+pcs(P)+'%':'—';$('#ny_bg').disabled=!G;$('#ny_bp').disabled=P==null;
  /* chữ đỏ khi thấp hơn ô tương ứng bên trái (chủ tiệm yêu cầu 16/12/2026): giá gốc ↔ Giá gốc, sau tăng ↔ Giá bán, % ↔ % lời hiện tại */
@@ -1367,9 +1365,10 @@ function nyCalc(){if(!$('#ny_p'))return;const n=num($('#ny_p').value),ck=nyPf($(
  lo('ny_g',G&&lc&&G<lc);lo('ny_s',S&&lp&&S<lp);lo('ny_pc',P!=null&&lc&&lp&&P<r2((lp/lc-1)*100))}
 function nyFit(){const m=$('#modal .mb');if(!m||!$('#nyp'))return;m.classList.toggle('nyo',!!ui.ny);m.classList.toggle('nyn',!!ui.ny&&m.clientWidth<640)}
 addEventListener('resize',nyFit);
+function nyMem(){const g=k=>(($('#'+k)||{}).value||'').trim();ui.nyP=g('ny_p');ui.nyMem={ck:g('ny_ck'),t:g('ny_t')}}
 const nyFl=e=>{if(!e)return;e.classList.remove('nyfl');void e.offsetWidth;e.classList.add('nyfl')};
 A.nytog=(v,t)=>{ui.ny=!ui.ny;const b=$('#nyp');if(b)b.hidden=!ui.ny;t.innerHTML=io(ui.ny?IC.chL:IC.chR);t.classList.toggle('on',ui.ny);nyFit()};
-A.nyclr=()=>{['ny_p','ny_ck','ny_t'].forEach(k=>{const e=$('#'+k);if(e)e.value=''});nyCalc();A.fdirty();const e=$('#ny_p');if(e)e.focus()};
+A.nyclr=()=>{['ny_p','ny_ck','ny_t'].forEach(k=>{const e=$('#'+k);if(e)e.value=''});nyMem();nyCalc();const e=$('#ny_p');if(e)e.focus()};
 A.nygoc=()=>{const v=ui.nyv,e=$('#f_cost');if(!v||!v.G||!e)return;e.value=fmt(v.G);A.xcalc();nyFl(e)};
 A.nypct=()=>{const v=ui.nyv,b=$('.mb [data-act=xm][data-v=pct]'),e=$('#f_ex');if(!v||v.P==null||!e)return;if(b)A.xm('pct',b);e.value=v.P;A.xcalc();nyFl(e);nyFl($('#f_price'))};
 /* Sửa hàng: nút ẩn/hiện giá bán gần đây, bấm 1 dòng để lấy giá đó làm giá bán */
@@ -1409,17 +1408,17 @@ A.kmk=(id,t)=>{const it=IDX.get(id);if(!it||t.querySelector('input'))return;cons
  e.onblur=()=>{const o=IDX.get(id),v=String(e.value).trim();if(!e.dataset.cancel&&o&&v){const c=num(o.cost),pc=/%$/.test(v),x=parseFloat(v.replace('%','').replace(/\./g,'').replace(',','.'))||0,np=Math.max(0,Math.round(pc?c*(1+x/100):c+x)),nd={...o,price:np,xm:pc?'pct':'amt'};if(pc)nd.mk={pct:x,c,p:np};else delete nd.mk;if(np!==num(o.price))kqAsk(id,nd);else if(nd.xm!==o.xm){putItem(nd);toast(pc?'Món này cộng theo %':'Món này cộng theo số tiền')}}
   setTimeout(()=>{if(dirty)render();else renderList()},0)}};
 A.kqok=()=>{const p=ui.kqp;if(!p)return;const o=IDX.get(p.id);ui.kqp=null;closeM();if(!o)return;p.nd.hist=addHist(o,p.ch);putItem(p.nd);logAct({k:'it',ref:p.id,name:o.name,ch:p.ch});toast('Đã lưu')};
-A.edit=id=>{const i=IDX.get(id);if(i){ui.ny=false;ui.frp=false;ui.frpAll=false;ui.fhs=false;form(i,id)}};
+A.edit=id=>{const i=IDX.get(id);if(i){ui.ny=false;ui.nyP='';ui.frp=false;ui.frpAll=false;ui.fhs=false;form(i,id)}};
 /* Xóa hàng: hỏi xác nhận trước */
 A.delitem=id=>{const o=IDX.get(id);if(!o)return;M(`<h3>Xóa sản phẩm?</h3><p><b>${esc(o.name)}</b><br><span class="mu">Mã ${esc(o.code)} · Giá bán ${money(o.price)}</span></p><p class="mu">Sản phẩm sẽ bị xóa khỏi kho. Có thể khôi phục lại trong <b>Báo cáo → Nhật ký</b>.</p><div class="ac"><button class="btn" data-act="edit" data-v="${esc(id)}">Hủy</button><button class="btn d" style="background:var(--bad);color:#fff;border-color:var(--bad)" data-act="delitemok" data-v="${esc(id)}">Xóa sản phẩm</button></div>`)};
 A.delitemok=id=>{const o=IDX.get(id);if(o)logAct({k:'it',ref:id,name:o.name,del:1,ch:[`Xóa hàng ${o.code} · ${money(o.price)}`],snap:o});OV[id]={id,code:id,name:'',del:true};wOv(id);rebuildItems();closeM()};
 A.saveitem=old=>{const g=k=>$('#f_'+k).value.trim(),code=g('code');if(!code||!g('name'))return toast('Cần có mã và tên hàng');const nn=nrm(g('name')),me=old||slug(code);
  if(slug(code)!==old&&IDX.has(slug(code)))return toast('Mã hàng này đã có');
  if(S.items.some(x=>x.id!==me&&nrm(x.name)===nn))return toast('Tên hàng này đã có, hãy đặt tên khác');
- const cost=num(g('cost')),d={code,name:g('name'),cost,price:num(g('price')),note:g('note'),xm:ui.xm==='pct'?'pct':'amt'};{const y=nyRead();if(y)d.ny=y}
+ const cost=num(g('cost')),d={code,name:g('name'),cost,price:num(g('price')),note:g('note'),xm:ui.xm==='pct'?'pct':'amt'};
  if(!old){d.hist=[H(['Tạo hàng'])];putItem(d);logAct({k:'it',ref:slug(code),name:d.name,ch:[`Tạo hàng ${code} · ${money(d.price)}`]});closeM();return toast('Đã lưu')}
  const o=IDX.get(old)||{};if(o.sug!=null)d.sug=o.sug;if(o.ln)d.ln=o.ln;if(o.cpx)d.cpx=o.cpx;
- if(d.xm==='pct'&&d.cost&&d.price){const ev=parseFloat(String(($('#f_ex')||{}).value||'').replace(',','.')),om=o.mk&&o.mk.c===num(o.cost)&&o.mk.p===num(o.price)?o.mk.pct:null;d.mk={pct:om!=null&&r2(om)===ev?om:isNaN(ev)?(d.price/d.cost-1)*100:ev,c:d.cost,p:d.price}}const ch=itemDiff(o,d);if(nyTx(o.ny)!==nyTx(d.ny))ch.push('Giá niêm yết: '+nyTx(o.ny)+' → '+nyTx(d.ny));if(d.xm!==(o.xm==='pct'?'pct':'amt'))ch.push(`Cộng thêm theo: ${o.xm==='pct'?'%':'tiền'} → ${d.xm==='pct'?'%':'tiền'}`);if(!ch.length){closeM();return toast('Không có thay đổi')}
+ if(d.xm==='pct'&&d.cost&&d.price){const ev=parseFloat(String(($('#f_ex')||{}).value||'').replace(',','.')),om=o.mk&&o.mk.c===num(o.cost)&&o.mk.p===num(o.price)?o.mk.pct:null;d.mk={pct:om!=null&&r2(om)===ev?om:isNaN(ev)?(d.price/d.cost-1)*100:ev,c:d.cost,p:d.price}}const ch=itemDiff(o,d);if(d.xm!==(o.xm==='pct'?'pct':'amt'))ch.push(`Cộng thêm theo: ${o.xm==='pct'?'%':'tiền'} → ${d.xm==='pct'?'%':'tiền'}`);if(!ch.length){closeM();return toast('Không có thay đổi')}
  ui.pend={d,old,ch};const w=num(d.cost)!==num(o.cost)?costWarn(o,num(d.cost)):'';M(`<h3>Xác nhận lưu thay đổi?</h3><div class="mu">${esc(o.name||'')}</div>${w}${chgList(ch)}<div class="ac"><button class="btn" data-act="pendback">Quay lại sửa</button><button class="btn p" data-act="pendok">Xác nhận lưu</button></div>`)};
 A.pendback=()=>{const p=ui.pend;if(p)form(p.d,p.old)};
 A.pendok=()=>{const p=ui.pend;if(!p)return;p.d.hist=addHist(IDX.get(p.old),p.ch);putItem(p.d,p.old);logAct({k:'it',ref:slug(p.d.code),name:p.d.name,ch:p.ch});ui.pend=null;closeM();toast('Đã lưu')};
@@ -2020,7 +2019,7 @@ document.addEventListener('input',e=>{const t=e.target,id=t.id;
  else if(id==='ap')adCostShow();
  else if(id==='f_cost'||id==='f_ex')A.xcalc();
  else if(id==='f_price')A.pcalc();
- else if(/^ny_/.test(id)){nyCalc();A.fdirty()}
+ else if(/^ny_/.test(id)){nyMem();nyCalc()}
  if((id==='rn_f'||id==='rn_r')&&ui.rn){ui.rn[id==='rn_f'?'f':'r']=t.value;if(id==='rn_f'){ui.rn.off=new Set();ui.rn.touched=new Set()}clearTimeout(ui.rnT);ui.rnT=setTimeout(rnPrev,150)}
  if(id==='f_code'||id==='f_name')A.chk();
  else if(/^f_/.test(id))A.fdirty();
