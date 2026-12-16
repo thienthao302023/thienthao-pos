@@ -109,7 +109,7 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 .seg.xms .btn.on{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:700;box-shadow:0 1px 3px color-mix(in srgb,var(--ok) 40%,transparent)}
 .pr.sell input{font-weight:700;margin:0}
 .psum{font-size:12.5px;color:var(--mu);margin-top:4px}
-.gdc{float:right;margin-top:-2px;padding:2px 10px;border:1.5px solid var(--ok);border-radius:999px;color:var(--ok);font-size:12.5px;font-weight:600;cursor:pointer;line-height:1.5;white-space:nowrap}.gdc[hidden]{display:none}
+.gdc{float:right;margin-top:-2px;padding:2px 10px;border:1.5px solid var(--ok);border-radius:999px;color:var(--ok);font-size:12.5px;font-weight:600;cursor:default;user-select:none;line-height:1.5;white-space:nowrap}.gdc[hidden]{display:none}
 .psum .gdcmp{font-weight:500}.psum .gdcmp.wn{color:var(--wn)}.psum .gdcmp.mu{color:var(--mu)}
 .psum.ok{color:var(--ok)}.psum.bad{color:var(--bad)}.psum.wn{color:var(--wn)}
 .fx{display:flex;gap:14px;margin-top:12px}
@@ -1320,7 +1320,7 @@ function xf(i,isNew){const c=num(i.cost),p=num(i.price);ui.xm=isNew?'pct':(i.xm=
  return `<div class="pbox">
 <div class="pr"><span>Giá gốc</span><div class="q">${stp(-1000)}<input id="f_cost" inputmode="numeric" placeholder="0" value="${c?fmt(c):''}">${stp(1000)}</div></div>
 <div class="pr"><span style="display:flex;justify-content:space-between;align-items:center">Cộng thêm vào giá gốc<span class="seg xms"><button class="btn chip${pc?' on':''}" data-act="xm" data-v="pct">Theo %</button><button class="btn chip${pc?'':' on'}" data-act="xm" data-v="amt">Theo tiền</button></span></span><input id="f_ex" inputmode="decimal" placeholder="${pc?'Số %':'Số tiền'}" value="${ex}" style="margin:0"></div>
-<div class="pr sell"><span>Giá bán<span class="gdc" id="f_gdx" data-act="gdxuse" role="button" title="Bấm để dùng giá đề xuất" hidden></span></span><input id="f_price" inputmode="numeric" placeholder="Để trống" value="${p?fmt(p):''}"></div>
+<div class="pr sell"><span>Giá bán<span class="gdc" id="f_gdx" hidden></span></span><input id="f_price" inputmode="numeric" placeholder="Để trống" value="${p?fmt(p):''}"></div>
 <div class="psum"><span id="f_lb" class="psum ${sm.k}" style="margin:0">${sm.t}</span><span id="f_gdcmp" class="gdcmp"></span></div></div>`}
 A.xm=(v,t)=>{if(v!==ui.xm){const c=num($('#f_cost').value),p=num($('#f_price').value),d=p-c,e=$('#f_ex');e.value=!p?'':v==='pct'?(c?r2(d/c*100):''):d;e.placeholder=v==='pct'?'Số %':'Số tiền'}ui.xm=v;pick(t);setTimeout(A.fdirty,0);psumSet()};
 /* Gõ giá bán → tự suy ra +% hoặc +tiền so với giá gốc */
@@ -1512,11 +1512,10 @@ function fgdx(ms){clearTimeout(fgdT);const el=$('#f_code');if(!el)return;const c
  if(String(ui.fgdC||'')!==code){ui.fgd=null;ui.fgdC=code;fgdPaint()}
  if(code.length<4)return;fgdT=setTimeout(async()=>{const r=await gdx(code),e=$('#f_code');if(!e||e.value.trim()!==code)return;ui.fgd=r;fgdPaint()},ms||0)}
 function fgdPaint(){const c=$('#f_gdx');if(!c)return;const r=ui.fgd;c.hidden=!(r&&r.gia);
- if(r&&r.gia){c.textContent='Đề xuất '+money(r.gia);c.dataset.v=r.gia;c.title='Bấm để dùng giá đề xuất'+(r.hang?' · '+r.hang:'')+(r.gia_le?' · Giá lẻ '+money(r.gia_le):'')+(r.ma!==String(ui.fgdC||'').toUpperCase()?' · theo mã '+r.ma:'')}fgdCmp()}
+ if(r&&r.gia){c.textContent='Đề xuất '+money(r.gia);c.title='Giá đề xuất'+(r.hang?' · '+r.hang:'')+(r.gia_le?' · Giá lẻ '+money(r.gia_le):'')+(r.ma!==String(ui.fgdC||'').toUpperCase()?' · theo mã '+r.ma:'')}fgdCmp()}
 function fgdCmp(){const e=$('#f_gdcmp');if(!e)return;const r=ui.fgd,p=num(($('#f_price')||{}).value);
  if(!r||!r.gia||!p){e.textContent='';return}const d=p-num(r.gia);
  e.textContent=d===0?' · bằng giá đề xuất':` · ${d>0?'cao':'thấp'} hơn đề xuất ${money(Math.abs(d))}`;e.className='gdcmp '+(d===0?'mu':'wn')}
-A.gdxuse=v=>{const f=$('#f_price');if(!f||!num(v))return;f.value=fmt(num(v));A.pcalc()};
 A.gdxm=async()=>{M(`<h3>Bảng giá đề xuất</h3><div class="mu" id="gx_st">Đang kiểm tra…</div><p class="mu">Chọn file Excel/CSV có các cột: <b>Mã Phụ Tùng, Tên Tiếng Việt, Mã thay thế, Giá bán lẻ sau thuế, Hãng, Giá đề xuất</b> (bắt buộc có Mã Phụ Tùng và Giá đề xuất). Mã đã có sẽ được cập nhật giá, mã mới được thêm vào. File lớn nên làm trên máy tính.</p><button class="btn sm" data-act="maugdx" style="margin-bottom:6px">${ii(IC.down)}Tải file mẫu</button><input type="file" id="gx_f" accept=".xlsx,.xls,.csv,.txt"><label style="display:flex;gap:6px;align-items:center;color:var(--tx)"><input type="checkbox" id="gx_del" style="width:auto"> Xóa giá đề xuất cũ của sản phẩm không có trong file tải lên</label><div class="mu">Chỉ tick khi file là bảng giá đầy đủ, thay cho bảng cũ. Không tick: giá đề xuất cũ được giữ, chỉ thêm / cập nhật các sản phẩm có trong file.</div><div id="gx_p" style="margin-top:6px;font-weight:600"></div><div class="ac"><button class="btn" data-act="close">Đóng</button><button class="btn p" data-act="gdxup">Tải lên</button></div>`);
  try{const c=await sb.from('gia_de_xuat').select('ma',{count:'exact',head:true}),l=await sb.from('gia_de_xuat').select('updated_at').order('updated_at',{ascending:false}).limit(1),e=$('#gx_st');
   if(e)e.textContent=`Đang có ${(c.count||0).toLocaleString('vi-VN')} mã`+(l.data&&l.data[0]?` · cập nhật lần cuối ${dt(l.data[0].updated_at)}`:'')}catch(x){}};
