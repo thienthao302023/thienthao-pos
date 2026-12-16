@@ -2150,9 +2150,16 @@ A.ncsavec=id=>{const n=$('#nc_n').value.trim(),ph=$('#nc_p').value.trim();if(!n)
  if(S.ncc.some(x=>x.id!==id&&nrm(x.name)===nrm(n)))return toast('Tên công ty này đã có');
  const o=id&&S.ncc.find(x=>x.id===id),c=o?{...o,name:n,phone:ph}:{id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:n,phone:ph,lay:0,tra:0,dues:[],ts:Date.now()};
  ncPut(c);const ch=o?[o.name!==n?`Tên: ${o.name} → ${n}`:'',(o.phone||'')!==ph?`SĐT: ${o.phone||'(trống)'} → ${ph||'(trống)'}`:''].filter(Boolean):[`Thêm công ty${ph?' · SĐT '+ph:''}`];if(ch.length)logAct({k:'ncc',ref:c.id,name:'Nợ NCC · '+n,ch});closeM();toast(o?'Đã lưu':'Đã thêm '+n)};
-A.ncdelc=id=>{const c=S.ncc.find(x=>x.id===id);if(!c)return;if((c.lay||0)||(c.tra||0))return toast('Công ty còn ghi chép, không xóa được');
- M(`<h3>Xóa công ty?</h3><p><b>${esc(c.name)}</b></p><div class="ac"><button class="btn" data-act="close">Hủy</button><button class="btn d" data-act="ncdelcok" data-v="${esc(id)}">Xóa</button></div>`)};
-A.ncdelcok=id=>{{const c=S.ncc.find(x=>x.id===id);if(c)logAct({k:'ncc',name:'Nợ NCC · '+c.name,ch:['Xóa công ty']})}S.ncc=S.ncc.filter(x=>x.id!==id);if(DB)DB.collection('ncc').doc(id).delete().catch(wer);ui.ncs=null;closeM();render();toast('Đã xóa')};
+A.ncdelc=id=>{const c=S.ncc.find(x=>x.id===id);if(!c)return;const has=(c.lay||0)||(c.tra||0);
+ M(`<h3>Xóa công ty?</h3><p><b>${esc(c.name)}</b></p>${has?`<p>Công ty còn ghi chép: lấy hàng <b>${money(c.lay||0)}</b>, đã trả <b>${money(c.tra||0)}</b>, còn nợ <b>${money((c.lay||0)-(c.tra||0))}</b>.<br>Xóa công ty sẽ xóa luôn TOÀN BỘ ghi chép, không khôi phục được.</p><label>Nhập mật khẩu để xác nhận</label><input id="ncd_p" type="password" autocomplete="current-password" style="width:100%"><div id="ncd_m" style="color:var(--bad);min-height:18px;font-size:13px;margin-top:4px"></div>`:''}<div class="ac"><button class="btn" data-act="close">Hủy</button><button class="btn d" data-act="ncdelcok" data-v="${esc(id)}">Xóa</button></div>`);if(has)setTimeout(()=>{const e=$('#ncd_p');if(e)e.focus()},50)};
+A.ncdelcok=async id=>{const c=S.ncc.find(x=>x.id===id);if(!c)return;let es=[];
+ if((c.lay||0)||(c.tra||0)){const pw=($('#ncd_p')||{}).value||'',m=$('#ncd_m'),msg=t=>{if(m)m.textContent=t};if(!pw)return msg('Chưa nhập mật khẩu');
+  msg('Đang kiểm tra…');let err=null;try{const r=await sb.auth.signInWithPassword({email:ui.email,password:pw});err=r.error}catch(e){err=e}
+  if(err)return msg(/invalid/i.test(err.message||'')?'Sai mật khẩu':'Lỗi: '+(err.message||err));
+  try{es=await ncLoad(id,true)}catch(e){return msg('Không tải được ghi chép, kiểm tra mạng rồi thử lại')}}
+ logAct({k:'ncc',ref:id,name:'Nợ NCC · '+c.name,ch:[es.length?`Xóa công ty kèm ${es.length} ghi chép (lấy ${money(c.lay||0)}, trả ${money(c.tra||0)}, còn nợ ${money((c.lay||0)-(c.tra||0))})`:'Xóa công ty']});
+ if(DB){es.forEach(e=>DB.collection('nccg').doc(e.id).delete().catch(wer));DB.collection('ncc').doc(id).delete().catch(wer)}
+ S.ncc=S.ncc.filter(x=>x.id!==id);delete ui.ncE[id];ui.ncs=null;closeM();render();toast('Đã xóa')};
 /* Thêm / sửa ghi chép lấy hàng – trả tiền */
 function ncEntry(k,e){const lay=k==='lay';ui.ncf={k,id:e?e.id:null};
  M(`<h3>${e?'Sửa ghi chép':lay?'Lấy hàng':'Trả tiền'}</h3><div class="mu">${esc((S.ncc.find(x=>x.id===ui.ncs)||{}).name||'')}${e?' · '+(lay?'Lấy hàng':'Trả tiền'):''}</div>

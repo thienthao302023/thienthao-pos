@@ -64,7 +64,7 @@ POS một file `index.html` trên GitHub Pages, dữ liệu Supabase (gói miễ
 - Hạn trả theo CÔNG TY `c.due` (`A.ncdue`, nhanh `A.ncdq`); ≤3 ngày vàng, quá hạn đỏ, lên đầu, chấm đỏ (`nccOver`); trả hết → bỏ hạn + ghi chú (`ncPaid`). `dues` (hạn theo từng lần lấy hàng) vẫn được ghi kèm, chỉ dùng tạm khi công ty chưa đặt `due`.
 - ĐÃ BỎ (chủ tiệm chọn 16/12/2026 13:5x, quay về như lúc đầu): ô Trả trước khi lấy hàng, hình thức trả Tiền mặt/Chuyển khoản/Cả hai, lịch sử gộp trả trước + số đỏ/xanh kiểu mới, ghi chú chữ vàng trong NCC, quy tắc ngày trả trước.  Dữ liệu cũ còn trường `pm`/`tm`/`ck`/`pre`/`of` trên ghi chép nhưng app không dùng (số tiền `amt` vẫn đúng). GIỮ: hạn trả theo công ty, kết sổ + nhật ký NCC. Không tự làm lại các phần đã bỏ nếu chủ tiệm chưa yêu cầu.
 - (16/12/2026 14h) Lịch sử NCC có lọc Tất cả/Lấy hàng/Trả tiền (`ui.ncK`, `A.nck`, về Tất cả khi mở công ty) và mỗi dòng hiện "Còn nợ" lũy kế tới ghi chép đó (cộng dồn theo ngày `d` rồi `ts`, tính trên toàn bộ ghi chép, không phụ thuộc lọc). Hiển thị dạng bảng 4 cột Ngày | Loại | Số tiền | Còn nợ (mẫu C chủ tiệm chọn, lớp `.nct`, dòng tiêu đề `.nth`, dòng xen kẽ `.z`, ghi chú nằm dòng dưới). Lọc theo ngày Từ/Đến (`ui.ncF`/`ui.ncT` qua `data-st`, `.ncdf`, `A.ncdclr`), kết hợp với lọc loại; Còn nợ vẫn tính trên toàn bộ ghi chép. Không tốn thêm egress.
-- Chỉ xóa công ty chưa có ghi chép. Kết sổ cuối năm kết luôn NCC (`ksNcc`: dồn nợ còn thành 1 dòng).
+- Xóa công ty chưa có ghi chép: bấm xóa là xong. Công ty còn ghi chép: phải nhập mật khẩu tài khoản đang đăng nhập (`signInWithPassword` như xóa phiên), xóa luôn toàn bộ `nccg` của công ty (`A.ncdelcok`), ghi nhật ký số ghi chép + tổng. Kết sổ cuối năm kết luôn NCC (`ksNcc`: dồn nợ còn thành 1 dòng).
 
 ## Các bản app
 
