@@ -32,6 +32,7 @@ POS một file `index.html` trên GitHub Pages, dữ liệu Supabase (gói miễ
 - Tab chính luôn vào tab con đầu tiên trong `GRP`. Tab bảo mật: `SET.lock`, mặc định `LOCK0`, mở theo nhóm (`privKey`).
 - iOS popup giật: `touchmove` trong `#modal` chỉ cho vuốt phần tử cuộn được.
 - Cài đặt giao diện lưu `tt_set` từng máy. Tab Cần sửa có mục "Có ghi chú" (`gc`).
+- (16/12/2026) MỌI ô tìm kiếm dùng chung cách của tab Hàng: `phr(q)` + `hit(chuỗi đã nrm, gộp khoảng trắng)` = đúng cụm, ở vị trí nào cũng được, không dấu, không hoa/thường (Hàng, Kho, Cần sửa, Hóa đơn/Chờ xử lý `fi`, Nhật ký, Đã bán, gợi ý tên khách, Thêm sản phẩm, In tem `pqFind`). Thêm ô tìm mới → dùng `phr`/`hit`.
 - Mã 13 số cũ sai số kiểm EAN-13 → `scanItem` khớp 12 số đầu. Giá gần đây (`recent`) theo mã hoặc đúng tên.
 
 ## Hàng, Kho, Nhập hàng
