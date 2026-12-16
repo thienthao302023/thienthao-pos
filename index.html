@@ -2005,15 +2005,16 @@ function scanFilter(onCode){let last='',n=0,t=0,done=false;return(txt,res)=>{if(
  if(!/QR/i.test(f)){const now=Date.now(),known=!!scanItem(txt);if(txt.length<4&&!known)return;n=txt===last&&now-t<1500?n+1:1;last=txt;t=now;if(n<(known&&!/39|93/.test(f)?2:3))return}
  done=true;if(navigator.vibrate)navigator.vibrate(60);onCode(txt)}}
 function scanModal(onCode,backAct){
- M(`<h3>Quét mã vạch / QR</h3><div id="rd" style="width:100%;margin-top:6px"></div><p class="mu" id="rm">Đang mở camera…</p><input id="sf" type="file" hidden><div class="ac"><button class="btn" id="rt" data-act="torch" hidden aria-label="Bật/tắt đèn flash">${ii(IC.zap)} <span>Bật đèn</span></button><button class="btn" data-act="${backAct}">${backAct==='close'?'Đóng':'Quay lại'}</button></div>`);
+ M(`<h3>Quét mã vạch / QR</h3><div style="position:relative;margin-top:6px"><div id="rd" style="width:100%"></div><button class="btn" id="rt" data-act="torch" aria-label="Bật/tắt đèn flash" style="display:none;position:absolute;top:10px;right:10px;z-index:9;align-items:center;gap:6px;background:rgba(0,0,0,.6);color:#fff;border-color:rgba(255,255,255,.5)">${ii(IC.zap)} <span>Bật đèn</span></button></div><p class="mu" id="rm">Đang mở camera…</p><input id="sf" type="file" hidden><div class="ac"><button class="btn" data-act="${backAct}">${backAct==='close'?'Đóng':'Quay lại'}</button></div>`);
  const msg=t=>{const r=$('#rm');if(r)r.textContent=t};
  $('#sf').onchange=async e=>{const fl=e.target.files[0];if(!fl)return;try{await loadLib();if(scn){await scn.stop().catch(()=>{});scn=null}onCode(await new Html5Qrcode('rd',scanCfg()).scanFile(fl,false))}catch(x){msg('Không đọc được mã trong ảnh, hãy chụp gần và rõ hơn.')}};
  (async()=>{try{await loadLib();scn=new Html5Qrcode('rd',scanCfg());await scn.start({facingMode:'environment'},{fps:15,qrbox:(w,h)=>({width:Math.floor(w*.9),height:Math.max(80,Math.floor(Math.min(w,h)*.5))}),videoConstraints:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080},advanced:[{focusMode:'continuous'}]}},scanFilter(onCode),()=>{});msg('Đưa mã vào khung hình');scnCam()}catch(e){scn=null;msg('Không mở được camera. Hãy cho phép quyền camera cho trang này rồi mở lại.')}})()}
-/* Sau khi mở camera: bật lấy nét liên tục nếu máy hỗ trợ; máy có đèn flash thì hiện nút Bật đèn */
-function scnCam(){let c={};try{c=scn.getRunningTrackCapabilities()||{}}catch(e){}
- if((c.focusMode||[]).includes('continuous'))scn.applyVideoConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});
- const b=$('#rt');if(b&&c.torch){ui.tor=false;b.hidden=false}}
-A.torch=async()=>{const b=$('#rt');if(!scn||!b)return;const on=!ui.tor;try{await scn.applyVideoConstraints({advanced:[{torch:on}]});ui.tor=on;b.querySelector('span').textContent=on?'Tắt đèn':'Bật đèn';b.style.color=on?'var(--ac)':''}catch(e){toast('Máy này không bật được đèn flash')}};
+/* Sau khi mở camera: bật lấy nét liên tục nếu máy hỗ trợ; máy có đèn flash thì hiện nút Bật đèn (góc trên phải khung camera).
+   Một số máy báo có đèn chậm → thử lại sau 0,8 giây */
+function scnCam(n=0){if(!scn)return;let c={};try{c=scn.getRunningTrackCapabilities()||{}}catch(e){}
+ if(!n&&(c.focusMode||[]).includes('continuous'))scn.applyVideoConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});
+ const b=$('#rt');if(!b)return;if(c.torch){ui.tor=false;b.style.display='inline-flex'}else if(n<2)setTimeout(()=>scnCam(n+1),800)}
+A.torch=async()=>{const b=$('#rt');if(!scn||!b)return;const on=!ui.tor;try{await scn.applyVideoConstraints({advanced:[{torch:on}]});ui.tor=on;b.querySelector('span').textContent=on?'Tắt đèn':'Bật đèn';b.style.color=on?'#ffd54a':'#fff'}catch(e){toast('Máy này không bật được đèn flash')}};
 /* Tìm hàng theo mã vừa quét. Khớp ĐÚNG y mã vạch (chủ tiệm chốt 17/12/2026: Honda có/không dấu gạch là 2 hàng khác nhau – Thái/Việt Nam) */
 function scanItem(txt){const id=slug(String(txt||'').trim());return IDX.has(id)?IDX.get(id):null}
 A.scan=()=>scanModal(txt=>{closeM();const it=scanItem(txt);ui.q=it?it.code:txt;ui.lim=60;render();toast('Đã quét: '+txt+(it&&it.code!==txt?' → '+it.code:''))},'close');
