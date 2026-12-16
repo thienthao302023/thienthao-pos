@@ -2014,7 +2014,10 @@ function scanModal(onCode,backAct){
 function scnCam(n=0){if(!scn)return;let c={};try{c=scn.getRunningTrackCapabilities()||{}}catch(e){}
  if(!n&&(c.focusMode||[]).includes('continuous'))scn.applyVideoConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});
  const b=$('#rt');if(!b)return;if(c.torch){ui.tor=false;b.style.display='inline-flex'}else if(n<2)setTimeout(()=>scnCam(n+1),800)}
-A.torch=async()=>{const b=$('#rt');if(!scn||!b)return;const on=!ui.tor;try{await scn.applyVideoConstraints({advanced:[{torch:on}]});ui.tor=on;b.querySelector('span').textContent=on?'Tắt đèn':'Bật đèn';b.style.color=on?'#ffd54a':'#fff'}catch(e){toast('Máy này không bật được đèn flash')}};
+/* Bật/tắt đèn: ra lệnh thẳng cho luồng camera đang chạy (qua thư viện hay báo lỗi trên một số máy, vd Xiaomi) */
+A.torch=async()=>{const b=$('#rt'),v=$('#rd video'),tr=v&&v.srcObject&&v.srcObject.getVideoTracks()[0];if(!b||!tr)return;const on=!ui.tor;
+ const ok=()=>{try{const t=tr.getSettings().torch;return t===undefined||t===on}catch(e){return true}};
+ try{try{await tr.applyConstraints({advanced:[{torch:on}]})}catch(e){}if(!ok())await tr.applyConstraints({torch:on});if(!ok())throw{name:'NoTorch'};ui.tor=on;b.querySelector('span').textContent=on?'Tắt đèn':'Bật đèn';b.style.color=on?'#ffd54a':'#fff'}catch(e){toast('Máy này không bật được đèn flash ('+((e&&e.name)||'lỗi')+')')}};
 /* Tìm hàng theo mã vừa quét. Khớp ĐÚNG y mã vạch (chủ tiệm chốt 17/12/2026: Honda có/không dấu gạch là 2 hàng khác nhau – Thái/Việt Nam) */
 function scanItem(txt){const id=slug(String(txt||'').trim());return IDX.has(id)?IDX.get(id):null}
 A.scan=()=>scanModal(txt=>{closeM();const it=scanItem(txt);ui.q=it?it.code:txt;ui.lim=60;render();toast('Đã quét: '+txt+(it&&it.code!==txt?' → '+it.code:''))},'close');
