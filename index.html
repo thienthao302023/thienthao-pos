@@ -863,7 +863,7 @@ const A={};
 let scn=null;
 /* k: khóa của bảng; vẽ lại cùng một bảng (vd bấm +/− trong đơn) thì giữ nguyên vị trí cuộn, không nhảy lên đầu */
 const M=(h,k)=>{const m=$('#modal'),ob=m.hidden?null:m.querySelector('.mb'),st=k&&ob&&ob.dataset.k===k?ob.scrollTop:0;m.innerHTML=`<div class="mb"${k?` data-k="${esc(k)}"`:''}>${h}</div>`;m.hidden=false;ui.mv=null;document.body.classList.add('mo');fitVV();if(st)m.querySelector('.mb').scrollTop=st};
-function closeM(){const m=$('#modal');m.hidden=true;m.classList.remove('kb');m.style.top=m.style.height=m.style.bottom='';document.body.classList.remove('mo');ui.cd=null;ui.dr=null;ui.mv=null;ui.autoSend=false;ui.hs=null;if(scn){const s=scn;scn=null;s.stop().then(()=>s.clear()).catch(()=>{})}}
+function closeM(){const m=$('#modal');m.hidden=true;m.classList.remove('kb');m.style.top=m.style.height=m.style.bottom='';document.body.classList.remove('mo');ui.cd=null;ui.dr=null;ui.mv=null;ui.autoSend=false;ui.hs=null;ui.pf=false;ui.eye=false;if(scn){const s=scn;scn=null;s.stop().then(()=>s.clear()).catch(()=>{})}}
 function fitVV(){const m=$('#modal'),v=window.visualViewport;if(!m||m.hidden||!v)return;const z=parseFloat(getComputedStyle(document.documentElement).zoom)||1;m.style.top=v.offsetTop/z+'px';m.style.height=v.height/z+'px';m.style.bottom='auto'}
 if(window.visualViewport){visualViewport.addEventListener('resize',fitVV);visualViewport.addEventListener('scroll',fitVV)}
 const pick=t=>t.parentNode.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===t));
