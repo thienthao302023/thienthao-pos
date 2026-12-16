@@ -145,6 +145,9 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 /* Dòng danh sách, thẻ */
 .row,.card{background:var(--card);border:0;border-radius:12px;padding:6px 10px;margin-bottom:4px;box-shadow:0 1px 0 var(--bd)}
 .row{display:flex;align-items:center;gap:8px;cursor:pointer}
+.nct{display:grid;grid-template-columns:64px 70px minmax(0,1fr) minmax(0,1fr);gap:2px 6px;align-items:center;padding:10px 8px;border-radius:8px;background:var(--card);font-size:14px;font-variant-numeric:tabular-nums;cursor:pointer;margin-bottom:2px}
+.nct.z{background:transparent}.nct>b{text-align:right;font-weight:600}.nct>span.mu{font-size:13px}.nct>small{grid-column:1/-1}
+.nct.nth{background:none;cursor:default;padding:0 8px 4px;font-size:12px;color:var(--mu)}.nct.nth>span:nth-child(n+3){text-align:right}
 .g{flex:1;min-width:0}
 .g b,.g small{display:block;overflow:hidden;text-overflow:ellipsis}
 .g b{font-size:13.5px;font-weight:600;line-height:1.3;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
@@ -2014,8 +2017,8 @@ function ncDetail(c){const x=ncState(c),E=esc(c.id),es=ui.ncE[c.id],fk=ui.ncK||'
  /* công nợ lũy kế: cộng dồn theo thứ tự cũ → mới (ngày, rồi giờ ghi) */
  const bal={};if(es){let r=0;es.slice().sort((p,q)=>p.d<q.d?-1:p.d>q.d?1:p.ts-q.ts).forEach(e=>{r+=(e.k==='lay'?1:-1)*(+e.amt||0);bal[e.id]=r})}
  const fl=es?es.filter(e=>!fk||e.k===fk):[];
- const rows=es?fl.sort((p,q)=>p.d<q.d?1:p.d>q.d?-1:q.ts-p.ts).map(e=>{const lay=e.k==='lay',b=bal[e.id];
-  return `<div class="row card" data-act="ncedit" data-v="${esc(e.id)}"><div class="g"><b>${lay?'Lấy hàng':'Trả tiền'}</b><small>${ncDay(e.d)}</small>${e.note?`<small class="ntx">${esc(e.note)}</small>`:''}</div><div style="text-align:right;flex:none"><div class="p" style="color:${lay?'var(--bad)':'var(--ok)'}">${lay?'+':'−'}${money(e.amt)}</div><small class="mu" style="display:block;margin-top:2px">Còn nợ: <b style="color:${b>0?'var(--bad)':'var(--ok)'}">${money(b)}</b></small></div></div>`}).join('')||empty(fk?'Không có ghi chép loại này':'Chưa có ghi chép nào'):`<div class="mu" id="ncl">Đang tải lịch sử…</div>`;
+ const rows=es?fl.sort((p,q)=>p.d<q.d?1:p.d>q.d?-1:q.ts-p.ts).map((e,i)=>{const lay=e.k==='lay',b=bal[e.id];
+  return `<div class="nct${i%2?' z':''}" data-act="ncedit" data-v="${esc(e.id)}"><span class="mu">${ncDay(e.d)}</span><span>${lay?'Lấy hàng':'Trả tiền'}</span><b style="color:${lay?'var(--bad)':'var(--ok)'}">${lay?'+':'−'}${money(e.amt)}</b><b>${money(b)}</b>${e.note?`<small class="ntx mu">${esc(e.note)}</small>`:''}</div>`}).join('')||empty(fk?'Không có ghi chép loại này':'Chưa có ghi chép nào'):`<div class="mu" id="ncl">Đang tải lịch sử…</div>`;
  const cnt=k=>es?es.filter(e=>!k||e.k===k).length:'';
  const flt=`<div class="chips" style="margin:2px 0 6px">${[['','Tất cả'],['lay','Lấy hàng'],['tra','Trả tiền']].map(([k,n])=>`<button class="btn chip${fk===k?' on':''}" data-act="nck" data-v="${k}">${n}${es?' ('+cnt(k)+')':''}</button>`).join('')}</div>`;
  if(!es&&ui.ncL!==c.id){ui.ncL=c.id;ncLoad(c.id).finally(()=>{ui.ncL=null}).then(()=>{if(ui.sub==='ncc'&&ui.ncs===c.id)sched()}).catch(()=>{const l=$('#ncl');if(l)l.textContent='Không tải được lịch sử (kiểm tra mạng)'})}
@@ -2024,7 +2027,7 @@ function ncDetail(c){const x=ncState(c),E=esc(c.id),es=ui.ncE[c.id],fk=ui.ncK||'
 <div class="k" style="margin:10px 0 0"><div><small>Còn nợ</small><b style="color:${x.debt>0?'var(--bad)':'var(--ok)'}">${money(x.debt)}</b></div><div><small>Tổng lấy hàng</small><b>${money(c.lay||0)}</b></div><div><small>Tổng đã trả</small><b>${money(c.tra||0)}</b></div></div>
 <div style="display:flex;gap:8px;margin-top:10px"><button class="btn p" style="flex:1" data-act="ncform" data-v="lay">+ Lấy hàng</button><button class="btn" style="flex:1" data-act="ncform" data-v="tra">+ Trả tiền</button></div>
 <button class="btn" style="width:100%;margin-top:8px" data-act="ncdue" data-v="${E}">${ii(IC.cal)}${c.due?'Hạn trả: '+ncDay(c.due)+' · đổi':'Đặt hạn trả'}</button></div>
-<div class="mu" style="margin:6px 2px 4px">Lịch sử ghi chép · bấm 1 dòng để sửa · "Còn nợ" = tổng nợ tính tới ghi chép đó</div>${flt}${rows}`}
+<div class="mu" style="margin:6px 2px 4px">Lịch sử ghi chép · bấm 1 dòng để sửa</div>${flt}${es&&fl.length?'<div class="nct nth"><span>Ngày</span><span>Loại</span><span>Số tiền</span><span>Còn nợ</span></div>':''}${rows}`}
 
 A.ncopen=id=>{ui.ncs=id;ui.ncK='';render();scrollTo(0,0)};
 A.nck=v=>{ui.ncK=v||'';render()};
