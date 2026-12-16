@@ -1769,11 +1769,11 @@ A.pt=id=>{const it=IDX.get(id);if(!it)return;
  const tpl=ui.pt&&ui.pt.tpl||'bar';ui.pt={id,tpl,qty:1,pr:'',prof:tpl==='text'?PS.pText:PS.pBar};ptRender()};
 const ptCell=()=>{const it=IDX.get(ui.pt.id);return it&&{tpl:ui.pt.tpl,code:it.code,name:it.name,text:it.name}};
 function ptRender(){const t=ui.pt,it=t&&IDX.get(t.id);if(!it)return;
- M(`<div class="mh"><h3>In tem</h3></div><div class="mu">${esc(it.name)} · ${esc(it.code)}</div>
+ M(`<div style="display:flex;gap:10px;align-items:flex-start"><div style="flex:1;min-width:0"><div class="mh"><h3>In tem</h3></div><div class="mu">${esc(it.name)} · ${esc(it.code)}</div></div>
+<div style="flex:none"><label style="margin-top:0">Số tem</label><div class="q">${stpB('ptq',-1,'−')}<input id="pt_q" inputmode="numeric" value="${t.qty}" oninput="ui.pt.qty=Math.max(1,num(this.value));ptPv()" style="width:64px;height:38px;text-align:center">${stpB('ptq',1,'+')}</div></div></div>
 <label>Kiểu tem</label><div class="chips">${[['bar','Mã vạch'],['text','Chữ (tên hàng)']].map(([k,n])=>`<button class="btn chip ${t.tpl===k?'on':''}" data-act="pttpl" data-v="${k}">${n}</button>`).join('')}</div>
 <label>Khổ tem</label>${profSel('pt_prof',t.prof,'ui.pt.prof=this.value;ptPv()')}
 ${prns('label').length>1?`<label>Máy in</label>${prnSel('pt_pr','label',t.pr,'ui.pt.pr=this.value')}`:''}
-<label>Số tem</label><div class="q">${stpB('ptq',-1,'−')}<input id="pt_q" inputmode="numeric" value="${t.qty}" oninput="ui.pt.qty=Math.max(1,num(this.value));ptPv()" style="width:64px;height:38px;text-align:center">${stpB('ptq',1,'+')}</div>
 <div id="pt_dq" class="mu" style="margin-top:6px"></div><div id="pt_pv" class="tpv"></div><div id="prst" class="mu"></div>
 <div class="ac"><button class="btn" data-act="close">Hủy</button><button class="btn" data-act="ptadd">Thêm vào DS in</button><button class="btn p" data-act="ptgo">${ii(IC.print)}In</button></div>`);ptPv()}
 /* MỌI tem cùng khổ đang có trong danh sách In tem (món nào, kiểu mã/chữ gì cũng được): bấm In ở đây thì in gộp luôn, in xong bỏ khỏi danh sách (16/12/2026) */
