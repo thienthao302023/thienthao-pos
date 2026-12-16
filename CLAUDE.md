@@ -44,6 +44,7 @@ POS một file `index.html` trên GitHub Pages, dữ liệu Supabase (gói miễ
 
 - Tiền lời: chỉ nút con mắt (`A.pf`) → `pfDetail` 4 cột (tên | lời 1 cái | ×SL | tiền), không giá gốc = tạm 30%, lỗ đỏ.
 - Chi tiết hóa đơn: `.ihd` dính trên, `.ibot` dính dưới, cao tối đa 85%. Chân: "In bill" TRÁI, "Đóng" (`.main`, dài) PHẢI. Nút trả chỉ hiện khi bấm "Khách trả" (`ui.pe`). Phần dính dùng nền đặc.
+- Đơn đã gửi: icon bút ở góc tiêu đề (`A.iedon`, `ui.ie`) mở chế độ sửa như đơn chờ (sửa dòng, thêm hàng, đổi tên khách) → "Lưu thay đổi"; không có Tách đơn. `ipd` cho phép sửa khi `ui.ie===id`; `closeM`/`ddisc`/`dsaveok` trả `ui.ie` về null. Trạng thái vẫn Đã gửi.
 - Bấm "Gửi" (danh sách) hoặc "In bill" (chi tiết) với đơn chờ gửi → hỏi "Chuyển sang đã gửi?" TRƯỚC (`A.billask`): Đã gửi (`A.billyes`, không `refreshInv` để khỏi đọc trạng thái cũ) / Chưa, chỉ in (`A.billno`, `ui.billNo` để `doneShare` không hỏi lại). Đơn đã gửi thì mở In bill luôn.
 - Giỏ: `.ccust`, `.cbar` dính. Đơn chờ dùng `lineB`, giỏ dùng `lineCard`. "N loại · M cái" (`lnCnt`).
 - Lọc theo tên khách: Hóa đơn `.hcn`/`A.hdcust`/`ui.hc`; Chờ xử lý `ui.cc` (không dòng tổng công nợ).
