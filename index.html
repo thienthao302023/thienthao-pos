@@ -251,6 +251,7 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 #login h2{margin:0 0 14px;text-align:center}
 #login input{width:100%;margin-bottom:10px;font-size:16px;padding:9px 11px}
 #login button{width:100%;padding:9px}
+#login .lg_r{display:flex;align-items:center;gap:8px;margin:2px 0 8px;font-size:14px;cursor:pointer}#login .lg_r input{width:20px;height:20px;margin:0;padding:0;flex:none}
 #lg_m{color:var(--bad);min-height:20px;font-size:13px;margin-bottom:6px}
 #ptr{position:fixed;left:50%;top:env(safe-area-inset-top,0px);z-index:40;width:40px;height:40px;border-radius:50%;background:var(--card);box-shadow:0 2px 10px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;transform:translate(-50%,-50px);opacity:0;pointer-events:none;color:var(--ac);font-weight:700;font-size:20px}
 #ptr span{transition:transform .15s}#ptr.go span{transform:rotate(180deg)}
@@ -352,7 +353,7 @@ html.ptr-on,html.ptr-on body{overscroll-behavior-y:contain}
 <div id="main"></div>
 <nav id="nav"></nav>
 <div id="modal" hidden></div>
-<div id="login" hidden><form id="lg_f"><img src="icon-192.png" alt="Thiên Thảo" style="width:110px;height:110px;display:block;margin:0 auto 12px;border-radius:24px"><h2>Phụ tùng Thiên Thảo</h2><input id="lg_e" type="email" placeholder="Email" autocomplete="username" required><div style="position:relative"><input id="lg_p" type="password" placeholder="Mật khẩu" autocomplete="current-password" required style="width:100%;padding-right:44px"><button type="button" id="lg_eye" aria-label="Hiện mật khẩu" style="position:absolute;right:4px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;background:none;color:inherit;opacity:.7;cursor:pointer;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z"/></svg></button></div><div id="lg_m"></div><button class="btn p" id="lg_b" type="submit">Đăng nhập</button></form></div>
+<div id="login" hidden><form id="lg_f"><img src="icon-192.png" alt="Thiên Thảo" style="width:110px;height:110px;display:block;margin:0 auto 12px;border-radius:24px"><h2>Phụ tùng Thiên Thảo</h2><input id="lg_e" type="email" placeholder="Email" autocomplete="username" required><div style="position:relative"><input id="lg_p" type="password" placeholder="Mật khẩu" autocomplete="current-password" required style="width:100%;padding-right:44px"><button type="button" id="lg_eye" aria-label="Hiện mật khẩu" style="position:absolute;right:4px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;background:none;color:inherit;opacity:.7;cursor:pointer;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z"/></svg></button></div><label class="lg_r"><input type="checkbox" id="lg_r" checked>Ghi nhớ email và mật khẩu</label><div id="lg_m"></div><button class="btn p" id="lg_b" type="submit">Đăng nhập</button></form></div>
 <div id="toast"></div>
 <script>
 /* =========================================================
@@ -609,7 +610,8 @@ function mkDB(){
 function ensureLogin(){return new Promise(async res=>{
  try{const {data}=await Promise.race([sb.auth.getSession(),new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),6000))]);if(data&&data.session)return res(data.session)}catch(e){}
  const L=$('#login'),em=$('#lg_e'),pw=$('#lg_p'),msg=$('#lg_m'),bt=$('#lg_b');L.hidden=false;
- try{em.value=localStorage.getItem('lg_e')||''}catch(e){}
+ /* Ghi nhớ email + mật khẩu trên máy này (chủ tiệm yêu cầu 16/12/2026) để lần sau chỉ cần bấm Đăng nhập */
+ const rm=$('#lg_r');try{em.value=localStorage.getItem('lg_e')||'';const sp=localStorage.getItem('lg_p');if(sp!=null){pw.value=decodeURIComponent(escape(atob(sp)))}rm.checked=localStorage.getItem('lg_r')!=='0'}catch(e){}
  /* Nút con mắt: hiện / ẩn mật khẩu đang gõ (tránh gõ nhầm do bộ gõ tiếng Việt) */
  $('#lg_eye').onclick=()=>{pw.type=pw.type==='password'?'text':'password';$('#lg_eye').style.opacity=pw.type==='text'?'1':'.7';pw.focus()};
  $('#lg_f').onsubmit=async e=>{e.preventDefault();msg.textContent='';bt.disabled=true;bt.textContent='Đang đăng nhập…';
@@ -617,7 +619,7 @@ function ensureLogin(){return new Promise(async res=>{
   bt.disabled=false;bt.textContent='Đăng nhập';
   /* Báo đúng lỗi: sai mật khẩu / mất mạng / lỗi khác (hiện nguyên văn để dễ tìm nguyên nhân) */
   if(error){const m=error.message||String(error);msg.textContent=/invalid login|invalid_credentials|invalid grant/i.test(m)?'Sai email hoặc mật khẩu'+(pw.value!==pw.value.trim()?' (mật khẩu có khoảng trắng ở đầu/cuối)':''):/network|fetch/i.test(m)?'Không có mạng, thử lại':'Lỗi đăng nhập: '+m;return}
-  try{localStorage.setItem('lg_e',em.value.trim())}catch(e){}
+  try{localStorage.setItem('lg_e',em.value.trim());localStorage.setItem('lg_r',rm.checked?'1':'0');if(rm.checked)localStorage.setItem('lg_p',btoa(unescape(encodeURIComponent(pw.value))));else localStorage.removeItem('lg_p')}catch(e){}
   L.hidden=true;res(data.session)};
 });}
 (async()=>{

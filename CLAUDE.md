@@ -23,6 +23,7 @@ App POS chạy trên GitHub Pages (`index.html` một file), dữ liệu trên S
 
 - iOS – bảng (popup) giật khi vuốt (16/12/2026): nội dung ngắn không cuộn được thì Safari đẩy cú vuốt xuống trang phía sau. Có 1 `touchmove` (passive:false) cạnh chỗ khóa thu phóng: trong `#modal` chỉ cho vuốt khi có phần tử thật sự cuộn được (dọc/ngang) hoặc thanh trượt, còn lại `preventDefault`.
 
+- Đăng nhập (16/12/2026): ô "Ghi nhớ email và mật khẩu" (`#lg_r`, mặc định bật). Đăng nhập đúng thì lưu localStorage `lg_e` (email), `lg_p` (mật khẩu, chỉ mã hoá base64 – KHÔNG phải bảo mật), `lg_r` ('0' = bỏ ghi nhớ thì xóa `lg_p`). Thoát tài khoản KHÔNG xóa các khóa này (để đăng nhập nhanh). Sai mật khẩu thì không lưu.
 - Mã 13 số cũ do app tạo không đúng số kiểm tra EAN-13; quét mã vạch khớp theo 12 số đầu (`scanItem`). Mã mới tạo đã đúng chuẩn.
 - Giá bán gần đây (`recent`) tìm theo mã hàng hoặc đúng tên hàng.
 - Kiểu giao diện, cỡ chữ… lưu trong trình duyệt từng máy (`tt_set`), không tốn Supabase.
