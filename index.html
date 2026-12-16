@@ -1997,12 +1997,12 @@ A.pftest=async()=>{pfGrab();const p=ui.pf2;if(!pfOk(p))return say('Thông số c
 /* =========================================================
    7. QUÉT MÃ (camera, nếu bị chặn thì chọn ảnh)
    ========================================================= */
-/* Chỉ đọc các loại mã hay dùng (bỏ ITF/Codabar/UPC-E… vì hay đọc nhầm), ưu tiên bộ đọc có sẵn của trình duyệt */
-const scanCfg=()=>{const F=window.Html5QrcodeSupportedFormats;return{formatsToSupport:F?[F.QR_CODE,F.EAN_13,F.EAN_8,F.UPC_A,F.CODE_128,F.CODE_39,F.CODE_93]:undefined,experimentalFeatures:{useBarCodeDetectorIfSupported:true},verbose:false}};
+/* Chỉ đọc mã tiệm cần (chủ tiệm chốt 17/12/2026): QR, tem 35×22 (CODE128; tem cũ EAN-13), tem hãng Honda/Yamaha/Suzuki/SYM (CODE128/CODE39). Loại khác bỏ vì hay đọc nhầm */
+const scanCfg=()=>{const F=window.Html5QrcodeSupportedFormats;return{formatsToSupport:F?[F.QR_CODE,F.CODE_128,F.CODE_39,F.EAN_13]:undefined,experimentalFeatures:{useBarCodeDetectorIfSupported:true},verbose:false}};
 /* Kiểm tra số kiểm tra của mã EAN/UPC */
 const eanOk=c=>{if(!/^\d{8}$|^\d{12,14}$/.test(c))return false;let s=0;for(let k=c.length-2,w=3;k>=0;k--,w=4-w)s+=(+c[k])*w;return (10-s%10)%10===+c[c.length-1]};
 /* Mã vạch (QR nhận ngay) phải đọc ra cùng 1 kết quả nhiều lần liên tiếp, mỗi lần cách nhau < 1,5 giây:
-   mã có trong kho 2 lần; mã lạ hoặc CODE39/93 (không có số kiểm tra) 3 lần; mã lạ ngắn < 4 ký tự bỏ qua (thường là đọc sót) */
+   mã có trong kho 2 lần; mã lạ hoặc CODE39 (không có số kiểm tra) 3 lần; mã lạ ngắn < 4 ký tự bỏ qua (thường là đọc sót) */
 function scanFilter(onCode){let last='',n=0,t=0,done=false;return(txt,res)=>{if(done)return;const f=(res&&res.result&&res.result.format&&res.result.format.formatName)||'';txt=String(txt||'').trim();if(!txt)return;
  if(/EAN|UPC/i.test(f)&&!eanOk(txt))return;
  if(!/QR/i.test(f)){const now=Date.now(),known=!!scanItem(txt);if(txt.length<4&&!known)return;n=txt===last&&now-t<1500?n+1:1;last=txt;t=now;if(n<(known&&!/39|93/.test(f)?2:3))return}

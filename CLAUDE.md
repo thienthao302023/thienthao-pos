@@ -34,7 +34,7 @@ POS một file `index.html` trên GitHub Pages, dữ liệu Supabase (gói miễ
 - Cài đặt giao diện lưu `tt_set` từng máy. Tab Cần sửa có mục "Có ghi chú" (`gc`).
 - (16/12/2026) MỌI ô tìm kiếm dùng chung cách của tab Hàng: `phr(q)` + `hit(chuỗi đã nrm, gộp khoảng trắng)` = đúng cụm, ở vị trí nào cũng được, không dấu, không hoa/thường (Hàng, Kho, Cần sửa, Hóa đơn/Chờ xử lý `fi`, Nhật ký, Đã bán, gợi ý tên khách, Thêm sản phẩm, In tem `pqFind`). Thêm ô tìm mới → dùng `phr`/`hit`.
 - Mã 13 số cũ sai số kiểm EAN-13 → `scanItem` khớp 12 số đầu.
-- (16/12/2026) Quét camera (`scanModal`, `scanFilter`): bỏ UPC-E; mã vạch phải đọc trùng liên tiếp (cách < 1,5s): có trong kho 2 lần, mã lạ hoặc CODE39/93 3 lần, mã lạ < 4 ký tự bỏ. Nút Bật đèn (`#rt`, `A.torch`, `scnCam`) chỉ hiện khi camera có đèn; không cần build lại APK. Giá gần đây (`recent`) theo mã hoặc đúng tên.
+- (16/12/2026) Quét camera (`scanModal`, `scanCfg`, `scanFilter`): CHỈ đọc QR, CODE128, CODE39, EAN-13 (tem cũ) — chủ tiệm chốt chỉ cần QR, tem 35×22, tem hãng Honda/Yamaha/Suzuki/SYM; mã vạch phải đọc trùng liên tiếp (cách < 1,5s): có trong kho 2 lần, mã lạ hoặc CODE39 3 lần, mã lạ < 4 ký tự bỏ. Nút Bật đèn (`#rt`, `A.torch`, `scnCam`) chỉ hiện khi camera có đèn; không cần build lại APK. Giá gần đây (`recent`) theo mã hoặc đúng tên.
 
 ## Hàng, Kho, Nhập hàng
 
