@@ -15,6 +15,8 @@ App POS chạy trên GitHub Pages (`index.html` một file), dữ liệu trên S
 
 8. **Nhật ký (chủ tiệm yêu cầu 16/12/2026): MỌI thao tác thay đổi dữ liệu đều phải `logAct`** (hàng, hóa đơn, Nợ NCC `k:'ncc'` có `ref` = id công ty, thông tin cửa hàng / Egress / nhật ký `k:'cfg'`, tài khoản, phiên, khôi phục…). Thêm tính năng mới có ghi dữ liệu thì nhớ ghi nhật ký. Nút "Xóa nhật ký cũ" ở tab Nhật ký (`A.logclr`/`A.logclrok`): chọn 30/60/90/180/365 ngày, đếm trước (head count) rồi xóa trên máy chủ, ghi cfg `logcut` {ts} để máy khác tự bỏ nhật ký cũ (`LOGCUT`), không cần tải lại toàn bộ.
 
+9. **Xóa bất cứ gì cũng phải xác nhận (chủ tiệm yêu cầu 16/12/2026):** xóa nhỏ (1 dòng sản phẩm trong giỏ / đơn chưa gửi / danh sách in tem…) = bấm 2 lần (`armDel(khóa, hàmVẽLại)`: lần 1 nút đổi thành "Bấm lần nữa để xóa"/"Xóa?", 4 giây không bấm thì tự huỷ); xóa quan trọng (hàng, hóa đơn, công ty, ghi chép NCC, máy in, nhật ký, phiên…) = hộp thoại hoặc 2 lần như hiện có. Thêm nút xóa mới phải theo quy tắc này.
+
 ## Cách app đồng bộ dữ liệu (đừng làm hỏng)
 
 - Đếm Egress ƯỚC TÍNH (16/12/2026): `createClient` dùng `egFetch` (content-length hoặc kích thước nội dung +400B) và `EgWS` (kênh thời gian thực) để mỗi máy cộng byte vào localStorage `tt_eg`; ~15 phút / khi ẩn app gửi cfg `eg.<mã máy>` {k,b}. Tổng hiện cạnh "Đã đồng bộ" (`egTxt`, vàng ≥70%, đỏ ≥90%, mốc 5 GB). Cài đặt → Egress Supabase: gõ số GB trên trang Supabase + ngày đầu chu kỳ → cfg `egbase` {k,v,off,day}; tổng = v + (tổng máy − off). Không có API đọc Egress thật; KHÔNG đưa chìa khóa quản trị Supabase vào trang.

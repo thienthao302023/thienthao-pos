@@ -778,8 +778,8 @@ function invRow(i,act,nm){const send=i.status==='pending',d=i.total-i.paid,E=esc
 const fi=i=>!ui.q||nrm(i.no+' '+i.cust).includes(nrm(ui.q));
 /* Một sản phẩm trong giỏ / hóa đơn (2 dòng). o.a = [hành động Xóa, đổi giá, đổi số lượng] */
 /* Đơn chưa gửi: mỗi món 2 dòng gọn (kiểu B, chủ tiệm chọn 16/12/2026): tên + thành tiền / giá 1 cái + nút ± + thùng rác. Bấm dòng → sửa như cũ */
-const lineB=(l,o)=>`<div class="lnb" data-act="${o.e}" data-v="${o.v}"><div class="r1"><b>${esc(l.name)}</b><span class="tot">${money(l.price*l.qty)}</span></div><div class="r2"><span class="pr">${money(l.price)}${num(l.cost)&&num(l.price)<num(l.cost)?`<span class="lw" title="Giá bán thấp hơn giá gốc">${io(IC.warn)}</span>`:''}</span><div class="qs"><button data-act="${o.a[2]}" data-v="${o.v},-1" aria-label="Bớt">−</button><span>${l.qty}</span><button data-act="${o.a[2]}" data-v="${o.v},1" aria-label="Thêm">+</button></div><button class="x" data-act="${o.a[0]}" data-v="${o.v}" aria-label="Xóa">${io(IC.trash)}</button></div></div>`;
-const lineCard=(l,o)=>`<div class="card ln" data-act="${o.e}" data-v="${o.v}" style="cursor:pointer"><div class="lh"><b>${esc(l.name)}</b><small>${esc(l.code)}</small><button class="btn sm d" data-act="${o.a[0]}" data-v="${o.v}">Xóa</button></div><div class="lq"><div class="lp"><b>${money(l.price)}${num(l.cost)&&num(l.price)<num(l.cost)?`<span class="lw" title="Giá bán thấp hơn giá gốc">${io(IC.warn)}</span>`:''}</b><small class="tt">${o.t?dt(o.t)+' · ':''}= ${money(l.price*l.qty)}</small></div><div class="q"><button class="btn" data-act="${o.a[2]}" data-v="${o.v},-1">−</button><span>${l.qty}</span><button class="btn" data-act="${o.a[2]}" data-v="${o.v},1">+</button></div></div></div>`;
+const lineB=(l,o)=>`<div class="lnb" data-act="${o.e}" data-v="${o.v}"><div class="r1"><b>${esc(l.name)}</b><span class="tot">${money(l.price*l.qty)}</span></div><div class="r2"><span class="pr">${money(l.price)}${num(l.cost)&&num(l.price)<num(l.cost)?`<span class="lw" title="Giá bán thấp hơn giá gốc">${io(IC.warn)}</span>`:''}</span><div class="qs"><button data-act="${o.a[2]}" data-v="${o.v},-1" aria-label="Bớt">−</button><span>${l.qty}</span><button data-act="${o.a[2]}" data-v="${o.v},1" aria-label="Thêm">+</button></div>${ui.cd===o.a[0]+':'+o.v?`<button class="btn sm d on" style="margin:0;flex:none" data-act="${o.a[0]}" data-v="${o.v}">Xóa?</button>`:`<button class="x" data-act="${o.a[0]}" data-v="${o.v}" aria-label="Xóa">${io(IC.trash)}</button>`}</div></div>`;
+const lineCard=(l,o)=>`<div class="card ln" data-act="${o.e}" data-v="${o.v}" style="cursor:pointer"><div class="lh"><b>${esc(l.name)}</b><small>${esc(l.code)}</small><button class="btn sm d${ui.cd===o.a[0]+':'+o.v?' on':''}" data-act="${o.a[0]}" data-v="${o.v}">${ui.cd===o.a[0]+':'+o.v?'Bấm lần nữa để xóa':'Xóa'}</button></div><div class="lq"><div class="lp"><b>${money(l.price)}${num(l.cost)&&num(l.price)<num(l.cost)?`<span class="lw" title="Giá bán thấp hơn giá gốc">${io(IC.warn)}</span>`:''}</b><small class="tt">${o.t?dt(o.t)+' · ':''}= ${money(l.price*l.qty)}</small></div><div class="q"><button class="btn" data-act="${o.a[2]}" data-v="${o.v},-1">−</button><span>${l.qty}</span><button class="btn" data-act="${o.a[2]}" data-v="${o.v},1">+</button></div></div></div>`;
 /* Bảng sửa 1 sản phẩm (đơn giá + số lượng) — dùng chung cho giỏ hàng và hóa đơn */
 function lineEdit(l,save,back,ex){ui.leCost=Number(l.cost)||Number((S.items.find(x=>x.code===l.code)||{}).cost)||0;const rp=recent(l.code,ex,l.name).slice(0,ui.leAll?20:5),stp=(a,v,t)=>`<button class="btn" style="width:44px;height:44px;padding:0;flex:none;font-size:18px" data-act="${a}" data-v="${v}">${t}</button>`;
  M(`<h3>${esc(l.name)}</h3><div class="mu">${esc(l.code)}</div>
@@ -1162,7 +1162,9 @@ A.leq=v=>{const e=$('#le_q');e.value=Math.max(1,(num(e.value)||1)+Number(v))};
 A.lepick=v=>{$('#le_p').value=fmt(v);leCostShow()};
 A.cedit=v=>{const c=curCart(),l=c&&c.lines[+v];if(l)lineEdit(l,['cesave',v],['close',''])};
 A.cesave=v=>{const {price,qty}=leVal();editCart(v,l=>{l.price=price;l.qty=qty});closeM()};
-A.rmline=v=>{const c=curCart();if(c)upCart(c,{lines:c.lines.filter((_,i)=>i!==+v)})};
+/* Xóa bất cứ gì cũng phải xác nhận (chủ tiệm yêu cầu 16/12/2026): xóa 1 dòng = bấm 2 lần (`armDel`) */
+const armDel=(k,re)=>{if(ui.cd===k){ui.cd=null;return true}ui.cd=k;re();toast('Bấm lần nữa để xóa');clearTimeout(ui.cdT);ui.cdT=setTimeout(()=>{if(ui.cd===k){ui.cd=null;re()}},4000);return false};
+A.rmline=v=>{const c=curCart();if(!c||!armDel('rmline:'+v,render))return;upCart(c,{lines:c.lines.filter((_,i)=>i!==+v)})};
 A.order=()=>{const c=curCart();if(!c||!c.lines.length)return toast('Giỏ trống');
  const cust=tcName(c.cust)||'Khách lẻ',lines=c.lines.map(l=>({code:l.code,name:l.name,cost:l.cost,price:l.price,qty:l.qty,at:Date.now()})),total=sum(lines,l=>l.price*l.qty),profit=sum(lines,lineProfit),
   paid=c.pm==='full'?total:c.pm==='all'?total+Math.max(0,bal(cust)):c.pm==='custom'?Math.min(num(c.paid),total):0,ts=Date.now(),no=newNo(ts);
@@ -1214,7 +1216,7 @@ A.iedit=v=>{const [id,k]=v.split(','),i=ipd(id),l=i&&i.lines[+k];if(l)lineEdit(l
 A.iesave=v=>{const [id,k]=v.split(','),{price,qty}=leVal();editInv(id,ls=>{ls[+k].price=price;ls[+k].qty=qty})};
 A.iq=v=>{const [id,k,d]=v.split(',');editInv(id,ls=>ls[+k].qty=Math.max(1,ls[+k].qty+Number(d)))};
 A.ipp=v=>{const [id,k,d]=v.split(',');editInv(id,ls=>ls[+k].price=Math.max(0,ls[+k].price+Number(d)))};
-A.irm=v=>{const [id,k]=v.split(',');editInv(id,ls=>ls.splice(+k,1))};
+A.irm=v=>{const [id,k]=v.split(',');if(!armDel('irm:'+v,()=>{if(!$('#modal').hidden)A.inv(id)}))return;editInv(id,ls=>ls.splice(+k,1))};
 /* Tách đơn: chọn một số sản phẩm chuyển sang 1 đơn mới (giữ nguyên số lượng, đơn giá) */
 A.isplit=id=>{const b=INV[id];if(!b||b.status!=='pending')return;if(ui.dr&&ui.dr.id===id)return toast('Hãy bấm Lưu thay đổi trước khi tách đơn');ui.sp=new Set();
  M(`<h3>Tách đơn</h3><div class="mu" style="margin-bottom:6px">${esc(b.cust||'Khách lẻ')} · chọn sản phẩm chuyển sang đơn mới</div>${(b.lines||[]).map((l,k)=>`<label class="row spl" style="display:flex;cursor:pointer;gap:10px;margin:0 0 4px;color:var(--tx);font-size:13.5px"><input type="checkbox" data-sp="${k}" style="width:22px;height:22px;flex:none"><div class="g"><b>${esc(l.name)}</b><small>${l.qty} × ${money(l.price)}</small></div><div class="p">${money(l.price*l.qty)}</div></label>`).join('')}
@@ -1744,7 +1746,7 @@ function pqList(){const l=$('#pq_l');if(!l)return;pqMode();
 <div class="q">${stpB('pqq',i+',-1','−')}<b style="min-width:30px;text-align:center">${e.qty}</b>${stpB('pqq',i+',1','+')}</div></div>
 ${op?`<div class="pqx" style="--kc:${kcol(k)}"><textarea class="pqn nt" rows="1" placeholder="Ghi chú (VD: trắng)" onchange="pqSet(${i},'note',this.value.trim())">${esc(e.note||'')}</textarea>
 <div class="chips" style="margin:6px 0">${kinds().filter(x=>x!=='ma'||hasCode(e)).map(x=>kChip(x,x===k,'pqkind',i+','+x)).join('')}</div>
-<div id="pq_pv" class="tpv"></div><div class="ac" style="margin-top:2px"><button class="btn sm d" data-act="pqdel" data-v="${i}">Xóa dòng</button><button class="btn sm" data-act="pqopen" data-v="${e.k}">Xong</button></div></div>`:''}`}).join('')
+<div id="pq_pv" class="tpv"></div><div class="ac" style="margin-top:2px"><button class="btn sm d${ui.cd==='pqdel:'+i?' on':''}" data-act="pqdel" data-v="${i}">${ui.cd==='pqdel:'+i?'Bấm lần nữa để xóa':'Xóa dòng'}</button><button class="btn sm" data-act="pqopen" data-v="${e.k}">Xong</button></div></div>`:''}`}).join('')
   +`<div class="mu" style="margin:6px 2px">${Object.entries(sm).map(([k,n])=>{const p=prof(k);return `<b>${esc(p.name)}</b>: ${tInfo(p,n)}`}).join('<br>')}</div>`;if(ui.pqOpen)pqPv()}
 /* Xem trước tem của dòng đang mở */
 async function pqPv(){const el=$('#pq_pv');if(!el)return;const e=PQ.find(x=>x.k===ui.pqOpen);if(!e){el.innerHTML='';return}
@@ -1757,7 +1759,7 @@ A.pqkind=v=>{const [i,k]=v.split(',');const e=PQ[+i];if(!e)return;kindSet(e,k);u
  if(d){d.qty=(+d.qty||0)+(+e.qty||0);PQ.splice(+i,1);ui.pqOpen=d.k;ui.pqLast=d.k}pqSave();pqList()};
 A.pqadd=id=>{const it=IDX.get(id);if(!it)return;pqBump(it);const q=$('#pq_q');if(q){q.value=''}const r=$('#pq_r');if(r)r.innerHTML=''};
 A.pqq=v=>{const [i,d]=v.split(',').map(Number);if(!PQ[i])return;PQ[i].qty=Math.max(1,(+PQ[i].qty||0)+d);ui.pqLast=PQ[i].k;pqSave();pqList()};
-A.pqdel=v=>{PQ.splice(+v,1);ui.pqOpen=null;pqSave();pqList()};
+A.pqdel=v=>{if(!armDel('pqdel:'+v,pqList))return;PQ.splice(+v,1);ui.pqOpen=null;pqSave();pqList()};
 A.pqclr=()=>{if(!PQ.length)return;if(ui.cd!=='pqclr'){ui.cd='pqclr';return say('Bấm Xóa hết lần nữa để xóa toàn bộ danh sách',1)}ui.cd=null;PQ=[];pqSave();pqList();say('')};
 A.pqfree=()=>{const t=$('#pq_t');if(!t)return;if(t.innerHTML){t.innerHTML='';return}
  t.innerHTML=`<div class="card" style="padding:10px;margin-bottom:6px"><label>Tên cần in</label><textarea id="pq_fn" rows="2" placeholder="VD: Gương chiếu hậu" style="width:100%"></textarea>
