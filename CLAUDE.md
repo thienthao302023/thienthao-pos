@@ -65,7 +65,7 @@ POS một file `index.html` trên GitHub Pages, dữ liệu Supabase (gói miễ
 
 ## In tem / in bill
 
-- Mục "6b. IN TEM" trong `index.html`. `app.html` = trang mở đầu app Android; `beta/` chỉ chuyển hướng.
+- Mục "6b. IN TEM" trong `index.html`. (16/12/2026) Màn In tem: tiêu đề + ô tìm dính trên (`.pqh`), nút Xuất Excel/Xóa hết/In tất cả (+ chọn máy in) dính dưới (`.pqf`); `.mb.pqb` bỏ khoảng trống 65vh khi mở bàn phím và ô trong `.pqh` không `scrollIntoView` (trước đây chạm ô tìm làm cả bảng trôi lên). `app.html` = trang mở đầu app Android; `beta/` chỉ chuyển hướng.
 - App Android `android-app/` (Capacitor, UA `TTPOSApp`, plugin `TtPrinterPlugin`: `send`, `btList`, `share`; workflow `android.yml`; không đăng ký service worker trong WebView). Nút Quay lại: `window.ttBack()`.
 - App Windows `desktop-app/` (Electron, UA `TTPOSDesktop`, `window.ttDesktop.send`, chỉ IP nội bộ; workflow `desktop.yml`, tag `pc-app`, make_latest false). Tên/thư mục KHÔNG DẤU (`ThienThaoPOS`). `PRN=APP||DESK`. iOS chưa in thẳng được.
 - **An toàn máy in:** máy Tem CHỈ TSPL, máy Bill CHỈ ESC/POS; không gửi lệnh cài đặt hệ thống.
