@@ -131,7 +131,7 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 .ac .btn{flex:1;min-width:100px}
 .ac .btn.sm{flex:none;min-width:0;margin-left:auto}
 [data-act=adcost],[data-act=lecost]{display:inline-flex;align-items:center;gap:5px}
-[data-act=adcost] svg,[data-act=lecost] svg{width:16px;height:16px;flex:none}
+[data-act=adcost] svg,[data-act=lecost] svg,[data-act=adrp] svg{width:16px;height:16px;flex:none}
 .ii{width:1.15em;height:1.15em;vertical-align:-.2em;margin-right:.3em;flex:none}.io{width:1.3em;height:1.3em;vertical-align:-.25em;flex:none}#ptr svg{width:20px;height:20px;display:block}
 #pqb{position:relative}#pqb i{position:absolute;top:-6px;right:-6px;background:var(--bad);color:#fff;font-style:normal;font-size:10px;font-weight:700;min-width:16px;height:16px;line-height:16px;border-radius:8px;padding:0 3px;text-align:center}#pqb i:empty{display:none}
 .tpv{margin:6px 0;text-align:center}.tpvc{max-width:100%;max-height:320px;border:1px solid var(--bd);border-radius:6px;background:#fff}
@@ -196,6 +196,7 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 .mb label{display:block;font-size:12px;color:var(--mu);margin-top:4px}
 .mb input,.mb textarea{width:100%;scroll-margin-top:80px}
 .mh{display:flex;align-items:center;justify-content:space-between;gap:8px}
+/* Bảng Thêm vào giỏ: 2 nút cùng cao, cách xa nhau để khỏi bấm nhầm */.adb{display:flex;gap:16px;flex:none;align-items:center}.adb .btn.sm{margin:0;height:34px;display:inline-flex;align-items:center;justify-content:center;gap:5px;font-size:13px;padding:0 10px}.adb .btn.sm svg{width:18px;height:18px;margin:0}.adb [data-act=adcost]{width:40px;padding:0}
 /* Chi tiết hóa đơn: cao tối đa 85% màn hình, nằm giữa (chủ tiệm chọn 16/12/2026); khi mở bàn phím vẫn theo kiểu .kb */
 .mb[data-k^="i:"]{max-height:85%;margin-bottom:0}
 #modal.kb{align-items:flex-start}
@@ -1015,7 +1016,7 @@ A.cpok=async id=>{const i=IDX.get(id),p=ui.sk[id];if(!i||!p)return toast('Không
 A.add=id=>{const it=IDX.get(id);if(!it)return;const rp=recent(it.code),cc=curCart();ui.ad={id,cart:cc?cc.id:'new'};
  const pinv=S.inv.filter(v=>v.status==='pending').sort((a,b)=>(b.ts||0)-(a.ts||0)),pn={};pinv.forEach(v=>{const k=v.cust||'Khách lẻ';pn[k]=(pn[k]||0)+1});
  const stp=(act,v,s)=>`<button class="btn" style="width:36px;height:38px;padding:0;flex:none" data-act="${act}" data-v="${v}">${s}</button>`;
- M(`<div class="mh"><h3>${esc(it.name)}</h3><span style="display:flex;gap:6px;flex:none">${rp.length?`<button class="btn sm" data-act="adrp" style="flex:none">${ico(IC.hist)}Giá gần đây</button>`:''}<button class="btn sm" data-act="adcost" style="flex:none">${ico(IC.eye)}Giá gốc</button></span></div><div id="ad_c" class="mu" hidden style="margin:4px 0;font-size:14px"></div>${rp.length?`<div id="ad_rp" hidden><label>Giá bán gần đây <small>· bấm để chọn</small></label><table><tr data-act="adpick" data-v="${it.price}" style="cursor:pointer"><td>Mặc định</td><td class="r"><b>${money(it.price)}</b></td></tr>${rp.slice(0,10).map(r=>`<tr data-act="adpick" data-v="${r.p}" style="cursor:pointer"><td>${esc(r.c)} (${dd(r.t)})</td><td class="r"><b>${money(r.p)}</b></td></tr>`).join('')}</table></div>`:''}
+ M(`<div class="mh"><h3>${esc(it.name)}</h3><span class="adb">${rp.length?`<button class="btn sm" data-act="adrp">${ii(IC.hist)}Giá gần đây</button>`:''}<button class="btn sm" data-act="adcost" aria-label="Xem giá gốc" title="Giá gốc">${io(IC.eye)}</button></span></div><div id="ad_c" class="mu" hidden style="margin:4px 0;font-size:14px"></div>${rp.length?`<div id="ad_rp" hidden><label>Giá bán gần đây <small>· bấm để chọn</small></label><table><tr data-act="adpick" data-v="${it.price}" style="cursor:pointer"><td>Mặc định</td><td class="r"><b>${money(it.price)}</b></td></tr>${rp.slice(0,10).map(r=>`<tr data-act="adpick" data-v="${r.p}" style="cursor:pointer"><td>${esc(r.c)} (${dd(r.t)})</td><td class="r"><b>${money(r.p)}</b></td></tr>`).join('')}</table></div>`:''}
 <div style="display:flex;gap:10px;align-items:flex-start"><div style="flex:1;min-width:0"><label>Giá bán<span id="ap_w" class="lw" title="Giá bán thấp hơn giá gốc"${num(it.cost)&&num(it.price)<num(it.cost)?'':' hidden'}>${io(IC.warn)}</span></label><div class="q">${stp('apd',-1000,'−')}<input id="ap" inputmode="numeric" value="${fmt(it.price)}" style="flex:1;min-width:0;height:38px;text-align:center">${stp('apd',1000,'+')}</div></div><div style="flex:none"><label>Số lượng</label><div class="q">${stp('aqd',-1,'−')}<input id="aq" inputmode="numeric" value="1" style="width:48px;height:38px;text-align:center">${stp('aqd',1,'+')}</div></div></div>
 <label>Thêm vào giỏ</label><div class="chips wrap">${sortedCarts().map(c=>`<button class="btn chip ${cc&&c.id===cc.id?'on':''}" data-act="ac" data-v="${c.id}">${esc(c.name)}</button>`).join('')}<button class="btn chip ${cc?'':'on'}" data-act="ac" data-v="new">+ Giỏ mới</button></div>${pinv.length?`<label>Hoặc thêm vào đơn chưa gửi</label><div class="chips wrap">${pinv.map(v=>`<button class="btn chip" data-act="ac" data-v="i:${esc(v.id)}">${esc(v.cust||'Khách lẻ')}${pn[v.cust||'Khách lẻ']>1?` <small>${dd(v.ts)}</small>`:''}</button>`).join('')}</div>`:''}
 <div class="ac"><button class="btn" data-act="close">Hủy</button><button class="btn p" id="ad_ok" data-act="addok">Thêm vào giỏ</button></div>`)};
@@ -1023,7 +1024,7 @@ A.rpmore=id=>{ui.rpAll=!ui.rpAll;A.view(id,true)};
 /* Bấm 1 dòng giá gần đây → mở bảng "+ Giỏ" với đơn giá đã chọn */
 A.rpadd=v=>{const k=v.lastIndexOf(','),id=v.slice(0,k),price=Number(v.slice(k+1));if(!IDX.get(id))return;A.add(id);const ap=$('#ap');if(ap)ap.value=fmt(price);apWarn()};
 /* Bảng + Giỏ: nút "Giá gần đây" ẩn/hiện danh sách giá bán gần đây (thay cho ô chọn kiểu xổ xuống – chủ tiệm yêu cầu 16/12/2026), bấm 1 dòng để lấy giá */
-A.adrp=(v,t)=>{const b=$('#ad_rp');if(!b)return;b.hidden=!b.hidden;t.innerHTML=b.hidden?ico(IC.hist)+'Giá gần đây':ico(IC.eyeOff)+'Ẩn giá';};
+A.adrp=(v,t)=>{const b=$('#ad_rp');if(!b)return;b.hidden=!b.hidden;t.innerHTML=ii(b.hidden?IC.hist:IC.eyeOff)+(b.hidden?'Giá gần đây':'Ẩn giá gần đây');t.classList.toggle('on',!b.hidden)};
 A.adpick=v=>{const e=$('#ap');if(!e)return;e.value=fmt(v);adCostShow()};
 A.aqd=v=>{const e=$('#aq');e.value=Math.max(1,(num(e.value)||1)+Number(v))};
 A.apd=v=>{const e=$('#ap');e.value=fmt(Math.max(0,num(e.value)+Number(v)));adCostShow()};
@@ -1031,7 +1032,7 @@ A.apd=v=>{const e=$('#ap');e.value=fmt(Math.max(0,num(e.value)+Number(v)));adCos
 /* Giá bán thấp hơn giá gốc → hiện biểu tượng cảnh báo cạnh giá bán (không lộ giá gốc) – chủ tiệm yêu cầu 16/12/2026 */
 function apWarn(){const w=$('#ap_w'),e=$('#ap'),it=ui.ad&&IDX.get(ui.ad.id);if(!w||!e||!it)return;const c=num(it.cost),p=num(e.value);w.hidden=!(c&&p&&p<c)}
 function adCostShow(){apWarn();const b=$('#ad_c'),e=$('#ap'),it=ui.ad&&IDX.get(ui.ad.id);if(!b||!e||!it||b.hidden)return;const c=Number(it.cost)||0,d=num(e.value)-c;b.innerHTML=c?`Giá gốc <b style="color:var(--tx)">${money(c)}</b> <span style="color:${d<0?'var(--bad)':'var(--ok)'}">(${d<0?'−':'+'}${fmt(Math.abs(d))})</span>`:'Chưa có giá gốc'}
-A.adcost=(v,t)=>{const b=$('#ad_c');if(!b)return;b.hidden=!b.hidden;t.innerHTML=b.hidden?ico(IC.eye)+'Giá gốc':ico(IC.eyeOff)+'Ẩn giá gốc';adCostShow()};
+A.adcost=(v,t)=>{const b=$('#ad_c');if(!b)return;b.hidden=!b.hidden;t.innerHTML=io(b.hidden?IC.eye:IC.eyeOff);t.classList.toggle('on',!b.hidden);adCostShow()};
 A.ac=(v,t)=>{ui.ad.cart=v;document.querySelectorAll('[data-act="ac"].on').forEach(b=>b.classList.remove('on'));t.classList.add('on');const b=$('#ad_ok');if(b)b.textContent=v.startsWith('i:')?'Thêm vào đơn':'Thêm vào giỏ'};
 A.addok=()=>{const a=ui.ad,it=IDX.get(a.id);if(!it)return;
  if(a.cart.startsWith('i:')){const vid=a.cart.slice(2),b=INV[vid];if(!b||b.status!=='pending')return toast('Đơn này không còn ở trạng thái chờ gửi');if(ui.dr&&ui.dr.id===vid)return toast('Đơn này đang sửa dở — mở đơn và bấm Lưu thay đổi trước');
