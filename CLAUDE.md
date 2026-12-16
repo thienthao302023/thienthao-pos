@@ -39,6 +39,7 @@ POS một file `index.html` trên GitHub Pages, dữ liệu Supabase (gói miễ
 - Cảnh báo giá (`costWarn`, lớp `.pwn`, KHÔNG `.cw`): gấp ≥5 lần hoặc ≤1/5 → đỏ; trong ngày đã nhập/đổi giá gốc → vàng.
 - Tab Kho (`body.vkho` nền sọc vàng cam): sửa nhanh giá gốc → giá bán theo `keepMk` (giữ % làm tròn 500đ, nhớ `mk:{pct,c,p}`; hoặc giữ tiền theo `xm`). Nhãn `mkTag`, `A.kmk`. Gợi ý đổi giá bán khi 3 lần bán gần nhất cùng giá (`sold3`, `A.kcp`, Bỏ qua `A.cpx`).
 - (16/12/2026) Sửa/Thêm hàng (`form`) có bảng phụ "Tính từ giá niêm yết" (nút mũi tên `A.nytog`, `ui.ny` mặc định ẩn, `nyBox`/`nyCalc`/`nyFit`): 2 trang song song MỌI thiết bị (màn < 640px thêm lớp `.nyn` thu gọn). Ô trống = 0, giá làm tròn 500đ: gốc = NY×(1−CK), sau tăng = NY×(1+tăng), % so gốc = sau tăng/gốc − 1; nút `A.nygoc` → `#f_cost`, `A.nypct` → Theo % + `#f_ex`; `A.nyclr` chỉ xóa 3 ô bảng phụ. Lưu `ny:{p,ck,t}` khi bấm Lưu (có vào lịch sử). Không hiệu ứng lật. Phần CK cho thợ đã làm thử rồi bỏ (công thức ghi trong chú thích ở `nyBox`). Lớp `.k` đã có sẵn (lưới) → không dùng tên này.
+- (16/12/2026) Bảng Sửa/Thêm hàng: dòng đỏ "Mã hàng này đã có: …" (`#w_code`, `A.chk`) bấm được → `A.dupedit` mở Sửa hàng của món trùng mã.
 - Thêm vào giỏ (`A.add`): nút "Giá gần đây" (`A.adrp`, bấm dòng `A.adpick` = thêm luôn) + nút Giá gốc chỉ có con mắt, cao 34px, cách 16px. Bảng sửa 1 dòng (`lineEdit`): nút con mắt giá gốc nằm góc phải dòng tên hàng (`.mh` + `.adb`), KHÔNG để cạnh ô Đơn giá (dễ bấm nhầm nút +). Bán dưới giá gốc → icon đỏ `.lw` (`apWarn`, `lineCard`), không lộ giá gốc.
 
 ## Hóa đơn, Gộp đơn
