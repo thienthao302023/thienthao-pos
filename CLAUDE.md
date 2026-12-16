@@ -38,7 +38,7 @@ POS một file `index.html` trên GitHub Pages, dữ liệu Supabase (gói miễ
 - Nhập hàng (`A.nh`, `nhCost`): giá nhập ≥ giá gốc (hoặc chưa có) → đổi giá gốc; thấp hơn → chỉ ghi; 2 lần liền thấp hơn → giá gốc = giá lớn hơn của 2 lần. Lần nhập gần nhất `ln:{p,ts}`; lịch sử coll `nh` (id `<id hàng>.<ts>`), chỉ tải 30 dòng khi mở. Sửa hàng phải giữ `ln`, `cpx`, `mk`.
 - Cảnh báo giá (`costWarn`, lớp `.pwn`, KHÔNG `.cw`): gấp ≥5 lần hoặc ≤1/5 → đỏ; trong ngày đã nhập/đổi giá gốc → vàng.
 - Tab Kho (`body.vkho` nền sọc vàng cam): sửa nhanh giá gốc → giá bán theo `keepMk` (giữ % làm tròn 500đ, nhớ `mk:{pct,c,p}`; hoặc giữ tiền theo `xm`). Nhãn `mkTag`, `A.kmk`. Gợi ý đổi giá bán khi 3 lần bán gần nhất cùng giá (`sold3`, `A.kcp`, Bỏ qua `A.cpx`).
-- Thêm vào giỏ (`A.add`): nút "Giá gần đây" (`A.adrp`, bấm dòng `A.adpick` = thêm luôn) + nút Giá gốc chỉ có con mắt, cao 34px, cách 16px. Bán dưới giá gốc → icon đỏ `.lw` (`apWarn`, `lineCard`), không lộ giá gốc.
+- Thêm vào giỏ (`A.add`): nút "Giá gần đây" (`A.adrp`, bấm dòng `A.adpick` = thêm luôn) + nút Giá gốc chỉ có con mắt, cao 34px, cách 16px. Bảng sửa 1 dòng (`lineEdit`): nút con mắt giá gốc nằm góc phải dòng tên hàng (`.mh` + `.adb`), KHÔNG để cạnh ô Đơn giá (dễ bấm nhầm nút +). Bán dưới giá gốc → icon đỏ `.lw` (`apWarn`, `lineCard`), không lộ giá gốc.
 
 ## Hóa đơn, Gộp đơn
 
