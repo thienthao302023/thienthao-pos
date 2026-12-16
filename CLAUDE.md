@@ -27,6 +27,7 @@ App POS chạy trên GitHub Pages (`index.html` một file), dữ liệu trên S
 - Mã 13 số cũ do app tạo không đúng số kiểm tra EAN-13; quét mã vạch khớp theo 12 số đầu (`scanItem`). Mã mới tạo đã đúng chuẩn.
 - Giá bán gần đây (`recent`) tìm theo mã hàng hoặc đúng tên hàng.
 - Kiểu giao diện, cỡ chữ… lưu trong trình duyệt từng máy (`tt_set`), không tốn Supabase.
+- Bấm tab chính (thanh dưới / nút Hệ thống) luôn vào tab con ĐẦU TIÊN trong `GRP` (Đơn hàng → Hóa đơn, Báo cáo → Lợi nhuận, Hệ thống → Kho), không nhớ tab con lần trước (chủ tiệm yêu cầu 16/12/2026). `A.tab`, `A.grp`.
 - Tab cần bảo mật (Cài đặt, chủ tiệm yêu cầu 15/12/2026): tích chọn từng tab, lưu `SET.lock` (mảng mã tab, từng máy). Máy chưa chọn lần nào dùng `LOCK0` (cả nhóm Báo cáo, Hệ thống trừ Kho). Mở khóa theo nhóm (`privKey` trả mã nhóm cho tab con).
 
 ## Nhập hàng (giá gốc tự tính)
