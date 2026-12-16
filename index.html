@@ -1979,7 +1979,7 @@ V.ncc=()=>{if(ui.ncs){const c=S.ncc.find(x=>x.id===ui.ncs);if(c)return ncDetail(
  (a.length?a.map(({c,x})=>`<div class="row card" data-act="ncopen" data-v="${esc(c.id)}" style="${ncBox(x.st)}"><div class="g"><b>${esc(c.name)}</b>${c.phone?`<small>${ii(IC.phone)}${esc(c.phone)}</small>`:''}${ncTag(x)?`<small>${ncTag(x)}</small>`:''}${c.due&&c.dueNote&&x.debt>0?`<small class="ntx">${ii(IC.note)}${esc(c.dueNote)}</small>`:''}</div><div class="p" style="text-align:right;${x.debt>0?'':'color:var(--ok)'}">${money(x.debt)}</div></div>`).join(''):empty('Chưa có công ty nào. Bấm "+ Thêm công ty".'))};
 function ncDetail(c){const x=ncState(c),E=esc(c.id),es=ui.ncE[c.id];
  const rows=es?es.slice().sort((p,q)=>p.d<q.d?1:p.d>q.d?-1:q.ts-p.ts).map(e=>{const lay=e.k==='lay';
-  if(!lay){const pre=ncPre(e),nt=ncNote(e);return `<div class="row card" data-act="ncedit" data-v="${esc(e.id)}"><div class="g">${ncPayLines(e).map(t=>`<div>${t}</div>`).join('')}${nt?`<small class="ntx">${esc(nt)}</small>`:''}</div></div>`}
+  if(!lay){const pre=ncPre(e),nt=ncNote(e);return `<div class="row card" data-act="ncedit" data-v="${esc(e.id)}"><div class="g"><b>${pre?'Trả trước':'Trả tiền'}</b><small>${ncDay(e.d)}</small>${ncPayLines(e).map(t=>`<div>${t}</div>`).join('')}${nt?`<small class="ntx">${esc(nt)}</small>`:''}</div></div>`}
   return `<div class="row card" data-act="ncedit" data-v="${esc(e.id)}"><div class="g"><b>Lấy hàng</b><small>${ncDay(e.d)}</small>${e.note?`<small class="ntx">${esc(e.note)}</small>`:''}</div><div class="p" style="color:var(--bad)">+${money(e.amt)}</div></div>`}).join('')||empty('Chưa có ghi chép nào'):`<div class="mu" id="ncl">Đang tải lịch sử…</div>`;
  if(!es&&ui.ncL!==c.id){ui.ncL=c.id;ncLoad(c.id).finally(()=>{ui.ncL=null}).then(()=>{if(ui.sub==='ncc'&&ui.ncs===c.id)sched()}).catch(()=>{const l=$('#ncl');if(l)l.textContent='Không tải được lịch sử (kiểm tra mạng)'})}
  return `<div class="bar"><button class="btn" data-act="ncback">${ii(IC.back)}Tất cả công ty</button></div>
@@ -2009,7 +2009,7 @@ const PMN={tm:'Tiền mặt',ck:'Chuyển khoản',both:'Cả hai'};
 /* Dòng trả tiền ghi đơn giản (chủ tiệm yêu cầu 16/12/2026): "16/09/26 trả trước (tiền mặt): 200.000đ", cả hai thì 2 dòng */
 const ncPre=e=>!!(e&&(e.pre||/^Trả trước khi lấy hàng/.test(e.note||'')));
 const ncNote=e=>e&&e.pre!=null||!/^Trả trước khi lấy hàng/.test(e&&e.note||'')?(e&&e.note||''):'';
-function ncPayLines(e){const lb=(ncPre(e)?'trả trước':'trả tiền'),L=(k,v)=>`${ncDay(e.d)} ${lb}${k?' ('+k.toLowerCase()+')':''}: <span style="font-weight:700;color:var(--ok)">${money(v)}</span>`;
+function ncPayLines(e){const L=(k,v)=>`${k?k.toLowerCase()+': ':''}<span style="font-weight:700;color:var(--ok)">${money(v)}</span>`;
  return e.pm==='both'?[L('Tiền mặt',e.tm||0),L('Chuyển khoản',e.ck||0)]:[L(PMN[e.pm]||'',e.amt)]}
 const pmTxt=e=>e&&e.pm==='both'?`TM ${money(e.tm||0)} + CK ${money(e.ck||0)}`:e&&PMN[e.pm]||'';
 /* id: mã nhóm nút; amtId: ô tổng tiền (khi chọn Cả hai thì ô tổng = tiền mặt + chuyển khoản, tự cộng, không gõ được) */
