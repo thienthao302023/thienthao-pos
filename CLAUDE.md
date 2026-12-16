@@ -52,7 +52,8 @@ POS một file `index.html` trên GitHub Pages, dữ liệu Supabase (gói miễ
 
 - coll `ncc` (~20 dòng, luôn đồng bộ): `{id,name,phone,lay,tra,due,dueNote,…}`; coll `nccg` (ghi chép, id `<cty>.<ts>`) CHỈ tải khi mở 1 công ty; mở thì tính lại tổng (`ncSum`, `ncLoad`).
 - Hạn trả theo CÔNG TY `c.due` (`A.ncdue`, nhanh `A.ncdq`); ≤3 ngày vàng, quá hạn đỏ, lên đầu, chấm đỏ (`nccOver`); trả hết → bỏ hạn + ghi chú (`ncPaid`). `dues` cũ chỉ để chuyển 1 lần.
-- ĐÃ BỎ (chủ tiệm chọn 16/12/2026 13:5x, quay về như lúc đầu): ô Trả trước khi lấy hàng, hình thức trả Tiền mặt/Chuyển khoản/Cả hai, lịch sử gộp trả trước + số đỏ/xanh kiểu mới, ghi chú chữ vàng trong NCC, nút lọc lịch sử, quy tắc ngày trả trước. Lịch sử NCC hiện kiểu cũ: mỗi ghi chép 1 dòng "Lấy hàng"/"Trả tiền" + ngày + ghi chú, bên phải +đỏ/−xanh số tiền. Dữ liệu cũ còn trường `pm`/`tm`/`ck`/`pre`/`of` trên ghi chép nhưng app không dùng (số tiền `amt` vẫn đúng). GIỮ: hạn trả theo công ty, kết sổ + nhật ký NCC. Không tự làm lại các phần đã bỏ nếu chủ tiệm chưa yêu cầu.
+- ĐÃ BỎ (chủ tiệm chọn 16/12/2026 13:5x, quay về như lúc đầu): ô Trả trước khi lấy hàng, hình thức trả Tiền mặt/Chuyển khoản/Cả hai, lịch sử gộp trả trước + số đỏ/xanh kiểu mới, ghi chú chữ vàng trong NCC, quy tắc ngày trả trước. Lịch sử NCC hiện kiểu cũ: mỗi ghi chép 1 dòng "Lấy hàng"/"Trả tiền" + ngày + ghi chú, bên phải +đỏ/−xanh số tiền. Dữ liệu cũ còn trường `pm`/`tm`/`ck`/`pre`/`of` trên ghi chép nhưng app không dùng (số tiền `amt` vẫn đúng). GIỮ: hạn trả theo công ty, kết sổ + nhật ký NCC. Không tự làm lại các phần đã bỏ nếu chủ tiệm chưa yêu cầu.
+- (16/12/2026 14h) Lịch sử NCC có lọc Tất cả/Lấy hàng/Trả tiền (`ui.ncK`, `A.nck`, về Tất cả khi mở công ty) và mỗi dòng hiện "Còn nợ" lũy kế tới ghi chép đó (cộng dồn theo ngày `d` rồi `ts`, tính trên toàn bộ ghi chép, không phụ thuộc lọc). Không tốn thêm egress.
 - Chỉ xóa công ty chưa có ghi chép. Kết sổ cuối năm kết luôn NCC (`ksNcc`: dồn nợ còn thành 1 dòng).
 
 ## In tem / in bill

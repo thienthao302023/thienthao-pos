@@ -2010,18 +2010,24 @@ V.ncc=()=>{if(ui.ncs){const c=S.ncc.find(x=>x.id===ui.ncs);if(c)return ncDetail(
  return `<div class="k"><div><small>Tổng nợ tất cả công ty</small><b>${money(tot)}</b></div><div><small>Quá hạn</small><b style="color:${ov?'var(--bad)':'inherit'}">${ov} công ty</b></div></div>
 <div class="bar"><button class="btn p" data-act="ncnew" style="flex:1">+ Thêm công ty</button></div>`+
  (a.length?a.map(({c,x})=>`<div class="row card" data-act="ncopen" data-v="${esc(c.id)}" style="${ncBox(x.st)}"><div class="g"><b>${esc(c.name)}</b>${c.phone?`<small>${ii(IC.phone)}${esc(c.phone)}</small>`:''}${ncTag(x)?`<small>${ncTag(x)}</small>`:''}${c.due&&c.dueNote&&x.debt>0?`<small class="ntx">${ii(IC.note)}${esc(c.dueNote)}</small>`:''}</div><div class="p" style="text-align:right;${x.debt>0?'':'color:var(--ok)'}">${money(x.debt)}</div></div>`).join(''):empty('Chưa có công ty nào. Bấm "+ Thêm công ty".'))};
-function ncDetail(c){const x=ncState(c),E=esc(c.id),es=ui.ncE[c.id];
- const rows=es?es.slice().sort((p,q)=>p.d<q.d?1:p.d>q.d?-1:q.ts-p.ts).map(e=>{const lay=e.k==='lay';
-  return `<div class="row card" data-act="ncedit" data-v="${esc(e.id)}"><div class="g"><b>${lay?'Lấy hàng':'Trả tiền'}</b><small>${ncDay(e.d)}</small>${e.note?`<small class="ntx">${esc(e.note)}</small>`:''}</div><div class="p" style="color:${lay?'var(--bad)':'var(--ok)'}">${lay?'+':'−'}${money(e.amt)}</div></div>`}).join('')||empty('Chưa có ghi chép nào'):`<div class="mu" id="ncl">Đang tải lịch sử…</div>`;
+function ncDetail(c){const x=ncState(c),E=esc(c.id),es=ui.ncE[c.id],fk=ui.ncK||'';
+ /* công nợ lũy kế: cộng dồn theo thứ tự cũ → mới (ngày, rồi giờ ghi) */
+ const bal={};if(es){let r=0;es.slice().sort((p,q)=>p.d<q.d?-1:p.d>q.d?1:p.ts-q.ts).forEach(e=>{r+=(e.k==='lay'?1:-1)*(+e.amt||0);bal[e.id]=r})}
+ const fl=es?es.filter(e=>!fk||e.k===fk):[];
+ const rows=es?fl.sort((p,q)=>p.d<q.d?1:p.d>q.d?-1:q.ts-p.ts).map(e=>{const lay=e.k==='lay',b=bal[e.id];
+  return `<div class="row card" data-act="ncedit" data-v="${esc(e.id)}"><div class="g"><b>${lay?'Lấy hàng':'Trả tiền'}</b><small>${ncDay(e.d)}</small>${e.note?`<small class="ntx">${esc(e.note)}</small>`:''}</div><div style="text-align:right;flex:none"><div class="p" style="color:${lay?'var(--bad)':'var(--ok)'}">${lay?'+':'−'}${money(e.amt)}</div><small class="mu" style="display:block;margin-top:2px">Còn nợ: <b style="color:${b>0?'var(--bad)':'var(--ok)'}">${money(b)}</b></small></div></div>`}).join('')||empty(fk?'Không có ghi chép loại này':'Chưa có ghi chép nào'):`<div class="mu" id="ncl">Đang tải lịch sử…</div>`;
+ const cnt=k=>es?es.filter(e=>!k||e.k===k).length:'';
+ const flt=`<div class="chips" style="margin:2px 0 6px">${[['','Tất cả'],['lay','Lấy hàng'],['tra','Trả tiền']].map(([k,n])=>`<button class="btn chip${fk===k?' on':''}" data-act="nck" data-v="${k}">${n}${es?' ('+cnt(k)+')':''}</button>`).join('')}</div>`;
  if(!es&&ui.ncL!==c.id){ui.ncL=c.id;ncLoad(c.id).finally(()=>{ui.ncL=null}).then(()=>{if(ui.sub==='ncc'&&ui.ncs===c.id)sched()}).catch(()=>{const l=$('#ncl');if(l)l.textContent='Không tải được lịch sử (kiểm tra mạng)'})}
  return `<div class="bar"><button class="btn" data-act="ncback">${ii(IC.back)}Tất cả công ty</button></div>
 <div class="card" style="padding:12px;margin-bottom:8px;${ncBox(x.st)}"><div style="display:flex;gap:8px;align-items:flex-start"><div class="g" style="flex:1;min-width:0"><b style="font-size:17px">${esc(c.name)}</b>${c.phone?`<div><a href="tel:${esc(c.phone.replace(/[^\d+]/g,''))}" style="color:var(--ac)">${ii(IC.phone)}${esc(c.phone)}</a></div>`:''}${ncTag(x)?`<div style="margin-top:3px">${ncTag(x)}</div>`:''}${c.due&&c.dueNote?`<div class="mu ntx" style="margin-top:3px">${ii(IC.note)}${esc(c.dueNote)}</div>`:''}</div><button class="btn ib" data-act="ncecomp" data-v="${E}" title="Sửa công ty">${ico(IC.pen)}</button></div>
 <div class="k" style="margin:10px 0 0"><div><small>Còn nợ</small><b style="color:${x.debt>0?'var(--bad)':'var(--ok)'}">${money(x.debt)}</b></div><div><small>Tổng lấy hàng</small><b>${money(c.lay||0)}</b></div><div><small>Tổng đã trả</small><b>${money(c.tra||0)}</b></div></div>
 <div style="display:flex;gap:8px;margin-top:10px"><button class="btn p" style="flex:1" data-act="ncform" data-v="lay">+ Lấy hàng</button><button class="btn" style="flex:1" data-act="ncform" data-v="tra">+ Trả tiền</button></div>
 <button class="btn" style="width:100%;margin-top:8px" data-act="ncdue" data-v="${E}">${ii(IC.cal)}${c.due?'Hạn trả: '+ncDay(c.due)+' · đổi':'Đặt hạn trả'}</button></div>
-<div class="mu" style="margin:6px 2px 4px">Lịch sử ghi chép · bấm 1 dòng để sửa</div>${rows}`}
+<div class="mu" style="margin:6px 2px 4px">Lịch sử ghi chép · bấm 1 dòng để sửa · "Còn nợ" = tổng nợ tính tới ghi chép đó</div>${flt}${rows}`}
 
-A.ncopen=id=>{ui.ncs=id;render();scrollTo(0,0)};
+A.ncopen=id=>{ui.ncs=id;ui.ncK='';render();scrollTo(0,0)};
+A.nck=v=>{ui.ncK=v||'';render()};
 A.ncback=()=>{ui.ncs=null;render();scrollTo(0,0)};
 /* Thêm / sửa công ty */
 function ncComp(c){M(`<h3>${c?'Sửa công ty':'Thêm công ty'}</h3><label>Tên công ty</label><input id="nc_n" value="${esc(c?c.name:'')}" autocomplete="off"><label>Số điện thoại <small>· không bắt buộc</small></label><input id="nc_p" inputmode="tel" value="${esc(c?c.phone||'':'')}" autocomplete="off">
