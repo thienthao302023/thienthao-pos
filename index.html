@@ -109,6 +109,8 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 .seg.xms .btn.on{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:700;box-shadow:0 1px 3px color-mix(in srgb,var(--ok) 40%,transparent)}
 .pr.sell input{font-weight:700;margin:0}
 .psum{font-size:12.5px;color:var(--mu);margin-top:4px}
+.gdc{float:right;margin-top:-2px;padding:2px 10px;border:1.5px solid var(--ok);border-radius:999px;color:var(--ok);font-size:12.5px;font-weight:600;cursor:pointer;line-height:1.5;white-space:nowrap}.gdc[hidden]{display:none}
+.psum .gdcmp{font-weight:500}.psum .gdcmp.wn{color:var(--wn)}.psum .gdcmp.mu{color:var(--mu)}
 .psum.ok{color:var(--ok)}.psum.bad{color:var(--bad)}.psum.wn{color:var(--wn)}
 .fx{display:flex;gap:14px;margin-top:12px}
 .fx .btn{flex:none;border:0;background:transparent;padding:2px 0;color:var(--mu);font-weight:500;text-decoration:underline dotted;text-underline-offset:3px}
@@ -1313,13 +1315,13 @@ const f=(k,l,v='')=>`<label>${l}</label><input id="f_${k}" value="${esc(v)}"${/c
 /* Khung giá trong bảng Thêm/Sửa hàng: Giá gốc → Cộng thêm → Giá bán (theo thứ tự tính) */
 const r2=x=>Math.round(x*100)/100,pcs=x=>String(r2(x)).replace('.',',');
 function psum(c,p){if(!p)return {t:'Chưa có giá bán',k:''};if(!c)return {t:'Chưa có giá gốc',k:'bad'};const d=p-c;return d<0?{t:`Lỗ ${money(-d)} (−${pcs(-d/c*100)}%)`,k:'bad'}:d===0?{t:'Hòa vốn (bán bằng giá gốc)',k:'wn'}:{t:`Lời ${money(d)} (${pcs(d/c*100)}%)`,k:'ok'}}
-function psumSet(){const e=$('#f_lb');if(!e)return;const r=psum(num($('#f_cost').value),num($('#f_price').value));e.textContent=r.t;e.className='psum '+r.k;nyCalc()}
+function psumSet(){const e=$('#f_lb');if(!e)return;const r=psum(num($('#f_cost').value),num($('#f_price').value));e.textContent=r.t;e.className='psum '+r.k;nyCalc();fgdCmp()}
 function xf(i,isNew){const c=num(i.cost),p=num(i.price);ui.xm=isNew?'pct':(i.xm==='pct'?'pct':'amt');const d=p?p-c:0,pc=ui.xm==='pct',ex=!p?'':pc?(c?r2(d/c*100):''):d,sm=psum(c,p),stp=v=>`<button class="btn" data-act="fcstep" data-v="${v}">${v<0?'−':'+'}</button>`;
  return `<div class="pbox">
 <div class="pr"><span>Giá gốc</span><div class="q">${stp(-1000)}<input id="f_cost" inputmode="numeric" placeholder="0" value="${c?fmt(c):''}">${stp(1000)}</div></div>
 <div class="pr"><span style="display:flex;justify-content:space-between;align-items:center">Cộng thêm vào giá gốc<span class="seg xms"><button class="btn chip${pc?' on':''}" data-act="xm" data-v="pct">Theo %</button><button class="btn chip${pc?'':' on'}" data-act="xm" data-v="amt">Theo tiền</button></span></span><input id="f_ex" inputmode="decimal" placeholder="${pc?'Số %':'Số tiền'}" value="${ex}" style="margin:0"></div>
-<div class="pr sell"><span>Giá bán</span><input id="f_price" inputmode="numeric" placeholder="Để trống" value="${p?fmt(p):''}"></div>
-<div id="f_lb" class="psum ${sm.k}">${sm.t}</div></div>`}
+<div class="pr sell"><span>Giá bán<span class="gdc" id="f_gdx" data-act="gdxuse" role="button" title="Bấm để dùng giá đề xuất" hidden></span></span><input id="f_price" inputmode="numeric" placeholder="Để trống" value="${p?fmt(p):''}"></div>
+<div class="psum"><span id="f_lb" class="psum ${sm.k}" style="margin:0">${sm.t}</span><span id="f_gdcmp" class="gdcmp"></span></div></div>`}
 A.xm=(v,t)=>{if(v!==ui.xm){const c=num($('#f_cost').value),p=num($('#f_price').value),d=p-c,e=$('#f_ex');e.value=!p?'':v==='pct'?(c?r2(d/c*100):''):d;e.placeholder=v==='pct'?'Số %':'Số tiền'}ui.xm=v;pick(t);setTimeout(A.fdirty,0);psumSet()};
 /* Gõ giá bán → tự suy ra +% hoặc +tiền so với giá gốc */
 A.pcalc=()=>{setTimeout(A.fdirty,0);const c=num($('#f_cost').value),p=num($('#f_price').value),d=p-c;$('#f_ex').value=!p?'':ui.xm==='pct'?(c?r2(d/c*100):''):d;psumSet()};
@@ -1333,7 +1335,7 @@ function sold3(i){const ls=[];let t0=0;for(const v of S.inv){const x=(v.lines||[
  return ls.length>=3&&ls[0]&&ls.every(p=>p===ls[0])&&ls[0]!==num(i.price)?ls[0]:0}
 A.cpx=id=>{const i=IDX.get(id);if(!i)return;putItem({...i,cpx:ui.skT||Date.now()},i.id);const b=$('#cpbox');if(b)b.remove();toast('Đã bỏ qua · sẽ nhắc lại khi bán lần mới')};
 A.kcp=id=>{A.cpok(id);setTimeout(()=>A.edit(id),60)};
-function form(i,old){const s3=old?sold3(i):0;if(s3)ui.sk[old]=s3;M(`<div class="fbk"><div class="fpl"><div class="mh"><h3>${old?'Sửa hàng':'Thêm hàng'}</h3><button class="btn nyb${ui.ny?' on':''}" data-act="nytog" aria-label="Tính từ giá niêm yết" title="Tính từ giá niêm yết">${io(ui.ny?IC.chL:IC.chR)}</button></div>${s3?`<div class="pnote" id="cpbox" style="margin:6px 0 4px"><small>${ii(IC.warn)}Cập nhật giá bán?</small>3 lần bán gần nhất đều bán <b>${money(s3)}</b>, khác giá bán mặc định <b>${money(i.price)}</b>.<div style="margin-top:6px;display:flex;gap:6px"><button class="btn sm p" data-act="kcp" data-v="${esc(old)}">Đổi giá bán thành ${money(s3)}</button><button class="btn sm" data-act="cpx" data-v="${esc(old)}">Bỏ qua</button></div></div>`:''}<label>Mã hàng</label><div style="display:flex;gap:6px"><input id="f_code" value="${esc(i.code||(old?'':genCode()))}" style="flex:1"><button class="btn" data-act="scanf" aria-label="Quét mã">${io(IC.cam)}</button></div><div id="w_code" class="mu" style="color:var(--bad)"></div>${f('name','Tên hàng',i.name)}<div id="w_name" class="mu" style="color:var(--bad)"></div>${xf(i,!old)}${old?`<div class="fx">${frpBtn(i)}${fhsBtn(i)}<button class="btn" data-act="pt" data-v="${esc(old)}">${ii(IC.print)}In tem</button></div>${frpBox(i)}${fhsBox(i)}`:''}<label>Ghi chú</label><textarea id="f_note" rows="2" class="fnote" placeholder="Ghi chú dài (Shift+Enter để xuống dòng)">${esc(i.note||'')}</textarea><div class="ac"><button class="btn" data-act="close">Hủy</button>${old?`<button class="btn d" data-act="delitem" data-v="${esc(old)}">Xóa</button>`:''}<button class="btn p" data-act="saveitem" data-v="${esc(old||'')}">Lưu</button></div></div>${nyBox(i)}</div>`);A.chk();nyCalc();nyFit()}
+function form(i,old){const s3=old?sold3(i):0;if(s3)ui.sk[old]=s3;M(`<div class="fbk"><div class="fpl"><div class="mh"><h3>${old?'Sửa hàng':'Thêm hàng'}</h3><button class="btn nyb${ui.ny?' on':''}" data-act="nytog" aria-label="Tính từ giá niêm yết" title="Tính từ giá niêm yết">${io(ui.ny?IC.chL:IC.chR)}</button></div>${s3?`<div class="pnote" id="cpbox" style="margin:6px 0 4px"><small>${ii(IC.warn)}Cập nhật giá bán?</small>3 lần bán gần nhất đều bán <b>${money(s3)}</b>, khác giá bán mặc định <b>${money(i.price)}</b>.<div style="margin-top:6px;display:flex;gap:6px"><button class="btn sm p" data-act="kcp" data-v="${esc(old)}">Đổi giá bán thành ${money(s3)}</button><button class="btn sm" data-act="cpx" data-v="${esc(old)}">Bỏ qua</button></div></div>`:''}<label>Mã hàng</label><div style="display:flex;gap:6px"><input id="f_code" value="${esc(i.code||(old?'':genCode()))}" style="flex:1"><button class="btn" data-act="scanf" aria-label="Quét mã">${io(IC.cam)}</button></div><div id="w_code" class="mu" style="color:var(--bad)"></div>${f('name','Tên hàng',i.name)}<div id="w_name" class="mu" style="color:var(--bad)"></div>${xf(i,!old)}${old?`<div class="fx">${frpBtn(i)}${fhsBtn(i)}<button class="btn" data-act="pt" data-v="${esc(old)}">${ii(IC.print)}In tem</button></div>${frpBox(i)}${fhsBox(i)}`:''}<label>Ghi chú</label><textarea id="f_note" rows="2" class="fnote" placeholder="Ghi chú dài (Shift+Enter để xuống dòng)">${esc(i.note||'')}</textarea><div class="ac"><button class="btn" data-act="close">Hủy</button>${old?`<button class="btn d" data-act="delitem" data-v="${esc(old)}">Xóa</button>`:''}<button class="btn p" data-act="saveitem" data-v="${esc(old||'')}">Lưu</button></div></div>${nyBox(i)}</div>`);A.chk();nyCalc();nyFit();ui.fgd=null;if(old||i.code)fgdx(0)}
 A.chk=()=>{const c=$('#f_code'),n=$('#f_name'),sv=$('.mb [data-act=saveitem]');if(!c||!n||!sv)return;const old=sv.dataset.v,cv=c.value.trim(),nv=nrm(n.value.trim());
  const dc=cv&&slug(cv)!==old&&IDX.has(slug(cv)),dn=nv&&S.items.some(x=>x.id!==old&&nrm(x.name)===nv);
  const di=dc?IDX.get(slug(cv)):null;$('#w_code').innerHTML=di?`<span data-act="dupedit" data-v="${esc(di.id)}" role="button" style="cursor:pointer;text-decoration:underline">Mã hàng này đã có: ${esc(di.name)} · bấm để sửa hàng này</span>`:'';$('#w_name').textContent=dn?'Tên hàng này đã có, hãy đặt tên khác':'';A.fdirty()};
@@ -1503,6 +1505,18 @@ async function gdx(code){const c=String(code||'').trim().toUpperCase();if(!c||!s
  GDX.set(c,r);return r}
 async function gdxShow(code,id){const r=await gdx(code),el=$('#gdx');if(!el||ui.mv!==id)return;
  el.innerHTML=r?`Giá đề xuất: <b style="color:var(--tx)">${money(r.gia)}</b>${r.hang?' · '+esc(r.hang):''}${r.gia_le?' · Giá lẻ: '+money(r.gia_le):''}${r.ma!==String(code).trim().toUpperCase()?` · theo mã ${esc(r.ma)}`:''}`:'Giá đề xuất: không có trong bảng giá'}
+/* (16/12/2026) Giá đề xuất ở bảng Sửa/Thêm hàng (mẫu C chủ tiệm chọn): chip "Đề xuất …" cạnh nhãn Giá bán (bấm = điền vào Giá bán),
+   dòng Lời/Lỗ thêm "cao/thấp hơn đề xuất …". Sửa hàng: tra khi mở; Thêm hàng: tra khi gõ xong mã (ngừng 450ms) hoặc quét mã. Dùng chung bộ nhớ GDX. */
+let fgdT=0;
+function fgdx(ms){clearTimeout(fgdT);const el=$('#f_code');if(!el)return;const code=el.value.trim();
+ if(String(ui.fgdC||'')!==code){ui.fgd=null;ui.fgdC=code;fgdPaint()}
+ if(code.length<4)return;fgdT=setTimeout(async()=>{const r=await gdx(code),e=$('#f_code');if(!e||e.value.trim()!==code)return;ui.fgd=r;fgdPaint()},ms||0)}
+function fgdPaint(){const c=$('#f_gdx');if(!c)return;const r=ui.fgd;c.hidden=!(r&&r.gia);
+ if(r&&r.gia){c.textContent='Đề xuất '+money(r.gia);c.dataset.v=r.gia;c.title='Bấm để dùng giá đề xuất'+(r.hang?' · '+r.hang:'')+(r.gia_le?' · Giá lẻ '+money(r.gia_le):'')+(r.ma!==String(ui.fgdC||'').toUpperCase()?' · theo mã '+r.ma:'')}fgdCmp()}
+function fgdCmp(){const e=$('#f_gdcmp');if(!e)return;const r=ui.fgd,p=num(($('#f_price')||{}).value);
+ if(!r||!r.gia||!p){e.textContent='';return}const d=p-num(r.gia);
+ e.textContent=d===0?' · bằng giá đề xuất':` · ${d>0?'cao':'thấp'} hơn đề xuất ${money(Math.abs(d))}`;e.className='gdcmp '+(d===0?'mu':'wn')}
+A.gdxuse=v=>{const f=$('#f_price');if(!f||!num(v))return;f.value=fmt(num(v));A.pcalc()};
 A.gdxm=async()=>{M(`<h3>Bảng giá đề xuất</h3><div class="mu" id="gx_st">Đang kiểm tra…</div><p class="mu">Chọn file Excel/CSV có các cột: <b>Mã Phụ Tùng, Tên Tiếng Việt, Mã thay thế, Giá bán lẻ sau thuế, Hãng, Giá đề xuất</b> (bắt buộc có Mã Phụ Tùng và Giá đề xuất). Mã đã có sẽ được cập nhật giá, mã mới được thêm vào. File lớn nên làm trên máy tính.</p><button class="btn sm" data-act="maugdx" style="margin-bottom:6px">${ii(IC.down)}Tải file mẫu</button><input type="file" id="gx_f" accept=".xlsx,.xls,.csv,.txt"><label style="display:flex;gap:6px;align-items:center;color:var(--tx)"><input type="checkbox" id="gx_del" style="width:auto"> Xóa giá đề xuất cũ của sản phẩm không có trong file tải lên</label><div class="mu">Chỉ tick khi file là bảng giá đầy đủ, thay cho bảng cũ. Không tick: giá đề xuất cũ được giữ, chỉ thêm / cập nhật các sản phẩm có trong file.</div><div id="gx_p" style="margin-top:6px;font-weight:600"></div><div class="ac"><button class="btn" data-act="close">Đóng</button><button class="btn p" data-act="gdxup">Tải lên</button></div>`);
  try{const c=await sb.from('gia_de_xuat').select('ma',{count:'exact',head:true}),l=await sb.from('gia_de_xuat').select('updated_at').order('updated_at',{ascending:false}).limit(1),e=$('#gx_st');
   if(e)e.textContent=`Đang có ${(c.count||0).toLocaleString('vi-VN')} mã`+(l.data&&l.data[0]?` · cập nhật lần cuối ${dt(l.data[0].updated_at)}`:'')}catch(x){}};
@@ -2022,6 +2036,7 @@ document.addEventListener('input',e=>{const t=e.target,id=t.id;
  else if(/^ny_/.test(id)){nyMem();nyCalc()}
  if((id==='rn_f'||id==='rn_r')&&ui.rn){ui.rn[id==='rn_f'?'f':'r']=t.value;if(id==='rn_f'){ui.rn.off=new Set();ui.rn.touched=new Set()}clearTimeout(ui.rnT);ui.rnT=setTimeout(rnPrev,150)}
  if(id==='f_code'||id==='f_name')A.chk();
+ if(id==='f_code')fgdx(450);
  else if(/^f_/.test(id))A.fdirty();
  if(isCI(t))showCl(t,false)});
 document.addEventListener('change',e=>{const t=e.target,d=t.dataset||{},c=curCart();
