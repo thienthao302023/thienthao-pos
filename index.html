@@ -1780,7 +1780,7 @@ ${prns('label').length>1?`<label>Máy in</label>${prnSel('pt_pr','label',t.pr,'u
 const ptDup=()=>{const t=ui.pt;return t?PQ.filter(e=>e.kind==='item'&&e.id===t.id&&e.prof===t.prof):[]};
 const ptDupN=()=>ptDup().reduce((a,e)=>a+(+e.qty||1),0);
 function ptDqShow(){const el=$('#pt_dq');if(!el)return;const d=ptDupN(),n=Math.max(1,ui.pt.qty|0);el.innerHTML=d?`Danh sách in đang có <b>${d}</b> tem món này cùng khổ → bấm In sẽ in tổng <b>${n+d}</b> tem và bỏ ${d} tem đó khỏi danh sách.`:''}
-async function ptPv(){const t=ui.pt,el=$('#pt_pv');if(!t||!el)return;ptDqShow();const c=ptCell();if(!c)return;const p=prof(t.prof),n=Math.max(1,t.qty|0),cells=Array.from({length:Math.min(n,p.cols)},()=>({...c}));await prepTem(cells);if($('#pt_pv')===el)showPv(el,p,cells,n+ptDupN())}/* báo lẻ theo TỔNG (số chọn + tem cùng món cùng khổ trong danh sách in) */
+async function ptPv(){const t=ui.pt,el=$('#pt_pv');if(!t||!el)return;ptDqShow();const c=ptCell();if(!c)return;const p=prof(t.prof),n=Math.max(1,t.qty|0),all=Array.from({length:n},()=>({...c}));for(const e of ptDup()){const ce=pqCell(e);for(let k=0;k<(+e.qty||1);k++)all.push({...ce})}const cells=all.slice(0,p.cols);await prepTem(cells);if($('#pt_pv')===el)showPv(el,p,cells,all.length)}/* báo lẻ theo TỔNG (số chọn + tem cùng món cùng khổ trong danh sách in) */
 A.pttpl=v=>{ui.pt.tpl=v;ui.pt.prof=v==='text'?PS.pText:PS.pBar;ptRender()};
 A.ptq=v=>{ui.pt.qty=Math.max(1,(ui.pt.qty|0)+ +v);const e=$('#pt_q');if(e)e.value=ui.pt.qty;ptPv()};
 function pqAdd(e){const it=e.kind==='item'?IDX.get(e.id):null;if(it){e.code=it.code;e.name=it.name}e.note=(e.note||'').trim();
