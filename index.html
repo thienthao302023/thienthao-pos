@@ -2014,12 +2014,8 @@ function scnCam(){let c={};try{c=scn.getRunningTrackCapabilities()||{}}catch(e){
  if((c.focusMode||[]).includes('continuous'))scn.applyVideoConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});
  const b=$('#rt');if(b&&c.torch){ui.tor=false;b.hidden=false}}
 A.torch=async()=>{const b=$('#rt');if(!scn||!b)return;const on=!ui.tor;try{await scn.applyVideoConstraints({advanced:[{torch:on}]});ui.tor=on;b.querySelector('span').textContent=on?'Tắt đèn':'Bật đèn';b.style.color=on?'var(--ac)':''}catch(e){toast('Máy này không bật được đèn flash')}};
-/* Tìm hàng theo mã vừa quét */
-function scanItem(txt){txt=String(txt||'').trim();const id=slug(txt);if(IDX.has(id))return IDX.get(id);
- /* Tem hãng: mã vạch bỏ dấu gạch (Honda 52200-KYZ-V10ZB → 52200KYZV10ZB), Yamaha thêm 2 số màu cuối (2ND-E5514-00 → 2NDE55140000)
-    → so khớp bỏ dấu gạch/khoảng trắng, thử thêm bản bỏ "00" cuối; chỉ nhận khi đúng 1 món */
- const k=s=>String(s).toLowerCase().replace(/[^a-z0-9]/g,''),t=k(txt),ks=[t];if(t.length===12&&t.endsWith('00'))ks.push(t.slice(0,10));
- for(const q of ks){const m=S.items.filter(i=>k(i.code)===q);if(m.length===1)return m[0]}return null}
+/* Tìm hàng theo mã vừa quét. Khớp ĐÚNG y mã vạch (chủ tiệm chốt 17/12/2026: Honda có/không dấu gạch là 2 hàng khác nhau – Thái/Việt Nam) */
+function scanItem(txt){const id=slug(String(txt||'').trim());return IDX.has(id)?IDX.get(id):null}
 A.scan=()=>scanModal(txt=>{closeM();const it=scanItem(txt);ui.q=it?it.code:txt;ui.lim=60;render();toast('Đã quét: '+txt+(it&&it.code!==txt?' → '+it.code:''))},'close');
 A.scanf=()=>{const g=k=>($('#f_'+k)||{}).value||'';ui.fd={code:g('code'),name:g('name'),cost:g('cost'),price:num(g('price'))};const sv=$('.mb [data-act=saveitem]');ui.fo=sv?sv.dataset.v:'';
  ui.sb=txt=>{closeM();const d={...ui.fd};if(txt)d.code=txt;form(d,ui.fo);if(txt)toast('Đã quét: '+txt)};scanModal(ui.sb,'scanback')};
