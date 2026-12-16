@@ -8,8 +8,8 @@ App POS chạy trên GitHub Pages (`index.html` một file), dữ liệu trên S
 2. Không tự ý tải toàn bộ bảng lớn từ Supabase khi kiểm tra (ví dụ bảng `gia_de_xuat` ~55.000 dòng) – chỉ truy vấn đúng phần cần.
 3. Thay đổi dữ liệu hàng loạt (xóa, đổi tên, kết sổ…) phải hỏi trước.
 4. Trước khi sửa code luôn lấy bản mới nhất từ GitHub (có thể có người khác vừa sửa), sửa xong chạy thử rồi mới đẩy lên.
-6. **Nút ẩn/hiện (con mắt, Lịch sử, Giá gốc, Giá gần đây, tiền lời…):** MẶC ĐỊNH LUÔN ẨN mỗi lần mở bảng (chủ tiệm yêu cầu 16/12/2026). Đóng bảng (`closeM`) trả `ui.hs`, `ui.pf`, `ui.eye` về ẩn. Thêm nút ẩn/hiện mới cũng phải mặc định ẩn.
 5. **Biểu tượng (icon):** luôn dùng kiểu nét mảnh đơn giản (simple, line icon) – KHÔNG dùng emoji (👁 📝 ✔ 📷 …) ở bất kỳ giao diện nào. Thêm đường vẽ vào bảng `IC` rồi dùng `ii(IC.x)` (icon đi kèm chữ), `io(IC.x)` (nút chỉ có icon) hoặc `ico(IC.x)`. Chỗ chỉ hiện được chữ (toast, dòng trạng thái) thì bỏ icon đi. Mũi tên → trong nội dung chữ (lịch sử thay đổi) vẫn giữ.
+6. **Nút ẩn/hiện (con mắt, Lịch sử, Giá gốc, Giá gần đây, tiền lời…):** MẶC ĐỊNH LUÔN ẨN mỗi lần mở bảng (chủ tiệm yêu cầu 16/12/2026). Đóng bảng (`closeM`) trả `ui.hs`, `ui.pf`, `ui.eye` về ẩn. Thêm nút ẩn/hiện mới cũng phải mặc định ẩn.
 
 ## Cách app đồng bộ dữ liệu (đừng làm hỏng)
 
