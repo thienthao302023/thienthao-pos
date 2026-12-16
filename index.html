@@ -1226,14 +1226,27 @@ A.iq=v=>{const [id,k,d]=v.split(',');editInv(id,ls=>ls[+k].qty=Math.max(1,ls[+k]
 A.ipp=v=>{const [id,k,d]=v.split(',');editInv(id,ls=>ls[+k].price=Math.max(0,ls[+k].price+Number(d)))};
 A.irm=v=>{const [id,k]=v.split(',');if(!armDel('irm:'+v,()=>{if(!$('#modal').hidden)A.inv(id)}))return;editInv(id,ls=>ls.splice(+k,1))};
 /* Tách đơn: chọn một số sản phẩm chuyển sang 1 đơn mới (giữ nguyên số lượng, đơn giá) */
+/* Tách đơn: chọn sản phẩm rồi tách ra ĐƠN MỚI (cùng khách) hoặc VÀO 1 ĐƠN CHỜ GỬI có sẵn của bất kỳ khách nào (chủ tiệm yêu cầu 16/12/2026) */
+const spTargets=id=>{const b=INV[id],c=(b&&b.cust)||'Khách lẻ';return S.inv.filter(i=>i.status==='pending'&&i.id!==id).sort((x,y)=>((x.cust||'Khách lẻ')===c?0:1)-((y.cust||'Khách lẻ')===c?0:1)||(x.cust||'').localeCompare(y.cust||'','vi')||y.ts-x.ts)};
 A.isplit=id=>{const b=INV[id];if(!b||b.status!=='pending')return;if(ui.dr&&ui.dr.id===id)return toast('Hãy bấm Lưu thay đổi trước khi tách đơn');ui.sp=new Set();
- M(`<h3>Tách đơn</h3><div class="mu" style="margin-bottom:6px">${esc(b.cust||'Khách lẻ')} · chọn sản phẩm chuyển sang đơn mới</div>${(b.lines||[]).map((l,k)=>`<label class="row spl" style="display:flex;cursor:pointer;gap:10px;margin:0 0 4px;color:var(--tx);font-size:13.5px"><input type="checkbox" data-sp="${k}" style="width:22px;height:22px;flex:none"><div class="g"><b>${esc(l.name)}</b><small>${l.qty} × ${money(l.price)}</small></div><div class="p">${money(l.price*l.qty)}</div></label>`).join('')}
-<div class="mu" id="sp_s" style="margin-top:6px">Chưa chọn sản phẩm nào</div><div class="ac"><button class="btn" data-act="inv" data-v="${esc(id)}">Quay lại</button><button class="btn p" data-act="isplitok" data-v="${esc(id)}">${ii(IC.cut)}Tách ra đơn mới</button></div>`)};
-function spSum(id){const b=INV[id],e=$('#sp_s');if(!b||!e)return;const a=[...ui.sp].map(k=>b.lines[k]);e.innerHTML=a.length?`Đơn mới: <b>${a.length} sản phẩm · ${money(sum(a,l=>l.price*l.qty))}</b> — đơn cũ còn ${money(b.total-sum(a,l=>l.price*l.qty))}`:'Chưa chọn sản phẩm nào'}
-A.isplitok=id=>{const b=INV[id];if(!b||b.status!=='pending')return;const n=b.lines.length,sel=[...ui.sp].sort((x,y)=>x-y);
+ const c=b.cust||'Khách lẻ',tg=spTargets(id),same=tg.filter(i=>(i.cust||'Khách lẻ')===c),oth=tg.filter(i=>(i.cust||'Khách lẻ')!==c),op=i=>`<option value="${esc(i.id)}">${esc(i.cust||'Khách lẻ')} · ${dt(i.ts)} · ${money(i.total)}</option>`;
+ M(`<h3>Tách đơn</h3><div class="mu" style="margin-bottom:6px">${esc(c)} · chọn sản phẩm cần tách</div>${(b.lines||[]).map((l,k)=>`<label class="row spl" style="display:flex;cursor:pointer;gap:10px;margin:0 0 4px;color:var(--tx);font-size:13.5px"><input type="checkbox" data-sp="${k}" style="width:22px;height:22px;flex:none"><div class="g"><b>${esc(l.name)}</b><small>${l.qty} × ${money(l.price)}</small></div><div class="p">${money(l.price*l.qty)}</div></label>`).join('')}
+<label style="margin-top:8px">Tách vào</label><select id="sp_to" onchange="spSum('${esc(id)}')" style="width:100%"><option value="">Đơn mới (${esc(c)})</option>${same.length?`<optgroup label="Đơn chờ gửi của ${esc(c)}">${same.map(op).join('')}</optgroup>`:''}${oth.length?`<optgroup label="Đơn chờ gửi của khách khác">${oth.map(op).join('')}</optgroup>`:''}</select>
+<div class="mu" id="sp_s" style="margin-top:6px">Chưa chọn sản phẩm nào</div><div class="ac"><button class="btn" data-act="inv" data-v="${esc(id)}">Quay lại</button><button class="btn p" data-act="isplitok" data-v="${esc(id)}">${ii(IC.cut)}Tách</button></div>`)};
+function spSum(id){const b=INV[id],e=$('#sp_s');if(!b||!e)return;const a=[...ui.sp].map(k=>b.lines[k]),v=sum(a,l=>l.price*l.qty),t=INV[($('#sp_to')||{}).value||''];
+ e.innerHTML=a.length?(t?`Chuyển <b>${a.length} sản phẩm · ${money(v)}</b> vào đơn của <b>${esc(t.cust||'Khách lẻ')}</b> (${money(t.total)} → ${money(t.total+v)})`:`Đơn mới: <b>${a.length} sản phẩm · ${money(v)}</b>`)+` — đơn này còn ${money(b.total-v)}`:'Chưa chọn sản phẩm nào'}
+A.isplitok=id=>{const b=INV[id];if(!b||b.status!=='pending')return;const n=b.lines.length,sel=[...ui.sp].sort((x,y)=>x-y),toId=($('#sp_to')||{}).value||'';
  if(!sel.length)return toast('Chọn ít nhất 1 sản phẩm');if(sel.length>=n)return toast('Phải chừa lại ít nhất 1 sản phẩm ở đơn cũ');
- const mv=sel.map(k=>({...b.lines[k],at:b.lines[k].at||b.ts})),keep=b.lines.filter((_,k)=>!ui.sp.has(k)),ts=Date.now(),no=newNo(ts),tot=sum(keep,l=>l.price*l.qty),nt=sum(mv,l=>l.price*l.qty);
- putInv({id:no,no,ts,cust:b.cust,lines:mv,total:nt,profit:sum(mv,lineProfit),paid:0,status:'pending',note:'',hist:[H([`Tách từ đơn ${b.no||b.id}: ${mv.map(l=>l.name+' ('+l.qty+' × '+money(l.price)+')').join(', ')}`])]});
+ const mv=sel.map(k=>({...b.lines[k],at:b.lines[k].at||b.ts})),keep=b.lines.filter((_,k)=>!ui.sp.has(k)),tot=sum(keep,l=>l.price*l.qty),nt=sum(mv,l=>l.price*l.qty),nm=mv.map(l=>l.name+' ('+l.qty+' × '+money(l.price)+')').join(', ');
+ if(toId){const t=INV[toId];if(!t||t.status!=='pending')return toast('Đơn nhận đã không còn ở Chờ gửi');if(ui.dr&&ui.dr.id===toId)return toast('Đơn nhận đang sửa dở, hãy lưu trước');
+  const tl=(t.lines||[]).map(l=>({...l}));mv.forEach(m=>{const x=tl.find(l=>l.code===m.code&&l.name===m.name&&l.price===m.price);if(x)x.qty+=m.qty;else tl.push(m)});
+  const tt=sum(tl,l=>l.price*l.qty),tn=t.no||t.id;
+  updInv(toId,{lines:tl,total:tt,profit:sum(tl,lineProfit),hist:addHist(t,[`Nhận từ đơn ${b.no||b.id} (${b.cust||'Khách lẻ'}): ${nm}`,`Tổng tiền: ${money(t.total)} → ${money(tt)}`])});
+  updInv(id,{lines:keep,total:tot,profit:sum(keep,lineProfit),hist:addHist(b,[`Tách sang đơn ${tn} (${t.cust||'Khách lẻ'}): ${mv.map(l=>l.name).join(', ')}`,`Tổng tiền: ${money(b.total)} → ${money(tot)}`])});
+  logAct({k:'inv',ref:toId,name:t.cust||'Khách lẻ',ch:[`Tách ${mv.length} sản phẩm (${money(nt)}) từ đơn ${b.no||b.id} của ${b.cust||'Khách lẻ'} vào đơn ${tn}`,`Đơn nhận: ${money(t.total)} → ${money(tt)}`,`Đơn cũ: ${money(b.total)} → ${money(tot)}`]});
+  ui.sp=null;A.inv(id);return toast('Đã tách vào đơn của '+(t.cust||'Khách lẻ'))}
+ const ts=Date.now(),no=newNo(ts);
+ putInv({id:no,no,ts,cust:b.cust,lines:mv,total:nt,profit:sum(mv,lineProfit),paid:0,status:'pending',note:'',hist:[H([`Tách từ đơn ${b.no||b.id}: ${nm}`])]});
  updInv(id,{lines:keep,total:tot,profit:sum(keep,lineProfit),hist:addHist(b,[`Tách sang đơn mới ${no}: ${mv.map(l=>l.name).join(', ')}`,`Tổng tiền: ${money(b.total)} → ${money(tot)}`])});
  logAct({k:'inv',ref:no,name:b.cust||'Khách lẻ',ch:[`Tách ${mv.length} sản phẩm (${money(nt)}) từ đơn ${b.no||b.id} sang đơn mới ${no}`,`Đơn cũ: ${money(b.total)} → ${money(tot)}`]});
  ui.sp=null;A.inv(id);toast('Đã tách sang đơn mới '+no)};
