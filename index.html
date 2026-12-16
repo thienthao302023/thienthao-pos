@@ -1774,19 +1774,26 @@ function ptRender(){const t=ui.pt,it=t&&IDX.get(t.id);if(!it)return;
 <label>Khổ tem</label>${profSel('pt_prof',t.prof,'ui.pt.prof=this.value;ptPv()')}
 ${prns('label').length>1?`<label>Máy in</label>${prnSel('pt_pr','label',t.pr,'ui.pt.pr=this.value')}`:''}
 <label>Số tem</label><div class="q">${stpB('ptq',-1,'−')}<input id="pt_q" inputmode="numeric" value="${t.qty}" oninput="ui.pt.qty=Math.max(1,num(this.value));ptPv()" style="width:64px;height:38px;text-align:center">${stpB('ptq',1,'+')}</div>
-<div id="pt_pv" class="tpv"></div><div id="prst" class="mu"></div>
+<div id="pt_dq" class="mu" style="margin-top:6px"></div><div id="pt_pv" class="tpv"></div><div id="prst" class="mu"></div>
 <div class="ac"><button class="btn" data-act="close">Hủy</button><button class="btn" data-act="ptadd">Thêm vào DS in</button><button class="btn p" data-act="ptgo">${ii(IC.print)}In</button></div>`);ptPv()}
-async function ptPv(){const t=ui.pt,el=$('#pt_pv');if(!t||!el)return;const c=ptCell();if(!c)return;const p=prof(t.prof),n=Math.max(1,t.qty|0),cells=Array.from({length:Math.min(n,p.cols)},()=>({...c}));await prepTem(cells);if($('#pt_pv')===el)showPv(el,p,cells,n)}
+/* Tem của đúng món này, cùng khổ, đang có trong danh sách In tem: bấm In ở đây thì in gộp luôn, in xong bỏ khỏi danh sách (16/12/2026) */
+const ptDup=()=>{const t=ui.pt;return t?PQ.filter(e=>e.kind==='item'&&e.id===t.id&&e.prof===t.prof):[]};
+const ptDupN=()=>ptDup().reduce((a,e)=>a+(+e.qty||1),0);
+function ptDqShow(){const el=$('#pt_dq');if(!el)return;const d=ptDupN(),n=Math.max(1,ui.pt.qty|0);el.innerHTML=d?`Danh sách in đang có <b>${d}</b> tem món này cùng khổ → bấm In sẽ in tổng <b>${n+d}</b> tem và bỏ ${d} tem đó khỏi danh sách.`:''}
+async function ptPv(){const t=ui.pt,el=$('#pt_pv');if(!t||!el)return;ptDqShow();const c=ptCell();if(!c)return;const p=prof(t.prof),n=Math.max(1,t.qty|0),cells=Array.from({length:Math.min(n,p.cols)},()=>({...c}));await prepTem(cells);if($('#pt_pv')===el)showPv(el,p,cells,n)}
 A.pttpl=v=>{ui.pt.tpl=v;ui.pt.prof=v==='text'?PS.pText:PS.pBar;ptRender()};
 A.ptq=v=>{ui.pt.qty=Math.max(1,(ui.pt.qty|0)+ +v);const e=$('#pt_q');if(e)e.value=ui.pt.qty;ptPv()};
 function pqAdd(e){const it=e.kind==='item'?IDX.get(e.id):null;if(it){e.code=it.code;e.name=it.name}e.note=(e.note||'').trim();
  const o=PQ.find(x=>x.kind===e.kind&&x.tpl===e.tpl&&x.prof===e.prof&&(x.note||'')===e.note&&(e.kind==='item'?x.id===e.id:e.kind==='free'?x.name===e.name&&(x.code||'')===(e.code||''):x.text===e.text));
  if(o)o.qty=(+o.qty||0)+(+e.qty||1);else PQ.push({k:uid(),...e,qty:+e.qty||1});pqSave();return o||PQ[PQ.length-1]}
 A.ptadd=()=>{const t=ui.pt;pqAdd({kind:'item',id:t.id,tpl:t.tpl,prof:t.prof,qty:t.qty});closeM();toast('Đã thêm '+t.qty+' tem vào danh sách in')};
-A.ptgo=async v=>{const t=ui.pt,c=ptCell();if(!c)return;const p=prof(t.prof),n=Math.max(1,t.qty|0);
+A.ptgo=async v=>{const t=ui.pt,c=ptCell();if(!c)return;const p=prof(t.prof),dq=ptDup(),cells=Array.from({length:Math.max(1,t.qty|0)},()=>({...c}));
+ for(const e of dq){const ce=pqCell(e);for(let k=0;k<(+e.qty||1);k++)cells.push({...ce})}const n=cells.length;
  if(v!=='force'&&p.cols>1&&n%p.cols)return M(`<h3>Số tem lẻ</h3><p>In ${n} tem khổ <b>${esc(p.name)}</b> (${p.cols} tem/hàng) thì <b>${p.cols-n%p.cols} tem cuối bỏ trống</b>.</p><div class="ac"><button class="btn" data-act="ptodd">Thêm món khác cho chẵn</button><button class="btn p" data-act="ptgo" data-v="force">In luôn</button></div><div class="ac"><button class="btn" data-act="ptback">Quay lại</button></div>`);
  if(v==='force')ptRender();if(printing)return;printing=true;say('Đang gửi lệnh in…');
- try{await printLabels(p,Array.from({length:n},()=>({...c})),prnOf('label',t.pr));say('Đã gửi '+n+' tem tới máy in')}catch(e){say(errMsg(e),1)}finally{printing=false}};
+ try{await printLabels(p,cells,prnOf('label',t.pr));
+  if(dq.length){const ks=new Set(dq.map(e=>e.k));PQ=PQ.filter(e=>!ks.has(e.k));pqSave();ptDqShow()}
+  say('Đã gửi '+n+' tem tới máy in'+(dq.length?' (đã bỏ '+dq.reduce((a,e)=>a+(+e.qty||1),0)+' tem món này khỏi danh sách in)':''))}catch(e){say(errMsg(e),1)}finally{printing=false}};
 A.ptback=()=>ptRender();
 A.ptodd=()=>{const t=ui.pt;pqAdd({kind:'item',id:t.id,tpl:t.tpl,prof:t.prof,qty:t.qty});closeM();A.tab('hang');toast('Đã thêm vào danh sách in. Chọn thêm món khác, rồi bấm nút máy in phía trên để in')};
 
