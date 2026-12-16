@@ -1770,7 +1770,7 @@ A.pt=id=>{const it=IDX.get(id);if(!it)return;
 const ptCell=()=>{const it=IDX.get(ui.pt.id);return it&&{tpl:ui.pt.tpl,code:it.code,name:it.name,text:it.name}};
 function ptRender(){const t=ui.pt,it=t&&IDX.get(t.id);if(!it)return;
  M(`<div style="display:flex;gap:10px;align-items:flex-start"><div style="flex:1;min-width:0"><div class="mh"><h3>In tem</h3></div><div class="mu">${esc(it.name)} · ${esc(it.code)}</div></div>
-<div id="pt_tot" style="flex:none;text-align:right"></div></div>
+<div id="pt_tot" style="flex:none;text-align:right;margin-right:14px"></div></div>
 <label>Kiểu tem</label><div class="chips">${[['bar','Mã vạch'],['text','Chữ (tên hàng)']].map(([k,n])=>`<button class="btn chip ${t.tpl===k?'on':''}" data-act="pttpl" data-v="${k}">${n}</button>`).join('')}</div>
 <label>Khổ tem</label>${profSel('pt_prof',t.prof,'ui.pt.prof=this.value;ptPv()')}
 ${prns('label').length>1?`<label>Máy in</label>${prnSel('pt_pr','label',t.pr,'ui.pt.pr=this.value')}`:''}
@@ -1780,7 +1780,7 @@ ${prns('label').length>1?`<label>Máy in</label>${prnSel('pt_pr','label',t.pr,'u
 /* MỌI tem cùng khổ đang có trong danh sách In tem (món nào, kiểu mã/chữ gì cũng được): bấm In ở đây thì in gộp luôn, in xong bỏ khỏi danh sách (16/12/2026) */
 const ptDup=()=>{const t=ui.pt;return t?PQ.filter(e=>e.prof===t.prof):[]};
 const ptDupN=()=>ptDup().reduce((a,e)=>a+(+e.qty||1),0);
-function ptDqShow(){const d=ptDupN(),n=Math.max(1,ui.pt.qty|0),tt=$('#pt_tot');if(tt){const p=prof(ui.pt.prof),o=p.cols>1&&(n+d)%p.cols;tt.innerHTML=`<small class="mu">Tổng in</small><div style="font-size:22px;font-weight:800;line-height:1.1;color:${o?'var(--wn)':'inherit'}">${n+d} tem</div>`}const el=$('#pt_dq');if(!el)return;el.innerHTML=d?`Danh sách in đang có <b>${d}</b> tem cùng khổ → bấm In sẽ in luôn, tổng <b>${n+d}</b> tem, và bỏ ${d} tem đó khỏi danh sách.`:''}
+function ptDqShow(){const d=ptDupN(),n=Math.max(1,ui.pt.qty|0),tt=$('#pt_tot');if(tt){const p=prof(ui.pt.prof),o=p.cols>1&&(n+d)%p.cols;tt.innerHTML=`<small class="mu">Tổng in</small><div style="font-size:28px;font-weight:800;line-height:1.1;color:${o?'var(--wn)':'inherit'}">${n+d} tem</div>`}const el=$('#pt_dq');if(!el)return;el.innerHTML=d?`Danh sách in đang có <b>${d}</b> tem cùng khổ → bấm In sẽ in luôn, tổng <b>${n+d}</b> tem, và bỏ ${d} tem đó khỏi danh sách.`:''}
 async function ptPv(){const t=ui.pt,el=$('#pt_pv');if(!t||!el)return;ptDqShow();const c=ptCell();if(!c)return;const p=prof(t.prof),n=Math.max(1,t.qty|0),all=Array.from({length:n},()=>({...c}));for(const e of ptDup()){const ce=pqCell(e);for(let k=0;k<(+e.qty||1);k++)all.push({...ce})}const cells=all.slice(0,p.cols);await prepTem(cells);if($('#pt_pv')===el)showPv(el,p,cells,all.length)}/* báo lẻ theo TỔNG (số chọn + tem cùng món cùng khổ trong danh sách in) */
 A.pttpl=v=>{ui.pt.tpl=v;ui.pt.prof=v==='text'?PS.pText:PS.pBar;ptRender()};
 A.ptq=v=>{ui.pt.qty=Math.max(1,(ui.pt.qty|0)+ +v);const e=$('#pt_q');if(e)e.value=ui.pt.qty;ptPv()};
