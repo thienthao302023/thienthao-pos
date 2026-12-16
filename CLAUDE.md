@@ -33,8 +33,7 @@ POS một file `index.html` trên GitHub Pages, dữ liệu Supabase (gói miễ
 - iOS popup giật: `touchmove` trong `#modal` chỉ cho vuốt phần tử cuộn được.
 - Cài đặt giao diện lưu `tt_set` từng máy. Tab Cần sửa có mục "Có ghi chú" (`gc`).
 - (16/12/2026) MỌI ô tìm kiếm dùng chung cách của tab Hàng: `phr(q)` + `hit(chuỗi đã nrm, gộp khoảng trắng)` = đúng cụm, ở vị trí nào cũng được, không dấu, không hoa/thường (Hàng, Kho, Cần sửa, Hóa đơn/Chờ xử lý `fi`, Nhật ký, Đã bán, gợi ý tên khách, Thêm sản phẩm, In tem `pqFind`). Thêm ô tìm mới → dùng `phr`/`hit`.
-- Mã 13 số cũ sai số kiểm EAN-13 → `scanItem` khớp 12 số đầu.
-- (16/12/2026) Quét camera (`scanModal`, `scanCfg`, `scanFilter`): CHỈ đọc QR, CODE128, CODE39 — chủ tiệm chốt chỉ cần QR, tem 35×22 (CODE128, mã 13 số là số ngẫu nhiên, KHÔNG phải EAN-13), tem hãng (Honda/Yamaha CODE39, SYM CODE128); `scanItem` khớp thêm mã bỏ dấu gạch và bỏ "00" cuối (Yamaha); mã vạch phải đọc trùng liên tiếp (cách < 1,5s): có trong kho 2 lần, mã lạ hoặc CODE39 3 lần, mã lạ < 4 ký tự bỏ. Nút Bật đèn (`#rt`, `A.torch`, `scnCam`) chỉ hiện khi camera có đèn; không cần build lại APK. Giá gần đây (`recent`) theo mã hoặc đúng tên.
+- (16/12/2026) Quét camera (`scanModal`, `scanCfg`, `scanFilter`): CHỈ đọc QR, CODE128, CODE39 — chủ tiệm chốt chỉ cần QR, tem 35×22 (CODE128; mã tự sinh `genCode` = 13 số ngẫu nhiên; app KHÔNG còn gì về EAN-13 — chủ tiệm chốt 17/12/2026), tem hãng (Honda/Yamaha CODE39, SYM CODE128); `scanItem` khớp thêm mã bỏ dấu gạch và bỏ "00" cuối (Yamaha); mã vạch phải đọc trùng liên tiếp (cách < 1,5s): có trong kho 2 lần, mã lạ hoặc CODE39 3 lần, mã lạ < 4 ký tự bỏ. Nút Bật đèn (`#rt`, `A.torch`, `scnCam`) chỉ hiện khi camera có đèn; không cần build lại APK. Giá gần đây (`recent`) theo mã hoặc đúng tên.
 
 ## Hàng, Kho, Nhập hàng
 
