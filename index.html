@@ -1997,8 +1997,8 @@ A.pftest=async()=>{pfGrab();const p=ui.pf2;if(!pfOk(p))return say('Thông số c
 /* =========================================================
    7. QUÉT MÃ (camera, nếu bị chặn thì chọn ảnh)
    ========================================================= */
-/* Chỉ đọc mã tiệm cần (chủ tiệm chốt 17/12/2026): QR, tem 35×22 (CODE128; tem cũ EAN-13), tem hãng Honda/Yamaha/Suzuki/SYM (CODE128/CODE39). Loại khác bỏ vì hay đọc nhầm */
-const scanCfg=()=>{const F=window.Html5QrcodeSupportedFormats;return{formatsToSupport:F?[F.QR_CODE,F.CODE_128,F.CODE_39,F.EAN_13]:undefined,experimentalFeatures:{useBarCodeDetectorIfSupported:true},verbose:false}};
+/* Chỉ đọc mã tiệm cần (chủ tiệm chốt 17/12/2026): QR, tem 35×22 (CODE128, cả tem cũ in Bartender), tem hãng (Honda/Yamaha CODE39, SYM CODE128, Suzuki). Loại khác bỏ vì hay đọc nhầm */
+const scanCfg=()=>{const F=window.Html5QrcodeSupportedFormats;return{formatsToSupport:F?[F.QR_CODE,F.CODE_128,F.CODE_39]:undefined,experimentalFeatures:{useBarCodeDetectorIfSupported:true},verbose:false}};
 /* Kiểm tra số kiểm tra của mã EAN/UPC */
 const eanOk=c=>{if(!/^\d{8}$|^\d{12,14}$/.test(c))return false;let s=0;for(let k=c.length-2,w=3;k>=0;k--,w=4-w)s+=(+c[k])*w;return (10-s%10)%10===+c[c.length-1]};
 /* Mã vạch (QR nhận ngay) phải đọc ra cùng 1 kết quả nhiều lần liên tiếp, mỗi lần cách nhau < 1,5 giây:
@@ -2020,7 +2020,11 @@ A.torch=async()=>{const b=$('#rt');if(!scn||!b)return;const on=!ui.tor;try{await
 /* Tìm hàng theo mã vừa quét. Mã 13 số cũ do app tạo ngẫu nhiên không có số kiểm tra EAN đúng,
    nên khi in thành mã vạch EAN-13, số cuối bị đổi → so khớp theo 12 số đầu */
 function scanItem(txt){txt=String(txt||'').trim();const id=slug(txt);if(IDX.has(id))return IDX.get(id);let d=txt;if(/^\d{12}$/.test(d))d='0'+d;
- if(/^\d{13}$/.test(d)){const p=d.slice(0,12),m=S.items.filter(i=>String(i.code).length===13&&String(i.code).slice(0,12)===p);if(m.length===1)return m[0]}return null}
+ if(/^\d{13}$/.test(d)){const p=d.slice(0,12),m=S.items.filter(i=>String(i.code).length===13&&String(i.code).slice(0,12)===p);if(m.length===1)return m[0]}
+ /* Tem hãng: mã vạch bỏ dấu gạch (Honda 52200-KYZ-V10ZB → 52200KYZV10ZB), Yamaha thêm 2 số màu cuối (2ND-E5514-00 → 2NDE55140000)
+    → so khớp bỏ dấu gạch/khoảng trắng, thử thêm bản bỏ "00" cuối; chỉ nhận khi đúng 1 món */
+ const k=s=>String(s).toLowerCase().replace(/[^a-z0-9]/g,''),t=k(txt),ks=[t];if(t.length===12&&t.endsWith('00'))ks.push(t.slice(0,10));
+ for(const q of ks){const m=S.items.filter(i=>k(i.code)===q);if(m.length===1)return m[0]}return null}
 A.scan=()=>scanModal(txt=>{closeM();const it=scanItem(txt);ui.q=it?it.code:txt;ui.lim=60;render();toast('Đã quét: '+txt+(it&&it.code!==txt?' → '+it.code:''))},'close');
 A.scanf=()=>{const g=k=>($('#f_'+k)||{}).value||'';ui.fd={code:g('code'),name:g('name'),cost:g('cost'),price:num(g('price'))};const sv=$('.mb [data-act=saveitem]');ui.fo=sv?sv.dataset.v:'';
  ui.sb=txt=>{closeM();const d={...ui.fd};if(txt)d.code=txt;form(d,ui.fo);if(txt)toast('Đã quét: '+txt)};scanModal(ui.sb,'scanback')};
