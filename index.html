@@ -720,7 +720,7 @@ async function backupAll(){toast('Đang sao lưu…');let ok=false;try{
   add('Công nợ',N,[26,8,14,14,14]);add('Hóa đơn',I,[18,17,24,14,14,14,14,11,28]);add('Chi tiết hóa đơn',D,[18,17,24,14,36,9,13,13,14]);add('Hàng',H,[14,40,13,13,13,24]);
   {const nc=all.filter(x=>x.coll==='ncc'&&x.data&&!x.data.del).map(x=>x.data),nm2=Object.fromEntries(nc.map(c=>[c.id,c.name])),dd=v=>v?String(v).split('-').reverse().join('/'):'';
    if(nc.length){add('Nợ NCC',nc.map(c=>({'Công ty':c.name,'Điện thoại':c.phone||'','Tổng lấy hàng':c.lay||0,'Tổng đã trả':c.tra||0,'Còn nợ':(c.lay||0)-(c.tra||0),'Hạn trả':dd(c.due),'Ghi chú hạn trả':c.dueNote||''})),[28,14,15,15,15,11,30]);
-    add('Ghi chép NCC',all.filter(x=>x.coll==='nccg'&&x.data).map(x=>x.data).sort((a,b)=>a.d<b.d?-1:1).map(e=>({'Công ty':nm2[e.ncc]||e.ncc,'Ngày':dd(e.d),'Loại':e.k==='lay'?'Lấy hàng':'Trả tiền','Hình thức':e.k==='tra'?(e.pm==='both'?'Cả hai':({tm:'Tiền mặt',ck:'Chuyển khoản'}[e.pm]||'')):'','Tiền mặt':e.k==='tra'?(e.pm==='both'?e.tm||0:e.pm==='tm'?e.amt||0:''):'','Chuyển khoản':e.k==='tra'?(e.pm==='both'?e.ck||0:e.pm==='ck'?e.amt||0:''):'','Số tiền':e.amt||0,'Ghi chú':e.note||''})),[28,11,10,13,13,13,15,40])}}
+    add('Ghi chép NCC',all.filter(x=>x.coll==='nccg'&&x.data).map(x=>x.data).sort((a,b)=>a.d<b.d?-1:1).map(e=>({'Công ty':nm2[e.ncc]||e.ncc,'Ngày':dd(e.d),'Loại':e.k==='lay'?'Lấy hàng':'Trả tiền','Số tiền':e.amt||0,'Ghi chú':e.note||''})),[28,11,10,15,40])}}
   add('Dữ liệu gốc',R,[10,22,80]);
   saveFile(nm+'.xlsx',new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));ok=nm+'.xlsx'
  }catch(e){const csv=rows=>{if(!rows.length)return '';const k=Object.keys(rows[0]);return k.join(',')+'\n'+rows.map(r=>k.map(c=>'"'+String(r[c]).replace(/"/g,'""')+'"').join(',')).join('\n')};saveFile(nm+'-congno.csv',new Blob(['﻿'+csv(N)],{type:'text/csv'}));saveFile(nm+'-hoadon.csv',new Blob(['﻿'+csv(I)],{type:'text/csv'}))}
@@ -1020,7 +1020,7 @@ A.ksok=async()=>{if(ui.cd!=='ks'){ui.cd='ks';return A.ksgo()}ui.cd=null;const k=
 A.grp=k=>{const g=GRP.find(x=>x[0]===k);if(g)A.sub(g[2][0][0])};
 A.sub=v=>{const tb=tabOf(v);if(ui.sub===v&&ui.tab===tb&&!ui.nc&&!ui.cc&&!ui.ncs&&!ui.hc)return;ui.ncs=null;ui.hc=null;ui.gs[tb]=v;ui.tab=tb;ui.sub=v;ui.nc=null;ui.cc=null;ui.q='';ui.lim=60;render();scrollTo(0,0);const m=$('#main');m.classList.remove('fin');void m.offsetWidth;m.classList.add('fin')};
 A.more=()=>{ui.lim+=60;renderList()};
-A.logopen=id=>{const e=S.log.find(x=>x.id===id);if(!e)return;if(e.k==='ncc'){A.sub('ncc');ui.ncs=e.ref;ui.ncFl='all';render();return}e.k==='inv'?A.inv(e.ref):A.view(e.ref)};
+A.logopen=id=>{const e=S.log.find(x=>x.id===id);if(!e)return;if(e.k==='ncc'){A.sub('ncc');ui.ncs=e.ref;render();return}e.k==='inv'?A.inv(e.ref):A.view(e.ref)};
 /* Hoàn lại thao tác gộp đơn: đưa đơn được gộp vào về như cũ và tạo lại các đơn đã xóa */
 A.logundo=id=>{const e=S.log.find(x=>x.id===id);if(!e||!e.snaps||e.restored)return;if(ui.cd!=='u'+id){ui.cd='u'+id;return renderList()}ui.cd=null;
  const [tg,...rest]=e.snaps,cur=INV[tg.id];
@@ -2009,39 +2009,19 @@ V.ncc=()=>{if(ui.ncs){const c=S.ncc.find(x=>x.id===ui.ncs);if(c)return ncDetail(
  const tot=sum(a,y=>Math.max(0,y.x.debt)),ov=a.filter(y=>y.x.st==='red').length;
  return `<div class="k"><div><small>Tổng nợ tất cả công ty</small><b>${money(tot)}</b></div><div><small>Quá hạn</small><b style="color:${ov?'var(--bad)':'inherit'}">${ov} công ty</b></div></div>
 <div class="bar"><button class="btn p" data-act="ncnew" style="flex:1">+ Thêm công ty</button></div>`+
- (a.length?a.map(({c,x})=>`<div class="row card" data-act="ncopen" data-v="${esc(c.id)}" style="${ncBox(x.st)}"><div class="g"><b>${esc(c.name)}</b>${c.phone?`<small>${ii(IC.phone)}${esc(c.phone)}</small>`:''}${ncTag(x)?`<small>${ncTag(x)}</small>`:''}${c.due&&c.dueNote&&x.debt>0?`<small class="ntx ncn">${ii(IC.note)}${esc(c.dueNote)}</small>`:''}</div><div class="p" style="text-align:right;${x.debt>0?'':'color:var(--ok)'}">${money(x.debt)}</div></div>`).join(''):empty('Chưa có công ty nào. Bấm "+ Thêm công ty".'))};
-/* Lịch sử NCC (chủ tiệm chốt 16/12/2026): trả trước nằm CHUNG khung với lần lấy hàng của nó.
-   "Lấy hàng (16/09/26): 20.000.000đ" + các dòng "15/09/26 trả trước (tiền mặt): …"; "Trả tiền (25/09/26): 2.200.000đ" + "tiền mặt: …".
-   Bên phải (chủ tiệm sửa 16/12/2026): lấy hàng = số nợ thêm (tiền hóa đơn − trả trước, đỏ +); trả tiền = số đã trả (xanh +). Trả trước gắn với lấy hàng qua e.of (dòng cũ: cùng ngày + tạo liền sau / ghi chú đúng số tiền). */
-function ncGroups(es){const lays=es.filter(e=>e.k==='lay'),gs=new Map(lays.map(l=>[l.id,{l,p:[]}])),out=[];
- for(const e of es){if(e.k!=='tra')continue;let g=null;
-  if(ncPre(e)){g=e.of&&gs.get(e.of);
-   if(!g){const m=lays.find(l=>l.d===e.d&&Math.abs((e.ts||0)-(l.ts||0))<5000)||lays.find(l=>l.d===e.d&&(e.note||'').includes(money(l.amt)));if(m)g=gs.get(m.id)}}
-  if(g)g.p.push(e);else out.push({t:e})}
- return [...gs.values(),...out]}
-function ncRows(es){const fl=ui.ncFl||'all',gs=ncGroups(es),k0=g=>g.l||g.t,d0=g=>k0(g).d,t0=g=>k0(g).ts||0;
- gs.sort((a,b)=>d0(a)<d0(b)?-1:d0(a)>d0(b)?1:t0(a)-t0(b));let bal=0;
- for(const g of gs){if(g.l){g.p.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.ts||0)-(b.ts||0));bal+=g.l.amt-sum(g.p,e=>e.amt)}else bal-=g.t.amt;g.bal=bal}
- const B=(v,c)=>`<div class="p" style="color:${c}">+${money(v)}</div>`,
-  M2=v=>money(v),
-  pl=e=>(e.pm==='both'?[['tiền mặt',e.tm||0],['chuyển khoản',e.ck||0]]:[[(PMN[e.pm]||'').toLowerCase(),e.amt]]);
- return gs.reverse().filter(g=>fl==='all'||(fl==='lay'?!!g.l:!g.l)).map(g=>{if(g.l){const l=g.l;
-   return `<div class="row card" data-act="ncedit" data-v="${esc(l.id)}"><div class="g"><b>Lấy hàng (${ncDay(l.d)}): ${money(l.amt)}</b>${g.p.map(e=>pl(e).map(([k,v])=>`<small data-act="ncedit" data-v="${esc(e.id)}" style="cursor:pointer">${ncDay(e.d)} trả trước${k?' ('+k+')':''}: ${M2(v)}</small>`).join('')).join('')}${l.note?`<small class="ntx ncn">${esc(l.note)}</small>`:''}${g.p.map(e=>ncNote(e)).filter(Boolean).map(n=>`<small class="ntx ncn">${esc(n)}</small>`).join('')}</div>${B(g.l.amt-sum(g.p,e=>e.amt),'var(--bad)')}</div>`}
-  const e=g.t,nt=ncNote(e);
-  return `<div class="row card" data-act="ncedit" data-v="${esc(e.id)}"><div class="g"><b>${ncPre(e)?'Trả trước':'Trả tiền'} (${ncDay(e.d)}): ${money(e.amt)}</b>${pl(e).map(([k,v])=>`<small>${k?k+': ':''}${M2(v)}</small>`).join('')}${nt?`<small class="ntx ncn">${esc(nt)}</small>`:''}</div>${B(e.amt,'var(--ok)')}</div>`}).join('')||empty('Chưa có ghi chép nào')}
+ (a.length?a.map(({c,x})=>`<div class="row card" data-act="ncopen" data-v="${esc(c.id)}" style="${ncBox(x.st)}"><div class="g"><b>${esc(c.name)}</b>${c.phone?`<small>${ii(IC.phone)}${esc(c.phone)}</small>`:''}${ncTag(x)?`<small>${ncTag(x)}</small>`:''}${c.due&&c.dueNote&&x.debt>0?`<small class="ntx">${ii(IC.note)}${esc(c.dueNote)}</small>`:''}</div><div class="p" style="text-align:right;${x.debt>0?'':'color:var(--ok)'}">${money(x.debt)}</div></div>`).join(''):empty('Chưa có công ty nào. Bấm "+ Thêm công ty".'))};
 function ncDetail(c){const x=ncState(c),E=esc(c.id),es=ui.ncE[c.id];
- const rows=es?ncRows(es):`<div class="mu" id="ncl">Đang tải lịch sử…</div>`;
+ const rows=es?es.slice().sort((p,q)=>p.d<q.d?1:p.d>q.d?-1:q.ts-p.ts).map(e=>{const lay=e.k==='lay';
+  return `<div class="row card" data-act="ncedit" data-v="${esc(e.id)}"><div class="g"><b>${lay?'Lấy hàng':'Trả tiền'}</b><small>${ncDay(e.d)}</small>${e.note?`<small class="ntx">${esc(e.note)}</small>`:''}</div><div class="p" style="color:${lay?'var(--bad)':'var(--ok)'}">${lay?'+':'−'}${money(e.amt)}</div></div>`}).join('')||empty('Chưa có ghi chép nào'):`<div class="mu" id="ncl">Đang tải lịch sử…</div>`;
  if(!es&&ui.ncL!==c.id){ui.ncL=c.id;ncLoad(c.id).finally(()=>{ui.ncL=null}).then(()=>{if(ui.sub==='ncc'&&ui.ncs===c.id)sched()}).catch(()=>{const l=$('#ncl');if(l)l.textContent='Không tải được lịch sử (kiểm tra mạng)'})}
  return `<div class="bar"><button class="btn" data-act="ncback">${ii(IC.back)}Tất cả công ty</button></div>
-<div class="card" style="padding:12px;margin-bottom:8px;${ncBox(x.st)}"><div style="display:flex;gap:8px;align-items:flex-start"><div class="g" style="flex:1;min-width:0"><b style="font-size:17px">${esc(c.name)}</b>${c.phone?`<div><a href="tel:${esc(c.phone.replace(/[^\d+]/g,''))}" style="color:var(--ac)">${ii(IC.phone)}${esc(c.phone)}</a></div>`:''}${ncTag(x)?`<div style="margin-top:3px">${ncTag(x)}</div>`:''}${c.due&&c.dueNote?`<div class="ntx ncn" style="margin-top:3px">${ii(IC.note)}${esc(c.dueNote)}</div>`:''}</div><button class="btn ib" data-act="ncecomp" data-v="${E}" title="Sửa công ty">${ico(IC.pen)}</button></div>
+<div class="card" style="padding:12px;margin-bottom:8px;${ncBox(x.st)}"><div style="display:flex;gap:8px;align-items:flex-start"><div class="g" style="flex:1;min-width:0"><b style="font-size:17px">${esc(c.name)}</b>${c.phone?`<div><a href="tel:${esc(c.phone.replace(/[^\d+]/g,''))}" style="color:var(--ac)">${ii(IC.phone)}${esc(c.phone)}</a></div>`:''}${ncTag(x)?`<div style="margin-top:3px">${ncTag(x)}</div>`:''}${c.due&&c.dueNote?`<div class="mu ntx" style="margin-top:3px">${ii(IC.note)}${esc(c.dueNote)}</div>`:''}</div><button class="btn ib" data-act="ncecomp" data-v="${E}" title="Sửa công ty">${ico(IC.pen)}</button></div>
 <div class="k" style="margin:10px 0 0"><div><small>Còn nợ</small><b style="color:${x.debt>0?'var(--bad)':'var(--ok)'}">${money(x.debt)}</b></div><div><small>Tổng lấy hàng</small><b>${money(c.lay||0)}</b></div><div><small>Tổng đã trả</small><b>${money(c.tra||0)}</b></div></div>
 <div style="display:flex;gap:8px;margin-top:10px"><button class="btn p" style="flex:1" data-act="ncform" data-v="lay">+ Lấy hàng</button><button class="btn" style="flex:1" data-act="ncform" data-v="tra">+ Trả tiền</button></div>
 <button class="btn" style="width:100%;margin-top:8px" data-act="ncdue" data-v="${E}">${ii(IC.cal)}${c.due?'Hạn trả: '+ncDay(c.due)+' · đổi':'Đặt hạn trả'}</button></div>
-${es?(()=>{const gs=ncGroups(es),nL=gs.filter(g=>g.l).length,nT=gs.length-nL,fl=ui.ncFl||'all',ch=(k,t,n)=>`<button class="btn chip${fl===k?' on':''}" data-act="ncfl" data-v="${k}">${t} (${n})</button>`;
- return `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 2px 6px"><div class="chips" style="margin:0">${ch('all','Tất cả',gs.length)}${ch('lay','Lấy hàng',nL)}${ch('tra','Trả tiền',nT)}</div><span class="mu" style="font-size:12px;margin-left:auto">bấm 1 dòng để sửa</span></div>`})():`<div class="mu" style="margin:6px 2px 4px">Lịch sử ghi chép</div>`}${rows}`}
-/* Lọc lịch sử NCC: Tất cả / Lấy hàng (kèm trả trước) / Trả tiền – kèm số lượng (chủ tiệm yêu cầu 16/12/2026) */
-A.ncfl=v=>{ui.ncFl=v;render()};
-A.ncopen=id=>{ui.ncs=id;ui.ncFl='all';render();scrollTo(0,0)};
+<div class="mu" style="margin:6px 2px 4px">Lịch sử ghi chép · bấm 1 dòng để sửa</div>${rows}`}
+
+A.ncopen=id=>{ui.ncs=id;render();scrollTo(0,0)};
 A.ncback=()=>{ui.ncs=null;render();scrollTo(0,0)};
 /* Thêm / sửa công ty */
 function ncComp(c){M(`<h3>${c?'Sửa công ty':'Thêm công ty'}</h3><label>Tên công ty</label><input id="nc_n" value="${esc(c?c.name:'')}" autocomplete="off"><label>Số điện thoại <small>· không bắt buộc</small></label><input id="nc_p" inputmode="tel" value="${esc(c?c.phone||'':'')}" autocomplete="off">
@@ -2056,32 +2036,12 @@ A.ncdelc=id=>{const c=S.ncc.find(x=>x.id===id);if(!c)return;if((c.lay||0)||(c.tr
  M(`<h3>Xóa công ty?</h3><p><b>${esc(c.name)}</b></p><div class="ac"><button class="btn" data-act="close">Hủy</button><button class="btn d" data-act="ncdelcok" data-v="${esc(id)}">Xóa</button></div>`)};
 A.ncdelcok=id=>{{const c=S.ncc.find(x=>x.id===id);if(c)logAct({k:'ncc',name:'Nợ NCC · '+c.name,ch:['Xóa công ty']})}S.ncc=S.ncc.filter(x=>x.id!==id);if(DB)DB.collection('ncc').doc(id).delete().catch(wer);ui.ncs=null;closeM();render();toast('Đã xóa')};
 /* Thêm / sửa ghi chép lấy hàng – trả tiền */
-/* Hình thức trả: 'tm' tiền mặt, 'ck' chuyển khoản (16/12/2026). Lấy hàng mới có ô "Trả trước" → lưu thêm 1 dòng Trả tiền riêng (giữ đúng cách tính nợ cũ) */
-/* 'both' = cả hai: lưu thêm tm (tiền mặt) + ck (chuyển khoản), amt = tm + ck (chủ tiệm yêu cầu 16/12/2026) */
-const PMN={tm:'Tiền mặt',ck:'Chuyển khoản',both:'Cả hai'};
-/* Dòng trả tiền ghi đơn giản (chủ tiệm yêu cầu 16/12/2026): "16/09/26 trả trước (tiền mặt): 200.000đ", cả hai thì 2 dòng */
-const ncPre=e=>!!(e&&(e.pre||/^Trả trước khi lấy hàng/.test(e.note||'')));
-const ncNote=e=>e&&e.pre!=null||!/^Trả trước khi lấy hàng/.test(e&&e.note||'')?(e&&e.note||''):'';
-function ncPayLines(e){const L=(k,v)=>`${k?k.toLowerCase()+': ':''}<span style="font-weight:700;color:var(--ok)">${money(v)}</span>`;
- return e.pm==='both'?[L('Tiền mặt',e.tm||0),L('Chuyển khoản',e.ck||0)]:[L(PMN[e.pm]||'',e.amt)]}
-const pmTxt=e=>e&&e.pm==='both'?`TM ${money(e.tm||0)} + CK ${money(e.ck||0)}`:e&&PMN[e.pm]||'';
-/* id: mã nhóm nút; amtId: ô tổng tiền (khi chọn Cả hai thì ô tổng = tiền mặt + chuyển khoản, tự cộng, không gõ được) */
-const pmChips=(id,v,amtId,e)=>`<div class="chips" id="${id}" data-v="${v}" data-amt="${amtId}">${Object.entries(PMN).map(([k,n])=>`<button type="button" class="btn chip${v===k?' on':''}" data-act="ncpm" data-v="${id}:${k}">${n}</button>`).join('')}</div>
-<div id="${id}_x" style="display:${v==='both'?'flex':'none'};gap:8px"><div style="flex:1"><label>Tiền mặt</label><input id="${id}_tm" data-ip="1" inputmode="numeric" autocomplete="off" value="${e&&e.pm==='both'?fmt(e.tm||0):''}" oninput="pmSum('${id}')"></div><div style="flex:1"><label>Chuyển khoản</label><input id="${id}_ck" data-ip="1" inputmode="numeric" autocomplete="off" value="${e&&e.pm==='both'?fmt(e.ck||0):''}" oninput="pmSum('${id}')"></div></div>`;
-function pmSum(id){const w=$('#'+id),a=w&&$('#'+w.dataset.amt);if(!a||w.dataset.v!=='both')return;const t=num(($('#'+id+'_tm')||{}).value||'')+num(($('#'+id+'_ck')||{}).value||'');a.value=t?fmt(t):''}
-A.ncpm=v=>{const [id,k]=v.split(':'),w=$('#'+id);if(!w)return;w.dataset.v=k;w.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
- const x=$('#'+id+'_x'),a=$('#'+w.dataset.amt);if(x)x.style.display=k==='both'?'flex':'none';if(a){a.readOnly=k==='both';a.style.opacity=k==='both'?'.7':''}
- if(k==='both'){const tm=$('#'+id+'_tm');if(tm&&!tm.value&&a&&a.value)tm.value=a.value;pmSum(id);if(tm)tm.focus()}};
-/* trả về {pm, tm, ck} – tm/ck chỉ có khi pm='both' */
-const pmGet=id=>{const w=$('#'+id);if(!w)return null;const pm=w.dataset.v||'tm';return pm==='both'?{pm,tm:num(($('#'+id+'_tm')||{}).value||''),ck:num(($('#'+id+'_ck')||{}).value||'')}:{pm}};
-const pmFix=(o,p)=>{const r={...o,pm:p.pm};if(p.pm==='both'){r.tm=p.tm;r.ck=p.ck}else{delete r.tm;delete r.ck}return r};
 function ncEntry(k,e){const lay=k==='lay';ui.ncf={k,id:e?e.id:null};
  M(`<h3>${e?'Sửa ghi chép':lay?'Lấy hàng':'Trả tiền'}</h3><div class="mu">${esc((S.ncc.find(x=>x.id===ui.ncs)||{}).name||'')}${e?' · '+(lay?'Lấy hàng':'Trả tiền'):''}</div>
 <label>Số tiền${lay?' hóa đơn':' trả'}</label><input id="nc_a" data-ip="1" inputmode="numeric" autocomplete="off" value="${e?fmt(e.amt):''}">
-<label>Ngày</label><input id="nc_d" type="date" value="${e?e.d:dk(Date.now())}" oninput="const p=$('#nc_pd');if(p){p.max=this.value;if(p.value>this.value)p.value=this.value}">
-${lay&&!e?`<label>Trả trước <small>· không bắt buộc</small></label><div style="display:flex;gap:8px"><input id="nc_pre" data-ip="1" inputmode="numeric" autocomplete="off" placeholder="0" style="flex:1;min-width:0"><input id="nc_pd" type="date" title="Ngày trả trước" value="${dk(Date.now())}" max="${dk(Date.now())}" style="width:150px"></div>${pmChips('nc_prm','tm','nc_pre')}`:''}${!lay?`<label>Hình thức</label>${pmChips('nc_pm',e&&e.pm||'ck','nc_a',e)}`:''}
+<label>Ngày</label><input id="nc_d" type="date" value="${e?e.d:dk(Date.now())}">
 <label>Ghi chú <small>· không bắt buộc</small></label><textarea id="nc_t" class="nt" rows="1" autocomplete="off">${esc(e?e.note||'':'')}</textarea>
-<div class="ac"><button class="btn" data-act="close">Hủy</button>${e?`<button class="btn d" data-act="ncdele">Xóa</button>`:''}<button class="btn p" data-act="ncsavee">Lưu</button></div>`);if(e&&e.pm==='both'){const a=$('#nc_a');if(a){a.readOnly=true;a.style.opacity='.7'}}setTimeout(()=>{const x=$('#nc_a');if(x&&!e)x.focus()},50)}
+<div class="ac"><button class="btn" data-act="close">Hủy</button>${e?`<button class="btn d" data-act="ncdele">Xóa</button>`:''}<button class="btn p" data-act="ncsavee">Lưu</button></div>`);setTimeout(()=>{const x=$('#nc_a');if(x&&!e)x.focus()},50)}
 A.ncform=k=>ncEntry(k,null);
 A.ncedit=id=>{const e=(ui.ncE[ui.ncs]||[]).find(x=>x.id===id);if(e)ncEntry(e.k,e)};
 /* Trả hết nợ → tự bỏ hạn trả của công ty (lần lấy hàng sau đặt hạn mới) */
@@ -2104,29 +2064,20 @@ A.ncdueset=v=>{const c=S.ncc.find(x=>x.id===ui.ncdId);if(!c)return;const d=v?(($
  if(!ch.length){closeM();return toast('Không có thay đổi')}
  const n={...c,dues:[],dueSet:1,hist:addHist(c,ch)};if(d)n.due=d;else delete n.due;if(nt)n.dueNote=nt;else delete n.dueNote;
  ncPut(n);logAct({k:'ncc',ref:c.id,name:'Nợ NCC · '+c.name,ch});closeM();render();toast(d?'Đã lưu hạn trả '+ncDay(d):'Đã bỏ hạn trả')};
-A.ncsavee=()=>{const f=ui.ncf,cid=ui.ncs;if(!f||!cid)return;const amt=num($('#nc_a').value),d=$('#nc_d').value||dk(Date.now()),due=null,note=$('#nc_t').value.trim(),pm=f.k==='tra'?pmGet('nc_pm'):null,pre=f.k==='lay'&&!f.id?num(($('#nc_pre')||{}).value||''):0,prm=pre?pmGet('nc_prm'):null;
- if(pm&&pm.pm==='both'&&!(pm.tm>0&&pm.ck>0))return toast('Chọn Cả hai thì nhập cả tiền mặt và chuyển khoản');
- if(prm&&prm.pm==='both'&&!(prm.tm>0&&prm.ck>0))return toast('Trả trước cả hai: nhập cả tiền mặt và chuyển khoản');
- if(!amt)return toast('Cần nhập số tiền');if(pre>amt)return toast('Trả trước lớn hơn tiền hóa đơn');
+A.ncsavee=()=>{const f=ui.ncf,cid=ui.ncs;if(!f||!cid)return;const amt=num($('#nc_a').value),d=$('#nc_d').value||dk(Date.now()),due=null,note=$('#nc_t').value.trim();
+ if(!amt)return toast('Cần nhập số tiền');
  const es=ui.ncE[cid],o=f.id&&es&&es.find(x=>x.id===f.id),ts=Date.now();
- /* Ngày trả trước phải ≤ ngày lấy hàng (chủ tiệm yêu cầu 16/12/2026) */
- if(pre>0){const pd=($('#nc_pd')||{}).value||d;if(pd>d)return toast('Ngày trả trước phải trước hoặc cùng ngày lấy hàng ('+ncDay(d)+')')}
- if(o&&es){const g=ncGroups(es).find(g=>g.l&&(g.l.id===o.id||g.p.some(x=>x.id===o.id)));
-  if(g&&g.l.id===o.id){const mx=g.p.reduce((m,x)=>x.d>m?x.d:m,'');if(mx&&d<mx)return toast('Ngày lấy hàng không được trước ngày trả trước ('+ncDay(mx)+')')}
-  else if(g&&d>g.l.d)return toast('Ngày trả trước phải trước hoặc cùng ngày lấy hàng ('+ncDay(g.l.d)+')')}
- const chg=o?[o.amt!==amt?`Số tiền ${money(o.amt)} → ${money(amt)}`:'',o.d!==d?`Ngày ${ncDay(o.d)} → ${ncDay(d)}`:'',pm&&o.pm&&pmTxt(o)!==pmTxt(pm)?`Hình thức ${pmTxt(o)} → ${pmTxt(pm)}`:pm&&!o.pm&&pm.pm!=='ck'?`Hình thức → ${pmTxt(pm)}`:'',(o.note||'')!==note?`Ghi chú: ${o.note||'(trống)'} → ${note||'(trống)'}`:''].filter(Boolean):[];
+ const chg=o?[o.amt!==amt?`Số tiền ${money(o.amt)} → ${money(amt)}`:'',o.d!==d?`Ngày ${ncDay(o.d)} → ${ncDay(d)}`:'',(o.note||'')!==note?`Ghi chú: ${o.note||'(trống)'} → ${note||'(trống)'}`:''].filter(Boolean):[];
  if(o&&!chg.length){closeM();return toast('Không có thay đổi')}
- let e=o?{...o,amt,d,note,hist:addHist(o,chg)}
-  :{id:cid+'.'+ts.toString(36)+Math.random().toString(36).slice(2,5),ncc:cid,k:f.k,amt,d,due,note,by:ui.me||'',ts};if(pm)e=pmFix(e,pm);
+ const e=o?{...o,amt,d,note,hist:addHist(o,chg)}
+  :{id:cid+'.'+ts.toString(36)+Math.random().toString(36).slice(2,5),ncc:cid,k:f.k,amt,d,due,note,by:ui.me||'',ts};
  if(DB)DB.collection('nccg').doc(e.id).set(e).catch(wer);
  ncCommit(cid,es?[...es.filter(x=>x.id!==e.id),e]:null,o?null:e);
- if(pre>0){const t=pmFix({id:cid+'.'+(ts+1).toString(36)+Math.random().toString(36).slice(2,5),ncc:cid,k:'tra',amt:pre,d:($('#nc_pd')||{}).value||d,pre:1,of:e.id,note:'',by:ui.me||'',ts:ts+1},prm);
-  if(DB)DB.collection('nccg').doc(t.id).set(t).catch(wer);const es2=ui.ncE[cid];ncCommit(cid,es2?[...es2,t]:null,es2?null:t)}
- {const cn=(S.ncc.find(x=>x.id===cid)||{}).name||'';logAct({k:'ncc',ref:cid,name:'Nợ NCC · '+cn,ch:o?[(o.k==='lay'?'Sửa lấy hàng ':'Sửa trả tiền ')+ncDay(o.d),...chg]:f.k==='lay'?[`Lấy hàng ${money(amt)} (${ncDay(d)})`,...(pre>0?[`Trả trước ${money(pre)} (${pmTxt(prm)})`]:[]),...(note?['Ghi chú: '+note]:[])]:[`Trả tiền ${money(amt)} (${pmTxt(pm)}, ${ncDay(d)})`,...(note?['Ghi chú: '+note]:[])]})}
- ui.ncf=null;closeM();render();toast(o?'Đã sửa':f.k==='lay'?'Đã ghi lấy hàng '+money(amt)+(pre?' · trả trước '+money(pre)+' ('+pmTxt(prm)+')':''):'Đã ghi trả '+money(amt)+' ('+pmTxt(pm)+')')};
+ {const cn=(S.ncc.find(x=>x.id===cid)||{}).name||'';logAct({k:'ncc',ref:cid,name:'Nợ NCC · '+cn,ch:o?[(o.k==='lay'?'Sửa lấy hàng ':'Sửa trả tiền ')+ncDay(o.d),...chg]:[`${f.k==='lay'?'Lấy hàng':'Trả tiền'} ${money(amt)} (${ncDay(d)})`,...(note?['Ghi chú: '+note]:[])]})}
+ ui.ncf=null;closeM();render();toast(o?'Đã sửa':f.k==='lay'?'Đã ghi lấy hàng '+money(amt):'Đã ghi trả '+money(amt))};
 A.ncdele=()=>{const f=ui.ncf;if(!f||!f.id)return;const e=(ui.ncE[ui.ncs]||[]).find(x=>x.id===f.id);if(!e)return;
  M(`<h3>Xóa ghi chép?</h3><p>${e.k==='lay'?'Lấy hàng':'Trả tiền'} <b>${money(e.amt)}</b> ngày ${ncDay(e.d)}${e.note?'<br>'+esc(e.note):''}</p><p class="mu">Xóa rồi không khôi phục được.</p><div class="ac"><button class="btn" data-act="close">Hủy</button><button class="btn d" data-act="ncdeleok">Xóa</button></div>`)};
-A.ncdeleok=()=>{const f=ui.ncf,cid=ui.ncs,es=ui.ncE[cid];if(!f||!es)return;{const e=es.find(x=>x.id===f.id),cn=(S.ncc.find(x=>x.id===cid)||{}).name||'';if(e)logAct({k:'ncc',ref:cid,name:'Nợ NCC · '+cn,ch:[`Xóa ghi chép: ${e.k==='lay'?'Lấy hàng':ncPre(e)?'Trả trước':'Trả tiền'} ${money(e.amt)} (${ncDay(e.d)})${e.note?' · '+e.note:''}`]})}if(DB)DB.collection('nccg').doc(f.id).delete().catch(wer);ncCommit(cid,es.filter(x=>x.id!==f.id));ui.ncf=null;closeM();render();toast('Đã xóa')};
+A.ncdeleok=()=>{const f=ui.ncf,cid=ui.ncs,es=ui.ncE[cid];if(!f||!es)return;{const e=es.find(x=>x.id===f.id),cn=(S.ncc.find(x=>x.id===cid)||{}).name||'';if(e)logAct({k:'ncc',ref:cid,name:'Nợ NCC · '+cn,ch:[`Xóa ghi chép: ${e.k==='lay'?'Lấy hàng':'Trả tiền'} ${money(e.amt)} (${ncDay(e.d)})${e.note?' · '+e.note:''}`]})}if(DB)DB.collection('nccg').doc(f.id).delete().catch(wer);ncCommit(cid,es.filter(x=>x.id!==f.id));ui.ncf=null;closeM();render();toast('Đã xóa')};
 
 /* Màn hình chính: vuốt để chuyển tab (Hàng → Giỏ → các tab Hệ thống) */
 const SEQ=[['hang'],['gio'],...SUB.filter(s=>tabOf(s[0])!=='cfg').map(s=>[tabOf(s[0]),s[0]])],SEQ2=SUB.filter(s=>tabOf(s[0])==='cfg').map(s=>['cfg',s[0]]);
