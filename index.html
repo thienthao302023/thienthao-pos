@@ -532,7 +532,7 @@ let sb=null;
    Mỗi máy ghi 1 dòng cfg/ses.<mã máy> {id,dev,name,email,first,last,kick}. Cập nhật "last" tối đa 6 tiếng/lần (cfg nhỏ, gần như không tốn Egress).
    Xóa phiên (phải gõ lại mật khẩu): đặt kick:true → máy đó khi đọc cfg sẽ xóa email + mật khẩu đã ghi nhớ, đăng xuất, phải đăng nhập lại từ đầu.
    "Xóa tất cả máy khác" còn gọi signOut({scope:'others'}) để máy chủ thu hồi luôn đăng nhập của các máy khác. */
-let SES=[],sesDone=false,sesKicking=false;
+let SES=[],sesDone=false,sesKicking=false,LOGCUT=0;
 const sesId=()=>'ses.'+EG.dev;
 function devName(){const u=navigator.userAgent;const os=/iPad/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1)?'iPad':/iPhone/.test(u)?'iPhone':/Android/.test(u)?'Android':/Windows/.test(u)?'Windows':/Mac OS/.test(u)?'Mac':/Linux/.test(u)?'Linux':'Máy khác';
  const app=/TTPOSApp/.test(u)?'App Android':/TTPOSDesktop/.test(u)?'App máy tính':/Edg\//.test(u)?'Edge':/CriOS|Chrome\//.test(u)?'Chrome':/FxiOS|Firefox\//.test(u)?'Firefox':/Safari\//.test(u)?'Safari':'Trình duyệt';
@@ -669,11 +669,11 @@ function ensureLogin(){return new Promise(async res=>{
  const ok=()=>{conn=true;stUpd()},er=e=>{const m=e&&(e.message||e.code)?String(e.message||e.code).slice(0,70):'';conn={m};stUpd();console.error('sync',e)};
  DB.retry();setInterval(()=>{if(DB.qlen()&&!DB.qbusy())DB.retry()},15000);
  DB.collection('it').onSnapshot(s=>{s.docChanges().forEach(c=>{const id=c.doc.id;if(c.type==='removed')delete OV[id];else{OV[id]=c.doc.data();nsSet(OV[id])}});rbItems()},er,ok);
- DB.collection('log').orderBy('ts','desc').limit(500).onSnapshot(s=>{s.docChanges().forEach(c=>{const id=c.doc.id;S.log=S.log.filter(x=>x.id!==id);if(c.type!=='removed')S.log.push(c.doc.data())});S.log.sort((a,b)=>b.ts-a.ts);
+ DB.collection('log').orderBy('ts','desc').limit(500).onSnapshot(s=>{s.docChanges().forEach(c=>{const id=c.doc.id;S.log=S.log.filter(x=>x.id!==id);if(c.type!=='removed')S.log.push(c.doc.data())});if(LOGCUT)S.log=S.log.filter(e=>(e.ts||0)>=LOGCUT);S.log.sort((a,b)=>b.ts-a.ts);
   /* Hóa đơn bị xóa / gộp ở máy khác: dựa vào nhật ký để bỏ khỏi máy này (tải phần mới không thấy được dòng đã xóa) */
   logPrune();
   if(ui.tab==='cfg'&&ui.sub==='log')sched()},()=>{});
- DB.collection('cfg').small().onSnapshot(s=>{const d=s.docs.find(x=>x.id==='shop');S.cfg=d?d.data():{};EGD=s.docs.filter(x=>x.id.startsWith('eg.')).map(x=>x.data());{const b=s.docs.find(x=>x.id==='egbase');EGB=b?b.data():null;try{localStorage.setItem('tt_egb',JSON.stringify(EGB))}catch(e){}}SES=s.docs.filter(x=>x.id.startsWith('ses.')).map(x=>x.data());sesCheck();stUpd();const ep=s.docs.find(x=>x.id==='epoch'),et=ep?ep.data().ts||0:0;if(et>(+localStorage.getItem('tt_epoch')||0)){try{localStorage.setItem('tt_epoch',et)}catch(e){}DB.full()}if(ui.tab==='cfg'&&ui.sub==='cd')sched()},()=>{});
+ DB.collection('cfg').small().onSnapshot(s=>{const d=s.docs.find(x=>x.id==='shop');S.cfg=d?d.data():{};EGD=s.docs.filter(x=>x.id.startsWith('eg.')).map(x=>x.data());{const b=s.docs.find(x=>x.id==='egbase');EGB=b?b.data():null;try{localStorage.setItem('tt_egb',JSON.stringify(EGB))}catch(e){}}SES=s.docs.filter(x=>x.id.startsWith('ses.')).map(x=>x.data());{const lc=s.docs.find(x=>x.id==='logcut');LOGCUT=lc?lc.data().ts||0:0;if(LOGCUT)S.log=S.log.filter(e=>(e.ts||0)>=LOGCUT)}sesCheck();stUpd();const ep=s.docs.find(x=>x.id==='epoch'),et=ep?ep.data().ts||0:0;if(et>(+localStorage.getItem('tt_epoch')||0)){try{localStorage.setItem('tt_epoch',et)}catch(e){}DB.full()}if(ui.tab==='cfg'&&ui.sub==='cd')sched()},()=>{});
  DB.collection('carts').small().onSnapshot(s=>{S.carts=s.docs.map(d=>({id:d.id,...d.data()}));sched()},er,ok);
  DB.collection('ncc').small().onSnapshot(s=>{S.ncc=s.docs.map(d=>d.data()).filter(x=>x&&!x.del);sched()},()=>{});
  subInv();render();
@@ -731,6 +731,7 @@ async function restoreFile(file){try{let rows;
 async function restoreRun(){const rows=window.__rs||[];closeM();M('<h3>Đang khôi phục…</h3><p id="rs_p">Đang xóa dữ liệu cũ…</p><p class="mu">Đừng đóng trang cho đến khi xong.</p>');
  try{const d=await sb.from('docs').delete().neq('coll','__none__');if(d.error)throw d.error;
   for(let i=0;i<rows.length;i+=500){const r=await sb.from('docs').upsert(rows.slice(i,i+500).map(x=>({coll:x.coll,id:x.id,data:x.data,ts:x.ts,updated_at:new Date().toISOString()})));if(r.error)throw r.error;const p=$('#rs_p');if(p)p.textContent='Đã nạp '+Math.min(i+500,rows.length).toLocaleString('vi-VN')+' / '+rows.length.toLocaleString('vi-VN')}
+  try{await sb.from('docs').upsert([{coll:'log',id:'l'+Date.now().toString(36)+'rs',data:{id:'l'+Date.now().toString(36)+'rs',ts:Date.now(),by:ui.me||'',k:'imp',name:'Khôi phục từ file',ch:[`Nạp lại ${rows.length.toLocaleString('vi-VN')} bản ghi từ file sao lưu (xóa dữ liệu cũ)`]},ts:Date.now(),updated_at:new Date().toISOString()}])}catch(e){}
   await bumpEpoch();await IDB.clear();toast('Khôi phục xong');setTimeout(()=>location.reload(),900)
  }catch(e){closeM();toast('Lỗi khôi phục: '+(e&&e.message||'?'))}}
 
@@ -799,8 +800,8 @@ function thieuRows(){if(!S.items.length)return ui.ready?empty('Chưa có hàng')
  const out=all.slice(0,ui.lim);
  return chips+`<div class="mu" style="margin:0 2px 4px">${all.length.toLocaleString('vi-VN')} mặt hàng cần sửa · bấm để sửa</div><div class="khh"><span>Mặt hàng</span><span>Giá gốc</span><span>Giá bán</span></div>`+out.map(([i,r])=>`<div class="row kh" data-act="edit" data-v="${esc(i.id)}"><div class="g"><b>${i.name?esc(i.name):'<i class="mu">(chưa có tên)</i>'}</b><small>${esc(i.code||'')}</small><small class="iss">${r.map(k=>`<span>${issName(k)}</span>`).join('')}</small></div><span class="kq kc" data-act="kq" data-v="${esc(i.id)},cost">${i.cost?fmt(i.cost):'—'}</span><span class="kq kb">${i.price?fmt(i.price):'—'}${mkTag(i)}</span></div>`).join('')+(all.length>out.length?moreBtn:'')}
 const L={hang:()=>itemRows(0),kho:()=>itemRows(1),thieu:thieuRows,
- log(){const q=nrm(ui.q),a=S.log.filter(e=>!q||nrm(e.name+' '+(e.ch||[]).join(' ')).includes(q)),r=a.slice(0,ui.lim),ic={inv:ii(IC.rcpt),it:ii(IC.pkg),imp:ii(IC.up)};
-  return (r.length?r.map(e=>`<div class="card log${e.del?' del':''}"><div style="display:flex;gap:8px;align-items:flex-start"><div class="g"><b>${ic[e.k]||'• '}${e.del?'Đã xóa · ':''}${esc(e.name||'')}</b><small>${dt(e.ts)}${e.by?' · '+esc(e.by):''}</small></div>${e.mrg?(e.restored?'<small>'+ii(IC.check)+'Đã hoàn lại</small>':`<button class="btn sm p" data-act="logundo" data-v="${e.id}">${ui.cd==='u'+e.id?'Xác nhận hoàn lại?':ii(IC.undo)+'Hoàn lại gộp'}</button>`):e.del?(e.restored?'<small>'+ii(IC.check)+'Đã khôi phục</small>':`<button class="btn sm p" data-act="logrs" data-v="${e.id}">Khôi phục</button>`):(e.ref&&(e.k==='inv'?INV[e.ref]:IDX.get(e.ref))?`<button class="btn sm" data-act="logopen" data-v="${e.id}">Xem</button>`:'')}</div>${e.mrg&&e.snaps?mrgHtml(e):`<ul>${(e.ch||[]).slice(0,6).map(c=>`<li>${esc(c)}</li>`).join('')}${(e.ch||[]).length>6?`<li>… ${e.ch.length-6} thay đổi khác</li>`:''}</ul>`}</div>`).join(''):empty(ui.ready?'Chưa có thay đổi nào được ghi lại':'Đang tải…'))+(a.length>r.length?moreBtn:'')},
+ log(){const q=nrm(ui.q),a=S.log.filter(e=>!q||nrm(e.name+' '+(e.ch||[]).join(' ')).includes(q)),r=a.slice(0,ui.lim),ic={inv:ii(IC.rcpt),it:ii(IC.pkg),imp:ii(IC.up),ncc:ii(IC.truck),cfg:ii(IC.gear)};
+  return (r.length?r.map(e=>`<div class="card log${e.del?' del':''}"><div style="display:flex;gap:8px;align-items:flex-start"><div class="g"><b>${ic[e.k]||'• '}${e.del?'Đã xóa · ':''}${esc(e.name||'')}</b><small>${dt(e.ts)}${e.by?' · '+esc(e.by):''}</small></div>${e.mrg?(e.restored?'<small>'+ii(IC.check)+'Đã hoàn lại</small>':`<button class="btn sm p" data-act="logundo" data-v="${e.id}">${ui.cd==='u'+e.id?'Xác nhận hoàn lại?':ii(IC.undo)+'Hoàn lại gộp'}</button>`):e.del?(e.restored?'<small>'+ii(IC.check)+'Đã khôi phục</small>':`<button class="btn sm p" data-act="logrs" data-v="${e.id}">Khôi phục</button>`):(e.ref&&(e.k==='inv'?INV[e.ref]:e.k==='ncc'?S.ncc.find(c=>c.id===e.ref):IDX.get(e.ref))?`<button class="btn sm" data-act="logopen" data-v="${e.id}">Xem</button>`:'')}</div>${e.mrg&&e.snaps?mrgHtml(e):`<ul>${(e.ch||[]).slice(0,6).map(c=>`<li>${esc(c)}</li>`).join('')}${(e.ch||[]).length>6?`<li>… ${e.ch.length-6} thay đổi khác</li>`:''}</ul>`}</div>`).join(''):empty(ui.ready?'Chưa có thay đổi nào được ghi lại':'Đang tải…'))+(a.length>r.length?moreBtn:'')},
  hd(){/* Bấm tên khách → xem toàn bộ hóa đơn của khách đó (chủ tiệm yêu cầu 16/12/2026) */
   const c=ui.hc,a=S.inv.filter(i=>fi(i)&&(!c||(i.cust||'Khách lẻ')===c)),r=a.slice(0,ui.lim);
   return (c?`<div class="bar"><button class="btn" data-act="hdcust" data-v="">${ii(IC.back)}Tất cả hóa đơn</button><span class="mu" style="align-self:center">${esc(c)} · ${a.length} hóa đơn</span></div>`:'')+(r.length?r.map(i=>invRow(i,0,!c)).join(''):empty('Chưa có hóa đơn'))+(a.length>r.length?moreBtn:'')},
@@ -820,7 +821,7 @@ hang:()=>bar('Tìm mã, tên hàng…',scanBtn),
 kho:()=>bar('Tìm trong kho…',scanBtn+'<button class="btn p" data-act="new">+ Thêm</button><button class="btn" data-act="rn">Đổi tên hàng loạt</button><button class="btn" data-act="imp">Import / sửa hàng loạt</button><button class="btn" data-act="gdxm">Giá đề xuất</button>','kbar'),
 thieu:()=>bar('Tìm trong hàng cần sửa…','<button class="btn p" data-act="new">+ Thêm</button>','kbar'),
 hd:()=>bar('Tìm số đơn, khách hàng…'),
-log:()=>bar('Tìm trong nhật ký (tên khách, tên hàng, mã…)'),
+log:()=>bar('Tìm trong nhật ký (tên khách, tên hàng, mã…)',`<button class="btn" data-act="logclr" style="flex:none">${ii(IC.trash)}Xóa nhật ký cũ</button>`),
 cd(){const ch=(k,v,t)=>`<button class="btn chip ${String(SET[k])===String(v)?'on':''}" data-act="set" data-v="${k}:${v}">${t}</button>`,sh=S.cfg||{},fi=(k,l,ph)=>`<label class="mu" style="display:block;margin:6px 0 3px">${l}</label><input id="sh_${k}" value="${esc(sh[k]||'')}" placeholder="${ph}" style="width:100%">`;
  const sec=(t,d,b)=>`<div class="card" style="padding:12px;margin-bottom:8px"><b style="font-size:15px">${t}</b>${d?`<div class="mu" style="margin:3px 0 6px">${d}</div>`:''}<div class="chips wrap" style="margin:6px 0 0">${b}</div></div>`;
  const skt=(k,n,b,c,a,bl,m)=>`<button class="sk${(SET.skin||'')===k?' on':''}" data-act="set" data-v="skin:${k}"><div class="pv" style="background:${bl?`radial-gradient(circle at 15% 20%,${bl} 0,transparent 60%),`:''}${b}"><i style="background:${c};width:80%;${m==='light'?'border:1px solid #0001':''}"></i><i style="background:${c};width:60%;${m==='light'?'border:1px solid #0001':''}"></i><em style="background:${a}"></em></div><b>${n}</b></button>`;
@@ -935,8 +936,8 @@ A.set=v=>{const i=v.indexOf(':'),k=v.slice(0,i),x=v.slice(i+1);SET[k]=k==='zoom'
 A.egsave=()=>{const v=parseFloat(String(($('#eg_v')||{}).value||'').replace(',','.')),day=Math.min(31,Math.max(1,num(($('#eg_d')||{}).value)||1));
  if(isNaN(v)||v<0||v>100)return toast('Gõ số GB đang thấy trên trang Supabase, VD 0,85');
  const k=egKey(day),old=EGB;EGB={id:'egbase',k,v:Math.round(v*1e9),off:0,day,ts:Date.now()};EGB.off=egSum();/* off = tổng các máy lúc này (cùng chu kỳ mới) */
- EG.push(true);DB.collection('cfg').doc('egbase').set(EGB).catch(()=>{EGB=old});try{localStorage.setItem('tt_egb',JSON.stringify(EGB))}catch(e){}render();window.egRef&&egRef();toast('Đã lưu · app tính tiếp từ '+String(v).replace('.',',')+' GB')};
-A.shopsave=()=>{const g=k=>(($('#sh_'+k)||{}).value||'').trim(),d={id:'shop',name:g('name'),addr:g('addr'),phone:g('phone'),thanks:g('thanks')};S.cfg=d;if(DB)DB.collection('cfg').doc('shop').set(d).catch(wer);toast('Đã lưu thông tin cửa hàng')};
+ EG.push(true);logAct({k:'cfg',name:'Egress Supabase',ch:[`Gõ số trên trang Supabase: ${String(v).replace('.',',')} GB · chu kỳ từ ngày ${day}`]});DB.collection('cfg').doc('egbase').set(EGB).catch(()=>{EGB=old});try{localStorage.setItem('tt_egb',JSON.stringify(EGB))}catch(e){}render();window.egRef&&egRef();toast('Đã lưu · app tính tiếp từ '+String(v).replace('.',',')+' GB')};
+A.shopsave=()=>{const g=k=>(($('#sh_'+k)||{}).value||'').trim(),d={id:'shop',name:g('name'),addr:g('addr'),phone:g('phone'),thanks:g('thanks')},o=S.cfg||{},L={name:'Tên cửa hàng',addr:'Địa chỉ',phone:'SĐT',thanks:'Lời cảm ơn'},ch=Object.keys(L).filter(k=>(o[k]||'')!==d[k]).map(k=>`${L[k]}: ${o[k]||'(trống)'} → ${d[k]||'(trống)'}`);if(ch.length)logAct({k:'cfg',name:'Thông tin cửa hàng trên bill',ch});S.cfg=d;if(DB)DB.collection('cfg').doc('shop').set(d).catch(wer);toast('Đã lưu thông tin cửa hàng')};
 A.unlock=k=>{ui.unl[k]=true;render()};
 /* ---- Kết sổ cuối năm ---- */
 function ksPlan(){const del=S.inv.filter(i=>i.status!=='pending'),m=new Map();del.forEach(i=>{const c=i.cust||'Khách lẻ';m.set(c,(m.get(c)||0)+(i.total||0)-(i.paid||0))});
@@ -958,6 +959,17 @@ async function ksNcc(y,now,pg){pg('Đang kết sổ Nợ NCC…');const rows=[];
   const n={...c,lay:d>0?d:0,tra:d<0?-d:0,dues:[],hist:addHist(c,[`Kết sổ năm ${y}: xóa ${ids.length} ghi chép, ${d>0?'nợ cũ chuyển sang '+money(d):d<0?'trả dư chuyển sang '+money(-d):'không còn nợ'}`])};if(d<=0){delete n.due;delete n.dueNote}
   ui.ncE[c.id]=e?[e]:[];ncPut(n);nC++;nE+=ids.length;tot+=Math.max(0,d);pg(`Đã kết sổ Nợ NCC ${nC} công ty`)}
  return {nC,nE,tot}}
+/* Xóa nhật ký cũ (chủ tiệm yêu cầu 16/12/2026): chọn số ngày giữ lại (mặc định 30), đếm trước rồi xóa trên máy chủ.
+   Ghi cfg 'logcut' {ts} để máy khác tự bỏ nhật ký cũ khỏi máy (không phải tải lại toàn bộ – không tốn Egress). */
+A.logclr=async(v)=>{const dd=+v||ui.lgDays||30;ui.lgDays=dd;const cut=Date.now()-dd*864e5;
+ M(`<h3>Xóa nhật ký cũ</h3><label>Xóa nhật ký cũ hơn</label><div class="chips wrap">${[30,60,90,180,365].map(n=>`<button class="btn chip${n===dd?' on':''}" data-act="logclr" data-v="${n}">${n} ngày</button>`).join('')}</div><p id="lg_n" class="mu">Đang đếm…</p><p class="mu">Nhật ký đã xóa không lấy lại được (kể cả nút Khôi phục / Hoàn lại gộp của các dòng đó). Nên sao lưu trước.</p><div class="ac"><button class="btn" data-act="close">Hủy</button><button class="btn d" id="lg_ok" data-act="logclrok" data-v="${dd}" disabled>Xóa</button></div>`);
+ try{const r=await sb.from('docs').select('id',{count:'exact',head:true}).eq('coll','log').lt('ts',cut);if(r.error)throw r.error;ui.lgN=r.count||0;const p=$('#lg_n'),b=$('#lg_ok');if(p)p.innerHTML=ui.lgN?`Sẽ xóa <b>${ui.lgN.toLocaleString('vi-VN')}</b> dòng nhật ký trước ngày <b>${dt(cut).split(' ').pop()}</b>.`:'Không có nhật ký nào cũ hơn '+dd+' ngày.';if(b&&ui.lgN){b.disabled=false;b.textContent='Xóa '+ui.lgN.toLocaleString('vi-VN')+' dòng'}}
+ catch(e){const p=$('#lg_n');if(p)p.textContent='Không đếm được (kiểm tra mạng)'}};
+A.logclrok=async v=>{const dd=+v||30,cut=Date.now()-dd*864e5;const b=$('#lg_ok');if(b){b.disabled=true;b.textContent='Đang xóa…'}
+ try{const r=await sb.from('docs').delete().eq('coll','log').lt('ts',cut);if(r.error)throw r.error;
+  LOGCUT=cut;S.log=S.log.filter(e=>(e.ts||0)>=cut);if(DB)DB.collection('cfg').doc('logcut').set({id:'logcut',ts:cut}).catch(wer);
+  logAct({k:'cfg',name:'Nhật ký',ch:[`Xóa ${(ui.lgN||0).toLocaleString('vi-VN')} dòng nhật ký cũ hơn ${dd} ngày`]});closeM();render();toast('Đã xóa nhật ký cũ')}
+ catch(e){closeM();toast('Lỗi xóa nhật ký: '+(e&&e.message||'?'))}};
 /* Quản lý tài khoản: danh sách + tạo / đổi email / đổi mật khẩu */
 A.acc=async()=>{M('<h3>Tài khoản đăng nhập</h3><div class="mu">Đang tải…</div>');try{const d=await accCall({act:'list'});ui.accU=d.users||[];accList()}catch(e){M(`<h3>Tài khoản đăng nhập</h3><p style="color:var(--bad)">${esc(e.message)}</p><div class="ac"><button class="btn" data-act="close">Đóng</button></div>`)}};
 function accList(){const a=ui.accU||[],dd=t=>t?dt(new Date(t).getTime()):'chưa đăng nhập';
@@ -1005,7 +1017,7 @@ A.ksok=async()=>{if(ui.cd!=='ks'){ui.cd='ks';return A.ksgo()}ui.cd=null;const k=
 A.grp=k=>{const g=GRP.find(x=>x[0]===k);if(g)A.sub(g[2][0][0])};
 A.sub=v=>{const tb=tabOf(v);if(ui.sub===v&&ui.tab===tb&&!ui.nc&&!ui.cc&&!ui.ncs&&!ui.hc)return;ui.ncs=null;ui.hc=null;ui.gs[tb]=v;ui.tab=tb;ui.sub=v;ui.nc=null;ui.cc=null;ui.q='';ui.lim=60;render();scrollTo(0,0);const m=$('#main');m.classList.remove('fin');void m.offsetWidth;m.classList.add('fin')};
 A.more=()=>{ui.lim+=60;renderList()};
-A.logopen=id=>{const e=S.log.find(x=>x.id===id);if(!e)return;e.k==='inv'?A.inv(e.ref):A.view(e.ref)};
+A.logopen=id=>{const e=S.log.find(x=>x.id===id);if(!e)return;if(e.k==='ncc'){A.sub('ncc');ui.ncs=e.ref;ui.ncFl='all';render();return}e.k==='inv'?A.inv(e.ref):A.view(e.ref)};
 /* Hoàn lại thao tác gộp đơn: đưa đơn được gộp vào về như cũ và tạo lại các đơn đã xóa */
 A.logundo=id=>{const e=S.log.find(x=>x.id===id);if(!e||!e.snaps||e.restored)return;if(ui.cd!=='u'+id){ui.cd='u'+id;return renderList()}ui.cd=null;
  const [tg,...rest]=e.snaps,cur=INV[tg.id];
@@ -2018,10 +2030,10 @@ A.ncecomp=id=>ncComp(S.ncc.find(x=>x.id===id));
 A.ncsavec=id=>{const n=$('#nc_n').value.trim(),ph=$('#nc_p').value.trim();if(!n)return toast('Cần có tên công ty');
  if(S.ncc.some(x=>x.id!==id&&nrm(x.name)===nrm(n)))return toast('Tên công ty này đã có');
  const o=id&&S.ncc.find(x=>x.id===id),c=o?{...o,name:n,phone:ph}:{id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:n,phone:ph,lay:0,tra:0,dues:[],ts:Date.now()};
- ncPut(c);closeM();toast(o?'Đã lưu':'Đã thêm '+n)};
+ ncPut(c);const ch=o?[o.name!==n?`Tên: ${o.name} → ${n}`:'',(o.phone||'')!==ph?`SĐT: ${o.phone||'(trống)'} → ${ph||'(trống)'}`:''].filter(Boolean):[`Thêm công ty${ph?' · SĐT '+ph:''}`];if(ch.length)logAct({k:'ncc',ref:c.id,name:'Nợ NCC · '+n,ch});closeM();toast(o?'Đã lưu':'Đã thêm '+n)};
 A.ncdelc=id=>{const c=S.ncc.find(x=>x.id===id);if(!c)return;if((c.lay||0)||(c.tra||0))return toast('Công ty còn ghi chép, không xóa được');
  M(`<h3>Xóa công ty?</h3><p><b>${esc(c.name)}</b></p><div class="ac"><button class="btn" data-act="close">Hủy</button><button class="btn d" data-act="ncdelcok" data-v="${esc(id)}">Xóa</button></div>`)};
-A.ncdelcok=id=>{S.ncc=S.ncc.filter(x=>x.id!==id);if(DB)DB.collection('ncc').doc(id).delete().catch(wer);ui.ncs=null;closeM();render();toast('Đã xóa')};
+A.ncdelcok=id=>{{const c=S.ncc.find(x=>x.id===id);if(c)logAct({k:'ncc',name:'Nợ NCC · '+c.name,ch:['Xóa công ty']})}S.ncc=S.ncc.filter(x=>x.id!==id);if(DB)DB.collection('ncc').doc(id).delete().catch(wer);ui.ncs=null;closeM();render();toast('Đã xóa')};
 /* Thêm / sửa ghi chép lấy hàng – trả tiền */
 /* Hình thức trả: 'tm' tiền mặt, 'ck' chuyển khoản (16/12/2026). Lấy hàng mới có ô "Trả trước" → lưu thêm 1 dòng Trả tiền riêng (giữ đúng cách tính nợ cũ) */
 /* 'both' = cả hai: lưu thêm tm (tiền mặt) + ck (chuyển khoản), amt = tm + ck (chủ tiệm yêu cầu 16/12/2026) */
@@ -2070,7 +2082,7 @@ A.ncdueset=v=>{const c=S.ncc.find(x=>x.id===ui.ncdId);if(!c)return;const d=v?(($
  const ch=[(c.due||'')!==d?`Hạn trả ${c.due?ncDay(c.due):'(trống)'} → ${d?ncDay(d):'(trống)'}`:'',(c.dueNote||'')!==nt?`Ghi chú hạn trả: ${c.dueNote||'(trống)'} → ${nt||'(trống)'}`:''].filter(Boolean);
  if(!ch.length){closeM();return toast('Không có thay đổi')}
  const n={...c,dues:[],dueSet:1,hist:addHist(c,ch)};if(d)n.due=d;else delete n.due;if(nt)n.dueNote=nt;else delete n.dueNote;
- ncPut(n);closeM();render();toast(d?'Đã lưu hạn trả '+ncDay(d):'Đã bỏ hạn trả')};
+ ncPut(n);logAct({k:'ncc',ref:c.id,name:'Nợ NCC · '+c.name,ch});closeM();render();toast(d?'Đã lưu hạn trả '+ncDay(d):'Đã bỏ hạn trả')};
 A.ncsavee=()=>{const f=ui.ncf,cid=ui.ncs;if(!f||!cid)return;const amt=num($('#nc_a').value),d=$('#nc_d').value||dk(Date.now()),due=null,note=$('#nc_t').value.trim(),pm=f.k==='tra'?pmGet('nc_pm'):null,pre=f.k==='lay'&&!f.id?num(($('#nc_pre')||{}).value||''):0,prm=pre?pmGet('nc_prm'):null;
  if(pm&&pm.pm==='both'&&!(pm.tm>0&&pm.ck>0))return toast('Chọn Cả hai thì nhập cả tiền mặt và chuyển khoản');
  if(prm&&prm.pm==='both'&&!(prm.tm>0&&prm.ck>0))return toast('Trả trước cả hai: nhập cả tiền mặt và chuyển khoản');
@@ -2089,10 +2101,11 @@ A.ncsavee=()=>{const f=ui.ncf,cid=ui.ncs;if(!f||!cid)return;const amt=num($('#nc
  ncCommit(cid,es?[...es.filter(x=>x.id!==e.id),e]:null,o?null:e);
  if(pre>0){const t=pmFix({id:cid+'.'+(ts+1).toString(36)+Math.random().toString(36).slice(2,5),ncc:cid,k:'tra',amt:pre,d:($('#nc_pd')||{}).value||d,pre:1,of:e.id,note:'',by:ui.me||'',ts:ts+1},prm);
   if(DB)DB.collection('nccg').doc(t.id).set(t).catch(wer);const es2=ui.ncE[cid];ncCommit(cid,es2?[...es2,t]:null,es2?null:t)}
+ {const cn=(S.ncc.find(x=>x.id===cid)||{}).name||'';logAct({k:'ncc',ref:cid,name:'Nợ NCC · '+cn,ch:o?[(o.k==='lay'?'Sửa lấy hàng ':'Sửa trả tiền ')+ncDay(o.d),...chg]:f.k==='lay'?[`Lấy hàng ${money(amt)} (${ncDay(d)})`,...(pre>0?[`Trả trước ${money(pre)} (${pmTxt(prm)})`]:[]),...(note?['Ghi chú: '+note]:[])]:[`Trả tiền ${money(amt)} (${pmTxt(pm)}, ${ncDay(d)})`,...(note?['Ghi chú: '+note]:[])]})}
  ui.ncf=null;closeM();render();toast(o?'Đã sửa':f.k==='lay'?'Đã ghi lấy hàng '+money(amt)+(pre?' · trả trước '+money(pre)+' ('+pmTxt(prm)+')':''):'Đã ghi trả '+money(amt)+' ('+pmTxt(pm)+')')};
 A.ncdele=()=>{const f=ui.ncf;if(!f||!f.id)return;const e=(ui.ncE[ui.ncs]||[]).find(x=>x.id===f.id);if(!e)return;
  M(`<h3>Xóa ghi chép?</h3><p>${e.k==='lay'?'Lấy hàng':'Trả tiền'} <b>${money(e.amt)}</b> ngày ${ncDay(e.d)}${e.note?'<br>'+esc(e.note):''}</p><p class="mu">Xóa rồi không khôi phục được.</p><div class="ac"><button class="btn" data-act="close">Hủy</button><button class="btn d" data-act="ncdeleok">Xóa</button></div>`)};
-A.ncdeleok=()=>{const f=ui.ncf,cid=ui.ncs,es=ui.ncE[cid];if(!f||!es)return;if(DB)DB.collection('nccg').doc(f.id).delete().catch(wer);ncCommit(cid,es.filter(x=>x.id!==f.id));ui.ncf=null;closeM();render();toast('Đã xóa')};
+A.ncdeleok=()=>{const f=ui.ncf,cid=ui.ncs,es=ui.ncE[cid];if(!f||!es)return;{const e=es.find(x=>x.id===f.id),cn=(S.ncc.find(x=>x.id===cid)||{}).name||'';if(e)logAct({k:'ncc',ref:cid,name:'Nợ NCC · '+cn,ch:[`Xóa ghi chép: ${e.k==='lay'?'Lấy hàng':ncPre(e)?'Trả trước':'Trả tiền'} ${money(e.amt)} (${ncDay(e.d)})${e.note?' · '+e.note:''}`]})}if(DB)DB.collection('nccg').doc(f.id).delete().catch(wer);ncCommit(cid,es.filter(x=>x.id!==f.id));ui.ncf=null;closeM();render();toast('Đã xóa')};
 
 /* Màn hình chính: vuốt để chuyển tab (Hàng → Giỏ → các tab Hệ thống) */
 const SEQ=[['hang'],['gio'],...SUB.filter(s=>tabOf(s[0])!=='cfg').map(s=>[tabOf(s[0]),s[0]])],SEQ2=SUB.filter(s=>tabOf(s[0])==='cfg').map(s=>['cfg',s[0]]);
