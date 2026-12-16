@@ -2,7 +2,7 @@
   "appId": "vn.thienthao.pos",
   "appName": "Thiên Thảo",
   "webDir": "www",
-  "appendUserAgent": "TTPOSApp",
+  "appendUserAgent": "TTPOSApp TTIns",
   "server": {
     "url": "https://thienthao302023.github.io/thienthao-pos/app.html",
     "androidScheme": "https"

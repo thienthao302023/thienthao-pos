@@ -28,7 +28,7 @@ App POS chạy trên GitHub Pages (`index.html` một file), dữ liệu trên S
 
 ## Lưu ý khác
 
-- Bàn phím mở trong bảng (`#modal.kb`, 16/12/2026): bảng dính sát mép trên nên ô tên khách bị thanh trạng thái / camera che. Đã thêm `padding-top:max(env(safe-area-inset-top),26px)` cho `#modal.kb`.
+- **Không gì được nằm dưới thanh trạng thái / camera (chủ tiệm yêu cầu 16/12/2026).** Mọi chỗ chừa mép trên dùng biến `--sat` (KHÔNG viết thẳng `env(safe-area-inset-top)`): `:root`, `#top`, `.kbar`, `.ccust`, `#upd`, `#ptr`, `#modal` (luôn có padding-top), `#login`. App Android 15 tràn viền nhưng WebView báo khoảng an toàn = 0 → script đầu trang: UA có `TTPOSApp` mà không có `TTIns` (APK cũ) thì đặt `--sat:40px`. APK mới (`MainActivity` đẩy WebView vào trong thanh trạng thái / camera / thanh điều hướng / bàn phím bằng insets, nền #22262B, UA thêm `TTIns`) thì `--sat` = 0, không chừa thừa. Thêm phần tử dính/cố định mép trên mới phải dùng `var(--sat)`.
 - iOS – bảng (popup) giật khi vuốt (16/12/2026): nội dung ngắn không cuộn được thì Safari đẩy cú vuốt xuống trang phía sau. Có 1 `touchmove` (passive:false) cạnh chỗ khóa thu phóng: trong `#modal` chỉ cho vuốt khi có phần tử thật sự cuộn được (dọc/ngang) hoặc thanh trượt, còn lại `preventDefault`.
 
 - Đăng nhập (16/12/2026): ô "Ghi nhớ email và mật khẩu" (`#lg_r`, mặc định bật). Đăng nhập đúng thì lưu localStorage `lg_e` (email), `lg_p` (mật khẩu, chỉ mã hoá base64 – KHÔNG phải bảo mật), `lg_r` ('0' = bỏ ghi nhớ thì xóa `lg_p`). Thoát tài khoản KHÔNG xóa các khóa này (để đăng nhập nhanh). Sai mật khẩu thì không lưu.
