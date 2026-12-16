@@ -2042,8 +2042,8 @@ const pmFix=(o,p)=>{const r={...o,pm:p.pm};if(p.pm==='both'){r.tm=p.tm;r.ck=p.ck
 function ncEntry(k,e){const lay=k==='lay';ui.ncf={k,id:e?e.id:null};
  M(`<h3>${e?'Sửa ghi chép':lay?'Lấy hàng':'Trả tiền'}</h3><div class="mu">${esc((S.ncc.find(x=>x.id===ui.ncs)||{}).name||'')}${e?' · '+(lay?'Lấy hàng':'Trả tiền'):''}</div>
 <label>Số tiền${lay?' hóa đơn':' trả'}</label><input id="nc_a" data-ip="1" inputmode="numeric" autocomplete="off" value="${e?fmt(e.amt):''}">
-<label>Ngày</label><input id="nc_d" type="date" value="${e?e.d:dk(Date.now())}">
-${lay&&!e?`<label>Trả trước <small>· không bắt buộc</small></label><div style="display:flex;gap:8px"><input id="nc_pre" data-ip="1" inputmode="numeric" autocomplete="off" placeholder="0" style="flex:1;min-width:0"><input id="nc_pd" type="date" title="Ngày trả trước" value="${dk(Date.now())}" style="width:150px"></div>${pmChips('nc_prm','tm','nc_pre')}`:''}${!lay?`<label>Hình thức</label>${pmChips('nc_pm',e&&e.pm||'tm','nc_a',e)}`:''}
+<label>Ngày</label><input id="nc_d" type="date" value="${e?e.d:dk(Date.now())}" oninput="const p=$('#nc_pd');if(p){p.max=this.value;if(p.value>this.value)p.value=this.value}">
+${lay&&!e?`<label>Trả trước <small>· không bắt buộc</small></label><div style="display:flex;gap:8px"><input id="nc_pre" data-ip="1" inputmode="numeric" autocomplete="off" placeholder="0" style="flex:1;min-width:0"><input id="nc_pd" type="date" title="Ngày trả trước" value="${dk(Date.now())}" max="${dk(Date.now())}" style="width:150px"></div>${pmChips('nc_prm','tm','nc_pre')}`:''}${!lay?`<label>Hình thức</label>${pmChips('nc_pm',e&&e.pm||'tm','nc_a',e)}`:''}
 <label>Ghi chú <small>· không bắt buộc</small></label><textarea id="nc_t" class="nt" rows="1" autocomplete="off">${esc(e?e.note||'':'')}</textarea>
 <div class="ac"><button class="btn" data-act="close">Hủy</button>${e?`<button class="btn d" data-act="ncdele">Xóa</button>`:''}<button class="btn p" data-act="ncsavee">Lưu</button></div>`);if(e&&e.pm==='both'){const a=$('#nc_a');if(a){a.readOnly=true;a.style.opacity='.7'}}setTimeout(()=>{const x=$('#nc_a');if(x&&!e)x.focus()},50)}
 A.ncform=k=>ncEntry(k,null);
@@ -2073,6 +2073,11 @@ A.ncsavee=()=>{const f=ui.ncf,cid=ui.ncs;if(!f||!cid)return;const amt=num($('#nc
  if(prm&&prm.pm==='both'&&!(prm.tm>0&&prm.ck>0))return toast('Trả trước cả hai: nhập cả tiền mặt và chuyển khoản');
  if(!amt)return toast('Cần nhập số tiền');if(pre>amt)return toast('Trả trước lớn hơn tiền hóa đơn');
  const es=ui.ncE[cid],o=f.id&&es&&es.find(x=>x.id===f.id),ts=Date.now();
+ /* Ngày trả trước phải ≤ ngày lấy hàng (chủ tiệm yêu cầu 16/12/2026) */
+ if(pre>0){const pd=($('#nc_pd')||{}).value||d;if(pd>d)return toast('Ngày trả trước phải trước hoặc cùng ngày lấy hàng ('+ncDay(d)+')')}
+ if(o&&es){const g=ncGroups(es).find(g=>g.l&&(g.l.id===o.id||g.p.some(x=>x.id===o.id)));
+  if(g&&g.l.id===o.id){const mx=g.p.reduce((m,x)=>x.d>m?x.d:m,'');if(mx&&d<mx)return toast('Ngày lấy hàng không được trước ngày trả trước ('+ncDay(mx)+')')}
+  else if(g&&d>g.l.d)return toast('Ngày trả trước phải trước hoặc cùng ngày lấy hàng ('+ncDay(g.l.d)+')')}
  const chg=o?[o.amt!==amt?`Số tiền ${money(o.amt)} → ${money(amt)}`:'',o.d!==d?`Ngày ${ncDay(o.d)} → ${ncDay(d)}`:'',pm&&pmTxt({pm:'tm',...o})!==pmTxt(pm)?`Hình thức ${pmTxt({pm:'tm',...o})} → ${pmTxt(pm)}`:'',(o.note||'')!==note?`Ghi chú: ${o.note||'(trống)'} → ${note||'(trống)'}`:''].filter(Boolean):[];
  if(o&&!chg.length){closeM();return toast('Không có thay đổi')}
  let e=o?{...o,amt,d,note,hist:addHist(o,chg)}
