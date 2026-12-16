@@ -126,7 +126,7 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 .nyr{margin-top:6px}.nyr>span{display:block;font-size:12px;color:var(--mu);margin-bottom:2px}
 .nyi{position:relative}.nyi input{margin:0;padding-right:26px}.nyi i{position:absolute;right:9px;top:50%;transform:translateY(-50%);font-style:normal;color:var(--mu);font-weight:600}
 .nyv{display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:6px 9px;min-height:40px}
-.nyv b{flex:1;font-size:16px;font-variant-numeric:tabular-nums}.nyv.nyg b{color:var(--ok)}
+.nyv b{flex:1;font-size:16px;font-variant-numeric:tabular-nums}.nyv.nyg b{color:var(--ok)}.nyv b.nylo,.nyv.nyg b.nylo{color:var(--bad)}
 .nyv .btn{flex:none!important;width:auto;margin:0;display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 10px}.nyv .btn svg{width:16px;height:16px;margin:0}
 .nysp{border-top:1px dashed var(--bd);margin:10px 0 2px}.nyx{font-size:11.5px;color:var(--mu);margin-top:6px}
 .nyfl{animation:nyfl 1s}@keyframes nyfl{0%{background:color-mix(in srgb,var(--ok) 30%,var(--card))}100%{background:inherit}}
@@ -1313,7 +1313,7 @@ const f=(k,l,v='')=>`<label>${l}</label><input id="f_${k}" value="${esc(v)}"${/c
 /* Khung giá trong bảng Thêm/Sửa hàng: Giá gốc → Cộng thêm → Giá bán (theo thứ tự tính) */
 const r2=x=>Math.round(x*100)/100,pcs=x=>String(r2(x)).replace('.',',');
 function psum(c,p){if(!p)return {t:'Chưa có giá bán',k:''};if(!c)return {t:'Chưa có giá gốc',k:'bad'};const d=p-c;return d<0?{t:`Lỗ ${money(-d)} (−${pcs(-d/c*100)}%)`,k:'bad'}:d===0?{t:'Hòa vốn (bán bằng giá gốc)',k:'wn'}:{t:`Lời ${money(d)} (${pcs(d/c*100)}%)`,k:'ok'}}
-function psumSet(){const e=$('#f_lb');if(!e)return;const r=psum(num($('#f_cost').value),num($('#f_price').value));e.textContent=r.t;e.className='psum '+r.k}
+function psumSet(){const e=$('#f_lb');if(!e)return;const r=psum(num($('#f_cost').value),num($('#f_price').value));e.textContent=r.t;e.className='psum '+r.k;nyCalc()}
 function xf(i,isNew){const c=num(i.cost),p=num(i.price);ui.xm=isNew?'pct':(i.xm==='pct'?'pct':'amt');const d=p?p-c:0,pc=ui.xm==='pct',ex=!p?'':pc?(c?r2(d/c*100):''):d,sm=psum(c,p),stp=v=>`<button class="btn" data-act="fcstep" data-v="${v}">${v<0?'−':'+'}</button>`;
  return `<div class="pbox">
 <div class="pr"><span>Giá gốc</span><div class="q">${stp(-1000)}<input id="f_cost" inputmode="numeric" placeholder="0" value="${c?fmt(c):''}">${stp(1000)}</div></div>
@@ -1361,7 +1361,10 @@ const nyPf=v=>parseFloat(String(v??'').trim().replace(',','.'))||0,nyR5=x=>Math.
 function nyRead(){const e=$('#ny_p');if(!e)return null;const p=num(e.value),ck=$('#ny_ck').value.trim(),t=$('#ny_t').value.trim();if(!p&&!ck&&!t)return null;const o={p};if(ck)o.ck=nyPf(ck);if(t)o.t=nyPf(t);return o}
 const nyTx=y=>y?`${money(y.p)} · CK ${pcs(y.ck||0)}% · tăng ${pcs(y.t||0)}%`:'(trống)';
 function nyCalc(){if(!$('#ny_p'))return;const n=num($('#ny_p').value),ck=nyPf($('#ny_ck').value),t=nyPf($('#ny_t').value),G=n?nyR5(n*(1-ck/100)):0,S=n?nyR5(n*(1+t/100)):0,P=G&&S?r2((S/G-1)*100):null;ui.nyv={G,P};
- $('#ny_g').textContent=G?money(G):'—';$('#ny_s').textContent=S?money(S):'—';$('#ny_pc').textContent=P!=null?(P>=0?'+':'')+pcs(P)+'%':'—';$('#ny_bg').disabled=!G;$('#ny_bp').disabled=P==null}
+ $('#ny_g').textContent=G?money(G):'—';$('#ny_s').textContent=S?money(S):'—';$('#ny_pc').textContent=P!=null?(P>=0?'+':'')+pcs(P)+'%':'—';$('#ny_bg').disabled=!G;$('#ny_bp').disabled=P==null;
+ /* chữ đỏ khi thấp hơn ô tương ứng bên trái (chủ tiệm yêu cầu 16/12/2026): giá gốc ↔ Giá gốc, sau tăng ↔ Giá bán, % ↔ % lời hiện tại */
+ const lc=num(($('#f_cost')||{}).value),lp=num(($('#f_price')||{}).value),lo=(id,on)=>$('#'+id).classList.toggle('nylo',!!on);
+ lo('ny_g',G&&lc&&G<lc);lo('ny_s',S&&lp&&S<lp);lo('ny_pc',P!=null&&lc&&lp&&P<r2((lp/lc-1)*100))}
 function nyFit(){const m=$('#modal .mb');if(!m||!$('#nyp'))return;m.classList.toggle('nyo',!!ui.ny);m.classList.toggle('nyn',!!ui.ny&&m.clientWidth<640)}
 addEventListener('resize',nyFit);
 const nyFl=e=>{if(!e)return;e.classList.remove('nyfl');void e.offsetWidth;e.classList.add('nyfl')};
