@@ -65,7 +65,7 @@ App POS chạy trên GitHub Pages (`index.html` một file), dữ liệu trên S
 
 - Khác với "Công nợ" trong Đơn hàng (nợ của khách). Chỉ ghi tổng tiền hóa đơn, không liên quan kho. Bị che cùng nhóm Báo cáo (`privKey` trả 'bao').
 - coll `ncc` (công ty, ~20 dòng, đồng bộ `.small()`): `{id,name,phone,lay,tra,dues:[{e,d,c}]}` – lay/tra là tổng lấy hàng/đã trả. coll `nccg` (từng ghi chép, id = `<id cty>.<thời gian>`): KHÔNG đồng bộ khi mở app, chỉ tải khi mở 1 công ty (chủ tiệm chọn để tiết kiệm Egress). Mở công ty thì tính lại tổng từ ghi chép và tự sửa nếu lệch (`ncSum`, `ncLoad`).
-- Nhắc hạn (chủ tiệm chốt 15/12/2026): không cần biết trả cho hóa đơn nào. Một lần lấy hàng có hạn trả coi như xong khi tổng đã trả ≥ tổng lấy hàng cộng dồn tới lần đó (xếp theo ngày). Còn ≤3 ngày → vàng, quá hạn → đỏ, công ty quá hạn lên đầu, chấm đỏ trên tab = số công ty quá hạn (`nccOver`).
+- Hạn trả là của CÔNG TY (chủ tiệm chốt 16/12/2026, thay cách cũ theo từng lần lấy hàng): `c.due` (ngày), nút "Đặt hạn trả / Hạn trả: … · đổi" trong màn công ty (`A.ncdue`): chọn nhanh 2/3/5/7/10/15/30 ngày từ hôm nay (`A.ncdq`) hoặc chọn ngày, nút Bỏ hạn; lưu `dueSet:1` + `hist`. Còn ≤3 ngày → vàng, quá hạn → đỏ (chỉ khi còn nợ), công ty quá hạn lên đầu, chấm đỏ = số công ty quá hạn (`nccOver`). Trả hết nợ → tự bỏ `due` (`ncPaid`). Bảng lấy hàng không còn ô Hạn trả. Hạn cũ theo hóa đơn (`dues`, `e.due`) chỉ dùng để chuyển 1 lần sang `c.due` (hạn sớm nhất còn nợ) trong `ncSum` khi chưa có `dueSet`.
 - Chỉ xóa được công ty chưa có ghi chép. Sửa ghi chép lưu `hist` trong ghi chép.
 
 ## In tem / in bill trực tiếp (app Android)
