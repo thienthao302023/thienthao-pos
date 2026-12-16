@@ -222,7 +222,8 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 /* Phần đứng yên phải có nền đặc (kiểu giao diện kính/tối có màu khung trong suốt → hàng bên dưới lộ ra) */
 .cbox.ccust,.ihd,.ibot{background:linear-gradient(var(--card),var(--card)),var(--bg)}
 :root[data-glass] .ihd,:root[data-glass] .ibot{background:rgb(24,26,34)}:root[data-glass] .ibot .mf{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
-.cbox .nte{width:100%;height:40px;font-size:15px;margin-bottom:2px}
+.cbox .nte{width:100%;min-height:40px;font-size:15px;margin-bottom:2px}
+/* Ô ghi chú nhiều dòng (chủ tiệm yêu cầu 16/12/2026: mọi ghi chú Shift+Enter xuống dòng) */.nt{display:block;width:100%;resize:none;min-height:40px;max-height:30vh;line-height:1.4;field-sizing:content;font:inherit;font-size:16px}.ntx,.pnote,.pqnt{white-space:pre-line}
 .cbox .cw{margin-bottom:8px}
 .sec{display:flex;justify-content:space-between;align-items:center;margin:12px 2px 6px;font-weight:700}
 .ln{padding:8px 10px;margin-bottom:6px}
@@ -822,7 +823,7 @@ gio(){const c=curCart();
  const qn=sum(c.lines,l=>l.qty);
  return chips+`<div class="card cbox ccust">
 <label class="mu">Khách hàng</label><div class="cw"><input data-cf="cust" type="search" autocomplete="off" value="${esc(c.cust)}" placeholder="Chọn hoặc gõ tên khách"><div class="cl" hidden></div></div></div><div class="card cbox">
-<label class="mu">Ghi chú đơn</label><input class="nte" data-cf="note" value="${esc(c.note||'')}" placeholder="Ghi chú (in trên bill)"></div>
+<label class="mu">Ghi chú đơn</label><textarea class="nte nt" data-cf="note" rows="1" placeholder="Ghi chú (in trên bill)">${esc(c.note||'')}</textarea></div>
 <div class="sec"><span>Sản phẩm</span><small>${lnCnt(c.lines)}</small></div>`+LN+
 `<button class="delc" data-act="delcart">${ui.cd===c.id?'Bấm lần nữa để xóa giỏ này':'Xóa giỏ này'}</button>
 <div class="cbar"><div><small>Tổng cộng</small><b>${money(tot)}</b></div><button class="btn p" data-act="order">Lưu</button></div>`},
@@ -1096,7 +1097,7 @@ ${pd?'':`<table style="margin-top:6px">${i.lines.map(l=>`<tr><td>${esc(l.name)}<
 <div class="ibot"><div class="g3"><div><small>Đơn này</small><b>${fmt(i.total)}</b></div><div><small>Nợ cũ</small><b>${fmt(od)}</b></div><div class="pc${ui.pe===id?' on':''}" data-act="pe" data-v="${E}"><small>Khách trả ${ii(IC.pen)}</small><b style="color:var(--ok)">${fmt(i.paid)}</b></div></div>
 <div class="tbar${tn<=0?' ok':''}"><span><b>${tn<0?'Khách dư':'Tổng nợ'}</b><small>đến đơn này</small></span><span class="big">${money(Math.abs(tn))}</span></div>
 ${ui.pe===id?(()=>{const p1=i.paid===i.total,p2=!p1&&od>0&&i.paid===i.total+od;return `<div class="pbs"><button class="btn${p1?' on':''}" data-act="psetcf" data-v="${E},all1">${p1?ii(IC.check):''}Trả đơn này</button><button class="btn${p2?' on':''}" data-act="psetcf" data-v="${E},all2">${p2?ii(IC.check):''}Trả hết nợ</button></div>`})()+payEdit:''}
-${invNote(i)?`<div style="margin-top:6px"><small>Ghi chú</small><br>${esc(invNote(i))}</div>`:''}
+${invNote(i)?`<div class="ntx" style="margin-top:6px"><small>Ghi chú</small><br>${esc(invNote(i))}</div>`:''}
 <div class="ift"><span style="display:flex;gap:6px;align-items:center">${histBtn('i:'+id,i0.hist)}<button class="btn sm xdel${ui.cd===id?' on':''}" data-act="delinv" data-v="${E}">${ui.cd===id?'Bấm lần nữa để xóa':ii(IC.trash)+'Xóa đơn'}</button></span><button class="btn sm${ui.pf?' on':''}" data-act="pf" data-v="${E}" aria-label="Xem tiền lời">${io(ui.pf?IC.eyeOff:IC.eye)}</button></div>${ui.pf?pfDetail(i.lines):''}${ui.hs==='i:'+id?histHtml(i0.hist):''}
 <div class="mf">${dr&&invDiff(i0,dv(id)).length?`<button class="btn" data-act="close">Đóng</button><button class="btn" data-act="ddisc" data-v="${E}">Hủy thay đổi</button><button class="btn p main" data-act="dsave" data-v="${E}">Lưu thay đổi</button>`
  :`<button class="btn main" data-act="close">Đóng</button><button class="btn p" data-act="bill" data-v="${E}">${ii(IC.rcpt)}In bill</button>`}</div></div>`,'i:'+id)};
@@ -1371,7 +1372,7 @@ function drawB(x,i,title,W,P,dry){let y=P;const L=f=>{if(!dry)f()};x.fillStyle='
  T(title==='BÁO GIÁ'?'BÁO GIÁ':'HOÁ ĐƠN',50,'center',1);y+=2;
  if(i.cust)T('Khách hàng: '+i.cust,30,'left');
  T('Ngày bán: '+p2(d0.getDate())+'/'+p2(d0.getMonth()+1)+'/'+d0.getFullYear()+' '+p2(d0.getHours())+':'+p2(d0.getMinutes()),30,'left');
- if(invNote(i))T('Ghi chú: '+invNote(i),26,'left');
+ if(invNote(i))String(invNote(i)).split('\n').forEach((s,k)=>T((k?'':'Ghi chú: ')+s,26,'left'));
  y+=6;
  /* cột: sản phẩm | SL | đơn giá | thành tiền */
  const X0=P,X4=W-P,CW=[280,42,116],X1=X0+CW[0],X2=X1+CW[1],X3=X2+CW[2],pad=6,LW=1.5;
@@ -1581,7 +1582,7 @@ A.ptodd=()=>{const t=ui.pt;pqAdd({kind:'item',id:t.id,tpl:t.tpl,prof:t.prof,qty:
      Nhận được cả khi không bấm vào ô nhập (bắt phím gõ nhanh kết thúc bằng Enter).
    - Ghi chú: tên in ra thành "Tên (ghi chú)", mã hàng giữ nguyên. Áp dụng cho tem mã vạch và tem chữ.
    - Tên ngoài danh sách hàng (kind 'free'): tên + mã tùy chọn (có mã mới in được kiểu mã vạch). */
-const withNote=(n,nt)=>(nt=(nt||'').trim())?`${n} (${nt})`:n;
+const withNote=(n,nt)=>(nt=(nt||'').replace(/\s*\n\s*/g,' ').trim())?`${n} (${nt})`:n;
 const pqCell=e=>{if(e.kind==='text')return{tpl:'text',text:withNote(e.text,e.note)};
  if(e.kind==='free'){const nm=withNote(e.name||'',e.note),bar=e.tpl==='bar'&&e.code;return{tpl:bar?'bar':'text',code:e.code||'',name:nm,text:nm}}
  const it=IDX.get(e.id)||{code:e.code||'',name:e.name||''},nm=withNote(it.name,e.note);return{tpl:e.tpl,code:it.code,name:nm,text:nm}};
@@ -1651,7 +1652,7 @@ function pqList(){const l=$('#pq_l');if(!l)return;pqMode();
  l.innerHTML=PQ.map((e,i)=>{const k=pkKind(e),op=ui.pqOpen===e.k,gone=e.kind==='item'&&!IDX.get(e.id);
   return `<div class="pqe${ui.pqLast===e.k?' last':''}" style="--kc:${kcol(k)}"><div class="g" data-act="pqopen" data-v="${e.k}" style="cursor:pointer"><b>${esc(pqName(e)).replace(/\n/g,' / ')}</b>${e.note?`<small class="pqnt">${esc(e.note)}</small>`:''}${gone?'<small style="color:var(--bad)">Đã xóa khỏi kho</small>':''}</div>
 <div class="q">${stpB('pqq',i+',-1','−')}<b style="min-width:30px;text-align:center">${e.qty}</b>${stpB('pqq',i+',1','+')}</div></div>
-${op?`<div class="pqx" style="--kc:${kcol(k)}"><input class="pqn" value="${esc(e.note||'')}" placeholder="Ghi chú (VD: trắng)" onchange="pqSet(${i},'note',this.value.trim())" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}">
+${op?`<div class="pqx" style="--kc:${kcol(k)}"><textarea class="pqn nt" rows="1" placeholder="Ghi chú (VD: trắng)" onchange="pqSet(${i},'note',this.value.trim())">${esc(e.note||'')}</textarea>
 <div class="chips" style="margin:6px 0">${kinds().filter(x=>x!=='ma'||hasCode(e)).map(x=>kChip(x,x===k,'pqkind',i+','+x)).join('')}</div>
 <div id="pq_pv" class="tpv"></div><div class="ac" style="margin-top:2px"><button class="btn sm d" data-act="pqdel" data-v="${i}">Xóa dòng</button><button class="btn sm" data-act="pqopen" data-v="${e.k}">Xong</button></div></div>`:''}`}).join('')
   +`<div class="mu" style="margin:6px 2px">${Object.entries(sm).map(([k,n])=>{const p=prof(k);return `<b>${esc(p.name)}</b>: ${tInfo(p,n)}`}).join('<br>')}</div>`;if(ui.pqOpen)pqPv()}
@@ -1670,7 +1671,7 @@ A.pqdel=v=>{PQ.splice(+v,1);ui.pqOpen=null;pqSave();pqList()};
 A.pqclr=()=>{if(!PQ.length)return;if(ui.cd!=='pqclr'){ui.cd='pqclr';return say('Bấm Xóa hết lần nữa để xóa toàn bộ danh sách',1)}ui.cd=null;PQ=[];pqSave();pqList();say('')};
 A.pqfree=()=>{const t=$('#pq_t');if(!t)return;if(t.innerHTML){t.innerHTML='';return}
  t.innerHTML=`<div class="card" style="padding:10px;margin-bottom:6px"><label>Tên cần in</label><textarea id="pq_fn" rows="2" placeholder="VD: Gương chiếu hậu" style="width:100%"></textarea>
-<label>Ghi chú</label><input id="pq_fo" autocomplete="off" placeholder="VD: trắng">
+<label>Ghi chú</label><textarea id="pq_fo" class="nt" rows="1" autocomplete="off" placeholder="VD: trắng"></textarea>
 <label>Mã hàng (không bắt buộc, có mã mới in được kiểu Mã)</label><input id="pq_fc" autocomplete="off" autocapitalize="characters" placeholder="Để trống nếu chỉ in tên">
 <label>Số tem</label><input id="pq_fq" inputmode="numeric" value="1" style="width:80px">
 <div class="mu" style="margin-top:6px">Kiểu tem theo mục "Bắn vào" đang chọn, đổi lại được sau.</div>
@@ -1897,13 +1898,13 @@ V.ncc=()=>{if(ui.ncs){const c=S.ncc.find(x=>x.id===ui.ncs);if(c)return ncDetail(
  const tot=sum(a,y=>Math.max(0,y.x.debt)),ov=a.filter(y=>y.x.st==='red').length;
  return `<div class="k"><div><small>Tổng nợ tất cả công ty</small><b>${money(tot)}</b></div><div><small>Quá hạn</small><b style="color:${ov?'var(--bad)':'inherit'}">${ov} công ty</b></div></div>
 <div class="bar"><button class="btn p" data-act="ncnew" style="flex:1">+ Thêm công ty</button></div>`+
- (a.length?a.map(({c,x})=>`<div class="row card" data-act="ncopen" data-v="${esc(c.id)}" style="${ncBox(x.st)}"><div class="g"><b>${esc(c.name)}</b>${c.phone?`<small>${ii(IC.phone)}${esc(c.phone)}</small>`:''}${ncTag(x)?`<small>${ncTag(x)}</small>`:''}${c.due&&c.dueNote&&x.debt>0?`<small>${ii(IC.note)}${esc(c.dueNote)}</small>`:''}</div><div class="p" style="text-align:right;${x.debt>0?'':'color:var(--ok)'}">${money(x.debt)}</div></div>`).join(''):empty('Chưa có công ty nào. Bấm "+ Thêm công ty".'))};
+ (a.length?a.map(({c,x})=>`<div class="row card" data-act="ncopen" data-v="${esc(c.id)}" style="${ncBox(x.st)}"><div class="g"><b>${esc(c.name)}</b>${c.phone?`<small>${ii(IC.phone)}${esc(c.phone)}</small>`:''}${ncTag(x)?`<small>${ncTag(x)}</small>`:''}${c.due&&c.dueNote&&x.debt>0?`<small class="ntx">${ii(IC.note)}${esc(c.dueNote)}</small>`:''}</div><div class="p" style="text-align:right;${x.debt>0?'':'color:var(--ok)'}">${money(x.debt)}</div></div>`).join(''):empty('Chưa có công ty nào. Bấm "+ Thêm công ty".'))};
 function ncDetail(c){const x=ncState(c),E=esc(c.id),es=ui.ncE[c.id];
  const rows=es?es.slice().sort((p,q)=>p.d<q.d?1:p.d>q.d?-1:q.ts-p.ts).map(e=>{const lay=e.k==='lay';
-  return `<div class="row card" data-act="ncedit" data-v="${esc(e.id)}"><div class="g"><b>${lay?'Lấy hàng':'Trả tiền'}</b><small>${ncDay(e.d)}</small>${e.note?`<small>${esc(e.note)}</small>`:''}</div><div class="p" style="color:${lay?'var(--bad)':'var(--ok)'}">${lay?'+':'−'}${money(e.amt)}</div></div>`}).join('')||empty('Chưa có ghi chép nào'):`<div class="mu" id="ncl">Đang tải lịch sử…</div>`;
+  return `<div class="row card" data-act="ncedit" data-v="${esc(e.id)}"><div class="g"><b>${lay?'Lấy hàng':'Trả tiền'}</b><small>${ncDay(e.d)}</small>${e.note?`<small class="ntx">${esc(e.note)}</small>`:''}</div><div class="p" style="color:${lay?'var(--bad)':'var(--ok)'}">${lay?'+':'−'}${money(e.amt)}</div></div>`}).join('')||empty('Chưa có ghi chép nào'):`<div class="mu" id="ncl">Đang tải lịch sử…</div>`;
  if(!es&&ui.ncL!==c.id){ui.ncL=c.id;ncLoad(c.id).finally(()=>{ui.ncL=null}).then(()=>{if(ui.sub==='ncc'&&ui.ncs===c.id)sched()}).catch(()=>{const l=$('#ncl');if(l)l.textContent='Không tải được lịch sử (kiểm tra mạng)'})}
  return `<div class="bar"><button class="btn" data-act="ncback">${ii(IC.back)}Tất cả công ty</button></div>
-<div class="card" style="padding:12px;margin-bottom:8px;${ncBox(x.st)}"><div style="display:flex;gap:8px;align-items:flex-start"><div class="g" style="flex:1;min-width:0"><b style="font-size:17px">${esc(c.name)}</b>${c.phone?`<div><a href="tel:${esc(c.phone.replace(/[^\d+]/g,''))}" style="color:var(--ac)">${ii(IC.phone)}${esc(c.phone)}</a></div>`:''}${ncTag(x)?`<div style="margin-top:3px">${ncTag(x)}</div>`:''}${c.due&&c.dueNote?`<div class="mu" style="margin-top:3px">${ii(IC.note)}${esc(c.dueNote)}</div>`:''}</div><button class="btn ib" data-act="ncecomp" data-v="${E}" title="Sửa công ty">${ico(IC.pen)}</button></div>
+<div class="card" style="padding:12px;margin-bottom:8px;${ncBox(x.st)}"><div style="display:flex;gap:8px;align-items:flex-start"><div class="g" style="flex:1;min-width:0"><b style="font-size:17px">${esc(c.name)}</b>${c.phone?`<div><a href="tel:${esc(c.phone.replace(/[^\d+]/g,''))}" style="color:var(--ac)">${ii(IC.phone)}${esc(c.phone)}</a></div>`:''}${ncTag(x)?`<div style="margin-top:3px">${ncTag(x)}</div>`:''}${c.due&&c.dueNote?`<div class="mu ntx" style="margin-top:3px">${ii(IC.note)}${esc(c.dueNote)}</div>`:''}</div><button class="btn ib" data-act="ncecomp" data-v="${E}" title="Sửa công ty">${ico(IC.pen)}</button></div>
 <div class="k" style="margin:10px 0 0"><div><small>Còn nợ</small><b style="color:${x.debt>0?'var(--bad)':'var(--ok)'}">${money(x.debt)}</b></div><div><small>Tổng lấy hàng</small><b>${money(c.lay||0)}</b></div><div><small>Tổng đã trả</small><b>${money(c.tra||0)}</b></div></div>
 <div style="display:flex;gap:8px;margin-top:10px"><button class="btn p" style="flex:1" data-act="ncform" data-v="lay">+ Lấy hàng</button><button class="btn" style="flex:1" data-act="ncform" data-v="tra">+ Trả tiền</button></div>
 <button class="btn" style="width:100%;margin-top:8px" data-act="ncdue" data-v="${E}">${ii(IC.cal)}${c.due?'Hạn trả: '+ncDay(c.due)+' · đổi':'Đặt hạn trả'}</button></div>
@@ -1927,7 +1928,7 @@ function ncEntry(k,e){const lay=k==='lay';ui.ncf={k,id:e?e.id:null};
  M(`<h3>${e?'Sửa ghi chép':lay?'Lấy hàng':'Trả tiền'}</h3><div class="mu">${esc((S.ncc.find(x=>x.id===ui.ncs)||{}).name||'')}${e?' · '+(lay?'Lấy hàng':'Trả tiền'):''}</div>
 <label>Số tiền${lay?' hóa đơn':' trả'}</label><input id="nc_a" data-ip="1" inputmode="numeric" autocomplete="off" value="${e?fmt(e.amt):''}">
 <label>Ngày</label><input id="nc_d" type="date" value="${e?e.d:dk(Date.now())}">
-<label>Ghi chú <small>· không bắt buộc</small></label><input id="nc_t" autocomplete="off" value="${esc(e?e.note||'':'')}">
+<label>Ghi chú <small>· không bắt buộc</small></label><textarea id="nc_t" class="nt" rows="1" autocomplete="off">${esc(e?e.note||'':'')}</textarea>
 <div class="ac"><button class="btn" data-act="close">Hủy</button>${e?`<button class="btn d" data-act="ncdele">Xóa</button>`:''}<button class="btn p" data-act="ncsavee">Lưu</button></div>`);setTimeout(()=>{const x=$('#nc_a');if(x&&!e)x.focus()},50)}
 A.ncform=k=>ncEntry(k,null);
 A.ncedit=id=>{const e=(ui.ncE[ui.ncs]||[]).find(x=>x.id===id);if(e)ncEntry(e.k,e)};
@@ -1942,7 +1943,7 @@ A.ncdue=id=>{const c=S.ncc.find(x=>x.id===id);if(!c)return;ui.ncdId=id;
  M(`<h3>Hạn trả</h3><div class="mu">${esc(c.name)} · còn nợ ${money(Math.max(0,(c.lay||0)-(c.tra||0)))}</div>
 <label>Chọn nhanh <small>· tính từ hôm nay</small></label><div class="chips wrap">${[2,3,5,7,10,15,30].map(n=>`<button class="btn chip" data-act="ncdq" data-v="${n}">${n} ngày</button>`).join('')}</div>
 <label>Ngày đến hạn</label><input id="nc_due" type="date" value="${c.due||''}" oninput="ncDuePv()"><div id="nc_dpv" class="mu" style="margin-top:4px"></div>
-<label>Ghi chú <small>· không bắt buộc</small></label><input id="nc_dn" autocomplete="off" value="${esc(c.dueNote||'')}" placeholder="VD: hẹn trả 1 nửa, gọi anh Tuấn trước">
+<label>Ghi chú <small>· không bắt buộc</small></label><textarea id="nc_dn" class="nt" rows="1" autocomplete="off" placeholder="VD: hẹn trả 1 nửa, gọi anh Tuấn trước">${esc(c.dueNote||'')}</textarea>
 <div class="ac"><button class="btn" data-act="close">Hủy</button>${c.due?`<button class="btn d" data-act="ncdueset" data-v="">Bỏ hạn</button>`:''}<button class="btn p" data-act="ncdueset" data-v="1">Lưu</button></div>`);ncDuePv()};
 function ncDuePv(){const e=$('#nc_due'),p=$('#nc_dpv');if(!e||!p)return;const v=e.value;if(!v){p.textContent='';return}const df=ncDiff(v);p.textContent=df<0?'Ngày này đã qua '+(-df)+' ngày':df?'Còn '+df+' ngày nữa ('+ncDay(v)+')':'Hôm nay'}
 A.ncdq=(v,t)=>{const e=$('#nc_due');if(!e)return;e.value=ncAdd(+v);document.querySelectorAll('[data-act="ncdq"].on').forEach(b=>b.classList.remove('on'));t.classList.add('on');ncDuePv()};
@@ -2017,15 +2018,29 @@ function navGo(t,sb){ui.ncs=null;ui.hc=null;ui.tab=t;if(sb){ui.sub=sb;ui.gs[t]=s
  document.addEventListener('touchend',()=>{if(y0==null)return;y0=null;if(d>=TH){el.classList.add('spin');el.style.transform=`translate(-50%,${TH-40}px)`;softSync().then(()=>{el.classList.remove('spin');el.style.transition='transform .2s,opacity .2s';set(0);setTimeout(()=>el.style.transition='',200)})}else{el.style.transition='transform .2s,opacity .2s';set(0);setTimeout(()=>el.style.transition='',200)}},{passive:true});
 })();
 
-/* Bàn phím (máy tính): Enter = đồng ý, Esc = hủy ở các hộp thoại xác nhận (tiêu đề có dấu "?" hoặc "Xác nhận") */
-document.addEventListener('keydown',e=>{const m=$('#modal');if(m.hidden||e.isComposing||e.repeat||!['Enter','Escape'].includes(e.key))return;
- const h=(m.querySelector('.mb h3')||{}).textContent||'',cf=/\?\s*$/.test(h)||/^Xác nhận/.test(h),t=e.target;
- /* Bảng Thêm/Sửa hàng: Enter = Lưu (nút Lưu phải đang sáng); trong Ghi chú, Shift+Enter = xuống dòng */
+/* Bàn phím: Enter = Lưu / Xác nhận ở MỌI bảng (chủ tiệm yêu cầu 16/12/2026), Esc = hủy.
+   - Hộp xác nhận (tiêu đề có "?" hoặc "Xác nhận"): Enter bấm nút cuối.
+   - Bảng khác: Enter bấm nút chính (nút tô màu cuối cùng ở hàng nút dưới) nếu là Lưu/Xác nhận/Đồng ý/Thêm/Xong/Áp dụng/Tạo/Đặt/Cập nhật/Tiếp. KHÔNG tự bấm In, Trả tiền, Xóa.
+   - Ô ghi chú (textarea): Shift+Enter = xuống dòng. Trên điện thoại (không có Shift) Enter trong ghi chú vẫn xuống dòng.
+   - Màn In tem: Enter KHÔNG lưu/xác nhận (súng bắn mã gửi Enter).
+   - Bỏ qua: ô tìm kiếm, ô tên khách có gợi ý, ô đã tự xử lý Enter (ô bắn mã…). Ngoài bảng: Enter trong ô ghi chú = xong (rời ô để lưu). */
+const OKRX=/^(Lưu|Xác nhận|Đồng ý|Thêm|Xong|Áp dụng|Tạo|Đặt|Cập nhật|Tiếp|OK)/i;
+document.addEventListener('keydown',e=>{if(e.defaultPrevented||e.isComposing||e.repeat||!['Enter','Escape'].includes(e.key))return;const m=$('#modal'),t=e.target;
+ const ta=t&&t.tagName==='TEXTAREA',nl=ta&&e.key==='Enter'&&(e.shiftKey||matchMedia('(pointer:coarse)').matches);
+ if(m.hidden){if(ta&&e.key==='Enter'&&!nl&&t.matches('.nt')){e.preventDefault();t.blur()}return}
+ if(nl)return;
+ /* Màn In tem (danh sách in, in tem 1 món, thêm tên ngoài danh sách): KHÔNG tự lưu/xác nhận bằng Enter vì súng bắn mã gửi Enter (chủ tiệm yêu cầu 16/12/2026). Ghi chú ở đây: Enter = rời ô */
+ if(e.key==='Enter'&&m.querySelector('#pq_q,[id^="pq_"],[data-act^="pq"],[data-act^="pt"]')){if(ta){e.preventDefault();t.blur()}return}
+ const h=(m.querySelector('.mb h3')||{}).textContent||'',cf=/\?\s*$/.test(h)||/^Xác nhận/.test(h);
+ /* Bảng Thêm/Sửa hàng: Enter = Lưu (nút Lưu phải đang sáng) */
  const sv=m.querySelector('.mb [data-act=saveitem]');
- if(sv&&e.key==='Enter'&&!e.shiftKey&&t&&t.matches&&t.matches('.mb input,.mb textarea')){e.preventDefault();if(!sv.disabled)sv.click();else toast('Chưa có gì thay đổi, hoặc thiếu / trùng mã, tên');return}
- if(t&&t.tagName==='TEXTAREA')return;
+ if(sv&&e.key==='Enter'&&t&&t.matches&&t.matches('.mb input,.mb textarea')){e.preventDefault();if(!sv.disabled)sv.click();else toast('Chưa có gì thay đổi, hoặc thiếu / trùng mã, tên');return}
  if(e.key==='Escape'){e.preventDefault();if(cf){const a=[...m.querySelectorAll('.mb .ac')].pop(),b=a&&a.querySelector('.btn');if(b){b.click();return}}A.close();return}
- if(!cf)return;const a=[...m.querySelectorAll('.mb .ac')].pop(),bs=a?[...a.querySelectorAll('.btn:not([disabled])')]:[],b=bs[bs.length-1];if(b){e.preventDefault();b.click()}});
+ if(t&&t.tagName==='BUTTON')return;
+ if(t&&t.matches&&(t.matches('input[type=search]')||isCI(t)))return;
+ const a=[...m.querySelectorAll('.mb .ac')].pop();if(!a)return;
+ if(cf){const bs=[...a.querySelectorAll('.btn:not([disabled])')],b=bs[bs.length-1];if(b){e.preventDefault();b.click()}return}
+ const b=[...a.querySelectorAll('.btn.p:not([disabled])')].pop();if(b&&OKRX.test(b.textContent.trim())){e.preventDefault();if(t&&t.blur&&t!==document.body)t.dispatchEvent(new Event('change',{bubbles:true}));b.click()}});
 
 /* Khóa thu phóng: chặn chụm 2 ngón (iOS). Chạm 2 lần đã được chặn bằng touch-action:manipulation trong CSS */
 ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
