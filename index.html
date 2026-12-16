@@ -1367,9 +1367,12 @@ function nyCalc(){if(!$('#ny_p'))return;const n=num($('#ny_p').value),ck=nyPf($(
  lo('ny_g',G&&lc&&G<lc);lo('ny_s',S&&lp&&S<lp);lo('ny_pc',P!=null&&lc&&lp&&P<r2((lp/lc-1)*100))}
 function nyFit(){const m=$('#modal .mb');if(!m||!$('#nyp'))return;m.classList.toggle('nyo',!!ui.ny);m.classList.toggle('nyn',!!ui.ny&&m.clientWidth<640)}
 addEventListener('resize',nyFit);
-function nyMem(){const g=k=>(($('#'+k)||{}).value||'').trim();ui.nyP=g('ny_p');ui.nyMem={ck:g('ny_ck'),t:g('ny_t')}}
+/* Nhớ đóng/mở + %CK, %tăng theo cửa sổ (sessionStorage 'tt_ny'): tải lại vẫn còn, đóng hẳn tab/app thì mất (chủ tiệm chốt 16/12/2026) */
+try{const o=JSON.parse(sessionStorage.getItem('tt_ny')||'{}');ui.ny=!!o.o;ui.nyMem=o.m||null}catch(e){}
+function nySave(){try{sessionStorage.setItem('tt_ny',JSON.stringify({o:!!ui.ny,m:ui.nyMem||null}))}catch(e){}}
+function nyMem(){const g=k=>(($('#'+k)||{}).value||'').trim();ui.nyP=g('ny_p');ui.nyMem={ck:g('ny_ck'),t:g('ny_t')};nySave()}
 const nyFl=e=>{if(!e)return;e.classList.remove('nyfl');void e.offsetWidth;e.classList.add('nyfl')};
-A.nytog=(v,t)=>{ui.ny=!ui.ny;const b=$('#nyp');if(b)b.hidden=!ui.ny;t.innerHTML=io(ui.ny?IC.chL:IC.chR);t.classList.toggle('on',ui.ny);nyFit()};
+A.nytog=(v,t)=>{ui.ny=!ui.ny;nySave();const b=$('#nyp');if(b)b.hidden=!ui.ny;t.innerHTML=io(ui.ny?IC.chL:IC.chR);t.classList.toggle('on',ui.ny);nyFit()};
 A.nyclr=()=>{['ny_p','ny_ck','ny_t'].forEach(k=>{const e=$('#'+k);if(e)e.value=''});nyMem();nyCalc();const e=$('#ny_p');if(e)e.focus()};
 A.nygoc=()=>{const v=ui.nyv,e=$('#f_cost');if(!v||!v.G||!e)return;e.value=fmt(v.G);A.xcalc();nyFl(e)};
 A.nypct=()=>{const v=ui.nyv,b=$('.mb [data-act=xm][data-v=pct]'),e=$('#f_ex');if(!v||v.P==null||!e)return;if(b)A.xm('pct',b);e.value=v.P;A.xcalc();nyFl(e);nyFl($('#f_price'))};
