@@ -47,7 +47,7 @@ POS một file `index.html` trên GitHub Pages, dữ liệu Supabase (gói miễ
 - Bấm "Gửi" (danh sách) hoặc "In bill" (chi tiết) với đơn chờ gửi → hỏi "Chuyển sang đã gửi?" TRƯỚC (`A.billask`): Đã gửi (`A.billyes`, không `refreshInv` để khỏi đọc trạng thái cũ) / Chưa, chỉ in (`A.billno`, `ui.billNo` để `doneShare` không hỏi lại). Đơn đã gửi thì mở In bill luôn.
 - Giỏ: `.ccust`, `.cbar` dính. Đơn chờ dùng `lineB`, giỏ dùng `lineCard`. "N loại · M cái" (`lnCnt`).
 - Lọc theo tên khách: Hóa đơn `.hcn`/`A.hdcust`/`ui.hc`; Chờ xử lý `ui.cc` (không dòng tổng công nợ).
-- Tách đơn (`A.isplit`/`A.isplitok`, `spTargets`, ô `#sp_to`): tách ra đơn mới cùng khách HOẶC vào 1 đơn chờ gửi có sẵn của bất kỳ khách (cùng khách lên đầu); dòng trùng mã+tên+giá thì cộng SL. Khách trả (`paid`) không đổi.
+- Tách đơn (`A.isplit`/`A.isplitok`, `spTargets`, ô `#sp_to`): tách ra đơn mới cùng khách HOẶC vào 1 đơn chờ gửi có sẵn của bất kỳ khách (cùng khách lên đầu); dòng trùng mã+tên+giá thì cộng SL. Khách trả (`paid`) không đổi. Bấm Tách → hộp "Xác nhận tách đơn?" (`A.isplitcf`, nơi nhận lưu `ui.spTo`; Quay lại `A.isplitbk` giữ lựa chọn).
 - Gộp đơn: chỉ đơn chờ cùng khách, 2 nhóm `mrgKind` ('du' trả đúng tiền / 'no' còn lại). Nhật ký gộp dựng từ `snaps` (`mrgHtml`). Ghi chú "Trả tiền" chỉ khi đơn không có hàng (`invNote`).
 
 ## Nợ NCC (Báo cáo → Nợ NCC, nợ với công ty cung cấp)
