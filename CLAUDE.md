@@ -49,7 +49,8 @@ POS một file `index.html` trên GitHub Pages, dữ liệu Supabase (gói miễ
 - Chi tiết hóa đơn: `.ihd` dính trên, `.ibot` dính dưới, cao tối đa 85%. Chân: "In bill" TRÁI, "Đóng" (`.main`, dài) PHẢI. Nút trả chỉ hiện khi bấm "Khách trả" (`ui.pe`). Phần dính dùng nền đặc.
 - Đơn đã gửi: icon bút ở góc tiêu đề (`A.iedon`, `ui.ie`) mở chế độ sửa như đơn chờ (sửa dòng, thêm hàng, đổi tên khách) → "Lưu thay đổi"; không có Tách đơn. `ipd` cho phép sửa khi `ui.ie===id`; `closeM`/`ddisc`/`dsaveok` trả `ui.ie` về null. Trạng thái vẫn Đã gửi.
 - Bấm "Gửi" (danh sách) hoặc "In bill" (chi tiết) với đơn chờ gửi → hỏi "Chuyển sang đã gửi?" TRƯỚC (`A.billask`): Đã gửi (`A.billyes`, không `refreshInv` để khỏi đọc trạng thái cũ) / Chưa, chỉ in (`A.billno`, `ui.billNo` để `doneShare` không hỏi lại). Đơn đã gửi thì mở In bill luôn.
-- Giỏ: `.ccust`, `.cbar` dính. Đơn chờ dùng `lineB`, giỏ dùng `lineCard`. "N loại · M cái" (`lnCnt`).
+- Giỏ: `.ccust`, `.cbar` dính. Đơn chờ/đơn đang sửa dùng `lineB` (16/12/2026: 1 hàng lưới tên+mã nhỏ | giá × SL | thành tiền | thùng rác, KHÔNG nút ±, bấm hàng → `lineEdit`), giỏ dùng `lineCard`.
+- (16/12/2026) Bấm nền ngoài KHÔNG đóng khi đang mở `lineEdit` (có `#le_p`) hoặc hóa đơn có thay đổi chưa lưu (có nút `dsave`) → chỉ toast nhắc. "N loại · M cái" (`lnCnt`).
 - Lọc theo tên khách: Hóa đơn `.hcn`/`A.hdcust`/`ui.hc`; Chờ xử lý `ui.cc` (không dòng tổng công nợ).
 - Tách đơn (`A.isplit`/`A.isplitok`, `spTargets`, ô `#sp_to`): tách ra đơn mới cùng khách HOẶC vào 1 đơn chờ gửi có sẵn của bất kỳ khách (cùng khách lên đầu); dòng trùng mã+tên+giá thì cộng SL. Khách trả (`paid`) không đổi. Bấm Tách → hộp "Xác nhận tách đơn?" (`A.isplitcf`, nơi nhận lưu `ui.spTo`; Quay lại `A.isplitbk` giữ lựa chọn).
 - Gộp đơn: chỉ đơn chờ cùng khách, 2 nhóm `mrgKind` ('du' trả đúng tiền / 'no' còn lại). Nhật ký gộp dựng từ `snaps` (`mrgHtml`). Ghi chú "Trả tiền" chỉ khi đơn không có hàng (`invNote`).
