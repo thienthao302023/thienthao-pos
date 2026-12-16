@@ -1776,10 +1776,10 @@ ${prns('label').length>1?`<label>Máy in</label>${prnSel('pt_pr','label',t.pr,'u
 <label>Số tem</label><div class="q">${stpB('ptq',-1,'−')}<input id="pt_q" inputmode="numeric" value="${t.qty}" oninput="ui.pt.qty=Math.max(1,num(this.value));ptPv()" style="width:64px;height:38px;text-align:center">${stpB('ptq',1,'+')}</div>
 <div id="pt_dq" class="mu" style="margin-top:6px"></div><div id="pt_pv" class="tpv"></div><div id="prst" class="mu"></div>
 <div class="ac"><button class="btn" data-act="close">Hủy</button><button class="btn" data-act="ptadd">Thêm vào DS in</button><button class="btn p" data-act="ptgo">${ii(IC.print)}In</button></div>`);ptPv()}
-/* Tem của đúng món này, cùng khổ, đang có trong danh sách In tem: bấm In ở đây thì in gộp luôn, in xong bỏ khỏi danh sách (16/12/2026) */
-const ptDup=()=>{const t=ui.pt;return t?PQ.filter(e=>e.kind==='item'&&e.id===t.id&&e.prof===t.prof):[]};
+/* MỌI tem cùng khổ đang có trong danh sách In tem (món nào, kiểu mã/chữ gì cũng được): bấm In ở đây thì in gộp luôn, in xong bỏ khỏi danh sách (16/12/2026) */
+const ptDup=()=>{const t=ui.pt;return t?PQ.filter(e=>e.prof===t.prof):[]};
 const ptDupN=()=>ptDup().reduce((a,e)=>a+(+e.qty||1),0);
-function ptDqShow(){const el=$('#pt_dq');if(!el)return;const d=ptDupN(),n=Math.max(1,ui.pt.qty|0);el.innerHTML=d?`Danh sách in đang có <b>${d}</b> tem món này cùng khổ → bấm In sẽ in tổng <b>${n+d}</b> tem và bỏ ${d} tem đó khỏi danh sách.`:''}
+function ptDqShow(){const el=$('#pt_dq');if(!el)return;const d=ptDupN(),n=Math.max(1,ui.pt.qty|0);el.innerHTML=d?`Danh sách in đang có <b>${d}</b> tem cùng khổ → bấm In sẽ in luôn, tổng <b>${n+d}</b> tem, và bỏ ${d} tem đó khỏi danh sách.`:''}
 async function ptPv(){const t=ui.pt,el=$('#pt_pv');if(!t||!el)return;ptDqShow();const c=ptCell();if(!c)return;const p=prof(t.prof),n=Math.max(1,t.qty|0),all=Array.from({length:n},()=>({...c}));for(const e of ptDup()){const ce=pqCell(e);for(let k=0;k<(+e.qty||1);k++)all.push({...ce})}const cells=all.slice(0,p.cols);await prepTem(cells);if($('#pt_pv')===el)showPv(el,p,cells,all.length)}/* báo lẻ theo TỔNG (số chọn + tem cùng món cùng khổ trong danh sách in) */
 A.pttpl=v=>{ui.pt.tpl=v;ui.pt.prof=v==='text'?PS.pText:PS.pBar;ptRender()};
 A.ptq=v=>{ui.pt.qty=Math.max(1,(ui.pt.qty|0)+ +v);const e=$('#pt_q');if(e)e.value=ui.pt.qty;ptPv()};
@@ -1793,7 +1793,7 @@ A.ptgo=async v=>{const t=ui.pt,c=ptCell();if(!c)return;const p=prof(t.prof),dq=p
  if(v==='force')ptRender();if(printing)return;printing=true;say('Đang gửi lệnh in…');
  try{await printLabels(p,cells,prnOf('label',t.pr));
   if(dq.length){const ks=new Set(dq.map(e=>e.k));PQ=PQ.filter(e=>!ks.has(e.k));pqSave();ptDqShow()}
-  say('Đã gửi '+n+' tem tới máy in'+(dq.length?' (đã bỏ '+dq.reduce((a,e)=>a+(+e.qty||1),0)+' tem món này khỏi danh sách in)':''))}catch(e){say(errMsg(e),1)}finally{printing=false}};
+  say('Đã gửi '+n+' tem tới máy in'+(dq.length?' (đã bỏ '+dq.reduce((a,e)=>a+(+e.qty||1),0)+' tem cùng khổ khỏi danh sách in)':''))}catch(e){say(errMsg(e),1)}finally{printing=false}};
 A.ptback=()=>ptRender();
 A.ptodd=()=>{const t=ui.pt;pqAdd({kind:'item',id:t.id,tpl:t.tpl,prof:t.prof,qty:t.qty});closeM();A.tab('hang');toast('Đã thêm vào danh sách in. Chọn thêm món khác, rồi bấm nút máy in phía trên để in')};
 
