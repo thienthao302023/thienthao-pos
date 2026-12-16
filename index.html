@@ -1986,13 +1986,13 @@ function ncGroups(es){const lays=es.filter(e=>e.k==='lay'),gs=new Map(lays.map(l
    if(!g){const m=lays.find(l=>l.d===e.d&&Math.abs((e.ts||0)-(l.ts||0))<5000)||lays.find(l=>l.d===e.d&&(e.note||'').includes(money(l.amt)));if(m)g=gs.get(m.id)}}
   if(g)g.p.push(e);else out.push({t:e})}
  return [...gs.values(),...out]}
-function ncRows(es){const gs=ncGroups(es),k0=g=>g.l||g.t,d0=g=>k0(g).d,t0=g=>k0(g).ts||0;
+function ncRows(es){const fl=ui.ncFl||'all',gs=ncGroups(es),k0=g=>g.l||g.t,d0=g=>k0(g).d,t0=g=>k0(g).ts||0;
  gs.sort((a,b)=>d0(a)<d0(b)?-1:d0(a)>d0(b)?1:t0(a)-t0(b));let bal=0;
  for(const g of gs){if(g.l){g.p.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.ts||0)-(b.ts||0));bal+=g.l.amt-sum(g.p,e=>e.amt)}else bal-=g.t.amt;g.bal=bal}
  const B=(v,c)=>`<div class="p" style="color:${c}">+${money(v)}</div>`,
   M2=v=>money(v),
   pl=e=>(e.pm==='both'?[['tiền mặt',e.tm||0],['chuyển khoản',e.ck||0]]:[[(PMN[e.pm]||'').toLowerCase(),e.amt]]);
- return gs.reverse().map(g=>{if(g.l){const l=g.l;
+ return gs.reverse().filter(g=>fl==='all'||(fl==='lay'?!!g.l:!g.l)).map(g=>{if(g.l){const l=g.l;
    return `<div class="row card" data-act="ncedit" data-v="${esc(l.id)}"><div class="g"><b>Lấy hàng (${ncDay(l.d)}): ${money(l.amt)}</b>${g.p.map(e=>pl(e).map(([k,v])=>`<small data-act="ncedit" data-v="${esc(e.id)}" style="cursor:pointer">${ncDay(e.d)} trả trước${k?' ('+k+')':''}: ${M2(v)}</small>`).join('')).join('')}${l.note?`<small class="ntx ncn">${esc(l.note)}</small>`:''}${g.p.map(e=>ncNote(e)).filter(Boolean).map(n=>`<small class="ntx ncn">${esc(n)}</small>`).join('')}</div>${B(g.l.amt-sum(g.p,e=>e.amt),'var(--bad)')}</div>`}
   const e=g.t,nt=ncNote(e);
   return `<div class="row card" data-act="ncedit" data-v="${esc(e.id)}"><div class="g"><b>${ncPre(e)?'Trả trước':'Trả tiền'} (${ncDay(e.d)}): ${money(e.amt)}</b>${pl(e).map(([k,v])=>`<small>${k?k+': ':''}${M2(v)}</small>`).join('')}${nt?`<small class="ntx ncn">${esc(nt)}</small>`:''}</div>${B(e.amt,'var(--ok)')}</div>`}).join('')||empty('Chưa có ghi chép nào')}
@@ -2004,8 +2004,11 @@ function ncDetail(c){const x=ncState(c),E=esc(c.id),es=ui.ncE[c.id];
 <div class="k" style="margin:10px 0 0"><div><small>Còn nợ</small><b style="color:${x.debt>0?'var(--bad)':'var(--ok)'}">${money(x.debt)}</b></div><div><small>Tổng lấy hàng</small><b>${money(c.lay||0)}</b></div><div><small>Tổng đã trả</small><b>${money(c.tra||0)}</b></div></div>
 <div style="display:flex;gap:8px;margin-top:10px"><button class="btn p" style="flex:1" data-act="ncform" data-v="lay">+ Lấy hàng</button><button class="btn" style="flex:1" data-act="ncform" data-v="tra">+ Trả tiền</button></div>
 <button class="btn" style="width:100%;margin-top:8px" data-act="ncdue" data-v="${E}">${ii(IC.cal)}${c.due?'Hạn trả: '+ncDay(c.due)+' · đổi':'Đặt hạn trả'}</button></div>
-<div class="mu" style="margin:6px 2px 4px">Lịch sử ghi chép · bấm 1 dòng để sửa</div>${rows}`}
-A.ncopen=id=>{ui.ncs=id;render();scrollTo(0,0)};
+${es?(()=>{const gs=ncGroups(es),nL=gs.filter(g=>g.l).length,nT=gs.length-nL,fl=ui.ncFl||'all',ch=(k,t,n)=>`<button class="btn chip${fl===k?' on':''}" data-act="ncfl" data-v="${k}">${t} (${n})</button>`;
+ return `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 2px 6px"><div class="chips" style="margin:0">${ch('all','Tất cả',gs.length)}${ch('lay','Lấy hàng',nL)}${ch('tra','Trả tiền',nT)}</div><span class="mu" style="font-size:12px;margin-left:auto">bấm 1 dòng để sửa</span></div>`})():`<div class="mu" style="margin:6px 2px 4px">Lịch sử ghi chép</div>`}${rows}`}
+/* Lọc lịch sử NCC: Tất cả / Lấy hàng (kèm trả trước) / Trả tiền – kèm số lượng (chủ tiệm yêu cầu 16/12/2026) */
+A.ncfl=v=>{ui.ncFl=v;render()};
+A.ncopen=id=>{ui.ncs=id;ui.ncFl='all';render();scrollTo(0,0)};
 A.ncback=()=>{ui.ncs=null;render();scrollTo(0,0)};
 /* Thêm / sửa công ty */
 function ncComp(c){M(`<h3>${c?'Sửa công ty':'Thêm công ty'}</h3><label>Tên công ty</label><input id="nc_n" value="${esc(c?c.name:'')}" autocomplete="off"><label>Số điện thoại <small>· không bắt buộc</small></label><input id="nc_p" inputmode="tel" value="${esc(c?c.phone||'':'')}" autocomplete="off">
