@@ -9,7 +9,7 @@ POS một file `index.html` trên GitHub Pages, dữ liệu Supabase (gói miễ
 3. Thay đổi dữ liệu hàng loạt (xóa, đổi tên, kết sổ…) phải hỏi trước.
 4. Trước khi sửa: `git pull`; sửa xong chạy thử rồi mới đẩy lên. Sửa xong ghi ngắn vào file này.
 5. Icon: chỉ line icon trong bảng `IC` (`ii`/`io`/`ico`), KHÔNG emoji. Toast/dòng trạng thái thì không icon.
-6. Nút ẩn/hiện (con mắt, Lịch sử, Giá gốc, Giá gần đây, tiền lời…) MẶC ĐỊNH ẨN mỗi lần mở bảng; `closeM` trả `ui.hs`, `ui.pf`, `ui.eye` về ẩn.
+6. Nút ẩn/hiện giá gốc / tiền lời CHỈ icon con mắt, không chữ (`io`, có `aria-label`). Nút ẩn/hiện (con mắt, Lịch sử, Giá gốc, Giá gần đây, tiền lời…) MẶC ĐỊNH ẨN mỗi lần mở bảng; `closeM` trả `ui.hs`, `ui.pf`, `ui.eye` về ẩn.
 7. Enter = Lưu/Xác nhận ở mọi bảng (`OKRX`, chỉ nút chính có chữ Lưu/Xác nhận/Đồng ý/Thêm/Xong/Áp dụng/Tạo/Đặt/Cập nhật/Tiếp – không In/Trả/Xóa); hộp hỏi (tiêu đề có "?") Enter bấm nút cuối. Trừ màn In tem (`#pq_*`, nút `pq…`/`pt…`) vì súng bắn mã gửi Enter. Ô ghi chú luôn là `<textarea class="nt">` (Shift+Enter xuống dòng), hiển thị `.ntx` (pre-line); tem gộp dòng (`withNote`).
 8. Mọi thao tác ghi dữ liệu phải `logAct` (Nợ NCC `k:'ncc'` + `ref`; cài đặt `k:'cfg'`). Xóa nhật ký cũ: `A.logclr`, cfg `logcut` (`LOGCUT`).
 9. Xóa gì cũng phải xác nhận: xóa nhỏ = bấm 2 lần (`armDel`, 4 giây tự huỷ); xóa quan trọng = hộp thoại.
