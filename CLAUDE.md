@@ -14,6 +14,7 @@ POS một file `index.html` trên GitHub Pages, dữ liệu Supabase (gói miễ
 8. Mọi thao tác ghi dữ liệu phải `logAct` (Nợ NCC `k:'ncc'` + `ref`; cài đặt `k:'cfg'`). Xóa nhật ký cũ: `A.logclr`, cfg `logcut` (`LOGCUT`).
 9. Xóa gì cũng phải xác nhận: xóa nhỏ = bấm 2 lần (`armDel`, 4 giây tự huỷ); xóa quan trọng = hộp thoại.
 10. Không gì nằm dưới thanh trạng thái: mép trên luôn dùng `var(--sat)`, không viết thẳng `env(safe-area-inset-top)`. APK cũ (UA `TTPOSApp` không có `TTIns`) → `--sat:40px`.
+11. **Tiết kiệm token**: `index.html` ~315 KB (~100.000 token) — KHÔNG đọc cả file. Dùng `grep -n` tìm tên hàm/mục (tên có trong file này) rồi chỉ đọc đoạn quanh đó (vài chục–vài trăm dòng). Sửa bằng thay đoạn nhỏ, không viết lại cả file. Trả lời ngắn, không giải thích dài nếu chủ tiệm không hỏi.
 
 ## Đồng bộ dữ liệu (đừng làm hỏng)
 
