@@ -685,7 +685,11 @@ async function backupAll(){toast('Đang sao lưu…');let ok=false;try{
   R=all.map(x=>({'Bảng':x.coll,'Mã':x.id,'Dữ liệu gốc (JSON)':JSON.stringify(x.data).slice(0,32000)})),
   nm='sao-luu-'+d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())+'-'+p2(d.getHours())+p2(d.getMinutes());
  try{await loadXlsx();const wb=XLSX.utils.book_new(),add=(n,r,w)=>{const ws=XLSX.utils.json_to_sheet(r);ws['!cols']=w.map(x=>({wch:x}));XLSX.utils.book_append_sheet(wb,ws,n)};
-  add('Công nợ',N,[26,8,14,14,14]);add('Hóa đơn',I,[18,17,24,14,14,14,14,11,28]);add('Chi tiết hóa đơn',D,[18,17,24,14,36,9,13,13,14]);add('Hàng',H,[14,40,13,13,13,24]);add('Dữ liệu gốc',R,[10,22,80]);
+  add('Công nợ',N,[26,8,14,14,14]);add('Hóa đơn',I,[18,17,24,14,14,14,14,11,28]);add('Chi tiết hóa đơn',D,[18,17,24,14,36,9,13,13,14]);add('Hàng',H,[14,40,13,13,13,24]);
+  {const nc=all.filter(x=>x.coll==='ncc'&&x.data&&!x.data.del).map(x=>x.data),nm2=Object.fromEntries(nc.map(c=>[c.id,c.name])),dd=v=>v?String(v).split('-').reverse().join('/'):'';
+   if(nc.length){add('Nợ NCC',nc.map(c=>({'Công ty':c.name,'Điện thoại':c.phone||'','Tổng lấy hàng':c.lay||0,'Tổng đã trả':c.tra||0,'Còn nợ':(c.lay||0)-(c.tra||0),'Hạn trả':dd(c.due),'Ghi chú hạn trả':c.dueNote||''})),[28,14,15,15,15,11,30]);
+    add('Ghi chép NCC',all.filter(x=>x.coll==='nccg'&&x.data).map(x=>x.data).sort((a,b)=>a.d<b.d?-1:1).map(e=>({'Công ty':nm2[e.ncc]||e.ncc,'Ngày':dd(e.d),'Loại':e.k==='lay'?'Lấy hàng':'Trả tiền','Số tiền':e.amt||0,'Ghi chú':e.note||''})),[28,11,10,15,40])}}
+  add('Dữ liệu gốc',R,[10,22,80]);
   saveFile(nm+'.xlsx',new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));ok=nm+'.xlsx'
  }catch(e){const csv=rows=>{if(!rows.length)return '';const k=Object.keys(rows[0]);return k.join(',')+'\n'+rows.map(r=>k.map(c=>'"'+String(r[c]).replace(/"/g,'""')+'"').join(',')).join('\n')};saveFile(nm+'-congno.csv',new Blob(['﻿'+csv(N)],{type:'text/csv'}));saveFile(nm+'-hoadon.csv',new Blob(['﻿'+csv(I)],{type:'text/csv'}))}
  toast('Đã sao lưu '+all.length.toLocaleString('vi-VN')+' bản ghi')}catch(e){toast('Lỗi sao lưu: '+(e&&e.message||'?'))}return ok}
@@ -808,10 +812,11 @@ cd(){const ch=(k,v,t)=>`<button class="btn chip ${String(SET[k])===String(v)?'on
  +`<div class="card" style="padding:12px"><b style="font-size:15px">${ii(IC.store)}Thông tin cửa hàng trên bill</b><div class="mu" style="margin:3px 0 4px">In ở đầu và cuối bill. Dùng chung cho mọi máy.</div>${fi('name','Tên cửa hàng','VD: Phụ tùng Thiên Thảo')}${fi('addr','Địa chỉ','Để trống nếu không in')}${fi('phone','Số điện thoại','Để trống nếu không in')}${fi('thanks','Lời cảm ơn cuối bill','Để trống nếu không in')}<div class="ac"><button class="btn p" data-act="shopsave">Lưu thông tin</button></div></div>
  <div class="mu" style="margin:8px 2px">Giao diện, phông chữ, cỡ chữ, tab mở app và tab cần bảo mật chỉ áp dụng cho máy này.</div>`},
 du(){const k=ksPlan(),y=new Date().getFullYear();
- return `<div class="card" style="padding:12px"><b style="font-size:15px">${ii(IC.save)}Sao lưu</b><div class="mu" style="margin:4px 0 8px">Tải toàn bộ dữ liệu (hàng, hóa đơn, công nợ) về máy thành file Excel.</div><div class="ac" style="margin:0"><button class="btn p" data-act="bkup">Sao lưu ra Excel</button><button class="btn" data-act="rsup">${ii(IC.up)}Khôi phục từ file</button></div></div>
-<div class="card" style="padding:12px;margin-top:8px"><b style="font-size:15px">${ii(IC.book)}Kết sổ cuối năm</b><div class="mu" style="margin:4px 0 6px">Xóa các hóa đơn <b>đã gửi</b> để bắt đầu năm mới. Khách còn nợ sẽ có 1 hóa đơn <b>"Nợ cũ chuyển sang"</b> ghi đúng số tiền còn thiếu. Hóa đơn <b>chờ xử lý</b>, danh sách hàng và giá giữ nguyên.</div>
+ return `<div class="card" style="padding:12px"><b style="font-size:15px">${ii(IC.save)}Sao lưu</b><div class="mu" style="margin:4px 0 8px">Tải toàn bộ dữ liệu (hàng, hóa đơn, công nợ, nợ NCC) về máy thành file Excel.</div><div class="ac" style="margin:0"><button class="btn p" data-act="bkup">Sao lưu ra Excel</button><button class="btn" data-act="rsup">${ii(IC.up)}Khôi phục từ file</button></div></div>
+<div class="card" style="padding:12px;margin-top:8px"><b style="font-size:15px">${ii(IC.book)}Kết sổ cuối năm</b><div class="mu" style="margin:4px 0 6px">Xóa các hóa đơn <b>đã gửi</b> để bắt đầu năm mới. Khách còn nợ sẽ có 1 hóa đơn <b>"Nợ cũ chuyển sang"</b> ghi đúng số tiền còn thiếu. Hóa đơn <b>chờ xử lý</b>, danh sách hàng và giá giữ nguyên.<br><b>Nợ NCC</b>: xóa lịch sử lấy hàng / trả tiền, công ty còn nợ có 1 dòng <b>"Nợ cũ chuyển sang"</b>; hạn trả và ghi chú giữ nguyên.</div>
 <div class="k" style="margin:6px 0"><div><small>Hóa đơn sẽ xóa</small><b>${k.del.length.toLocaleString('vi-VN')}</b></div><div><small>Khách còn nợ</small><b>${k.carry.length}</b></div><div><small>Tổng nợ chuyển sang</small><b>${money(sum(k.carry,x=>x[1]))}</b></div></div>
 ${k.carry.length?`<table>${k.carry.map(([c,d])=>`<tr><td>${esc(c)}</td><td class="r" style="color:${d<0?'var(--ok)':'var(--bad)'}">${money(d)}</td></tr>`).join('')}</table>`:''}
+${k.ncc.length?`<div class="k" style="margin:8px 0 6px"><div><small>Công ty NCC</small><b>${k.ncc.length}</b></div><div><small>Còn nợ NCC</small><b>${k.ncc.filter(x=>x[1]>0).length} công ty</b></div><div><small>Tổng nợ NCC chuyển sang</small><b>${money(sum(k.ncc,x=>Math.max(0,x[1])))}</b></div></div>`:''}
 <div class="ac"><button class="btn${ui.ksBk?'':' p'}" data-act="ksbk">1. Sao lưu trước${ui.ksBk?' '+ii(IC.check):''}</button><button class="btn ${ui.ksBk?'p':''}" data-act="ksgo" ${ui.ksBk?'':'disabled style="opacity:.5"'}>2. Kết sổ năm ${y}</button></div>
 ${ui.ksBk?`<div class="mu" style="margin-top:6px">Đã tải file <b>${esc(ui.ksBk)}</b>. Kiểm tra file đã có trong máy rồi mới bấm Kết sổ.</div>`:''}</div>`},
 cho:()=>bar('Tìm đơn chờ xử lý…'),
@@ -906,12 +911,24 @@ A.shopsave=()=>{const g=k=>(($('#sh_'+k)||{}).value||'').trim(),d={id:'shop',nam
 A.unlock=k=>{ui.unl[k]=true;render()};
 /* ---- Kết sổ cuối năm ---- */
 function ksPlan(){const del=S.inv.filter(i=>i.status!=='pending'),m=new Map();del.forEach(i=>{const c=i.cust||'Khách lẻ';m.set(c,(m.get(c)||0)+(i.total||0)-(i.paid||0))});
- return {del,carry:[...m].filter(([c,d])=>Math.round(d)!==0).sort((a,b)=>b[1]-a[1])}}
+ return {del,carry:[...m].filter(([c,d])=>Math.round(d)!==0).sort((a,b)=>b[1]-a[1]),ncc:(S.ncc||[]).filter(c=>(c.lay||0)||(c.tra||0)).map(c=>[c.name,(c.lay||0)-(c.tra||0)])}}
 A.bkup=()=>backupAll();
 A.rsup=()=>{const f=$('#rs_f');if(f)f.click();else toast('Chưa đăng nhập')};
 A.ksbk=async()=>{const f=await backupAll();if(f){ui.ksBk=f;render()}else toast('Sao lưu chưa thành công, chưa thể kết sổ')};
 A.ksgo=()=>{if(!ui.ksBk)return toast('Hãy sao lưu trước');const k=ksPlan(),y=new Date().getFullYear();
- M(`<h3>Kết sổ năm ${y}?</h3><p>Sẽ <b style="color:var(--bad)">xóa ${k.del.length.toLocaleString('vi-VN')} hóa đơn đã gửi</b> và tạo ${k.carry.length} hóa đơn "Nợ cũ chuyển sang" (tổng ${money(sum(k.carry,x=>x[1]))}).</p><p class="mu">Không thể hoàn tác trong app. Muốn lấy lại dữ liệu phải dùng file sao lưu <b>${esc(ui.ksBk)}</b> (nút <b>Khôi phục từ file</b>).</p><div class="ac"><button class="btn" data-act="close">Hủy</button><button class="btn d" data-act="ksok">${ui.cd==='ks'?'Bấm lần nữa để kết sổ':'Xác nhận kết sổ'}</button></div>`)};
+ M(`<h3>Kết sổ năm ${y}?</h3><p>Sẽ <b style="color:var(--bad)">xóa ${k.del.length.toLocaleString('vi-VN')} hóa đơn đã gửi</b> và tạo ${k.carry.length} hóa đơn "Nợ cũ chuyển sang" (tổng ${money(sum(k.carry,x=>x[1]))}).</p>${k.ncc.length?`<p>Nợ NCC: <b style="color:var(--bad)">xóa lịch sử ghi chép của ${k.ncc.length} công ty</b>, công ty còn nợ giữ 1 dòng "Nợ cũ chuyển sang" (tổng ${money(sum(k.ncc,x=>Math.max(0,x[1])))}).</p>`:''}<p class="mu">Không thể hoàn tác trong app. Muốn lấy lại dữ liệu phải dùng file sao lưu <b>${esc(ui.ksBk)}</b> (nút <b>Khôi phục từ file</b>).</p><div class="ac"><button class="btn" data-act="close">Hủy</button><button class="btn d" data-act="ksok">${ui.cd==='ks'?'Bấm lần nữa để kết sổ':'Xác nhận kết sổ'}</button></div>`)};
+/* Kết sổ Nợ NCC (chủ tiệm chốt 16/12/2026, gộp vào nút Kết sổ): tính lại nợ từng công ty từ ghi chép, xóa hết ghi chép cũ,
+   còn nợ → 1 dòng Lấy hàng "Nợ cũ chuyển sang", trả dư → 1 dòng Trả tiền "Trả dư chuyển sang". Giữ hạn trả + ghi chú (hết nợ thì bỏ). NCC nhỏ nên tải hết ghi chép 1 lần, gần như không tốn Egress */
+async function ksNcc(y,now,pg){pg('Đang kết sổ Nợ NCC…');const rows=[];let from=0;
+ for(;;){const r=await sb.from('docs').select('id,data').eq('coll','nccg').order('id').range(from,from+999);if(r.error)throw r.error;rows.push(...r.data);if(r.data.length<1000)break;from+=1000}
+ const lbl=`kết sổ ${p2(new Date(now).getDate())}/${p2(new Date(now).getMonth()+1)}/${y}`;let nC=0,nE=0,tot=0;
+ for(const c of (S.ncc||[]).slice()){const es=rows.filter(r=>r.data&&r.data.ncc===c.id);if(!es.length)continue;
+  const lay=sum(es.filter(r=>r.data.k==='lay'),r=>r.data.amt||0),tra=sum(es.filter(r=>r.data.k==='tra'),r=>r.data.amt||0),d=lay-tra,ids=es.map(r=>r.id);
+  for(let n=0;n<ids.length;n+=200){const r=await sb.from('docs').delete().eq('coll','nccg').in('id',ids.slice(n,n+200));if(r.error)throw r.error}
+  let e=null;if(Math.round(d)!==0){e={id:c.id+'.'+now.toString(36)+'ks',ncc:c.id,k:d>0?'lay':'tra',amt:Math.abs(d),d:dk(now),note:d>0?`Nợ cũ chuyển sang (${lbl})`:`Trả dư chuyển sang (${lbl})`,by:ui.me||'',ts:now};if(DB)DB.collection('nccg').doc(e.id).set(e).catch(wer)}
+  const n={...c,lay:d>0?d:0,tra:d<0?-d:0,dues:[],hist:addHist(c,[`Kết sổ năm ${y}: xóa ${ids.length} ghi chép, ${d>0?'nợ cũ chuyển sang '+money(d):d<0?'trả dư chuyển sang '+money(-d):'không còn nợ'}`])};if(d<=0){delete n.due;delete n.dueNote}
+  ui.ncE[c.id]=e?[e]:[];ncPut(n);nC++;nE+=ids.length;tot+=Math.max(0,d);pg(`Đã kết sổ Nợ NCC ${nC} công ty`)}
+ return {nC,nE,tot}}
 A.ksok=async()=>{if(ui.cd!=='ks'){ui.cd='ks';return A.ksgo()}ui.cd=null;const k=ksPlan(),y=new Date().getFullYear(),now=Date.now();
  M('<h3>Đang kết sổ…</h3><p id="ks_p">Đang tạo hóa đơn nợ cũ…</p><p class="mu">Đừng đóng trang cho đến khi xong.</p>');const pg=t=>{const e=$('#ks_p');if(e)e.textContent=t};
  const pend=S.inv.filter(i=>i.status==='pending'),t0=Math.min(now,...pend.map(i=>i.ts))-60000,made=[];
@@ -920,8 +937,9 @@ A.ksok=async()=>{if(ui.cd!=='ks'){ui.cd='ks';return A.ksgo()}ui.cd=null;const k=
   const ids=k.del.map(i=>i.id);
   for(let n=0;n<ids.length;n+=200){const r=await sb.from('docs').delete().eq('coll','inv').in('id',ids.slice(n,n+200));if(r.error)throw r.error;pg(`Đã xóa ${Math.min(n+200,ids.length).toLocaleString('vi-VN')} / ${ids.length.toLocaleString('vi-VN')} hóa đơn`)}
   ids.forEach(id=>delete INV[id]);rebuildInv();
+  const nk=await ksNcc(y,now,pg);
   bumpEpoch();
-  logAct({k:'inv',name:`Kết sổ năm ${y}`,ch:[`Xóa ${ids.length} hóa đơn đã gửi`,`Chuyển nợ cũ cho ${made.length} khách: ${money(sum(made,i=>i.total-i.paid))}`,`File sao lưu: ${ui.ksBk}`]});
+  logAct({k:'inv',name:`Kết sổ năm ${y}`,ch:[`Xóa ${ids.length} hóa đơn đã gửi`,`Chuyển nợ cũ cho ${made.length} khách: ${money(sum(made,i=>i.total-i.paid))}`,...(nk.nC?[`Nợ NCC: xóa ${nk.nE} ghi chép của ${nk.nC} công ty, chuyển nợ cũ ${money(nk.tot)}`]:[]),`File sao lưu: ${ui.ksBk}`]});
   ui.ksBk=null;closeM();A.sub('no');toast('Đã kết sổ năm '+y)
  }catch(e){closeM();M(`<h3>Kết sổ chưa xong</h3><p>Lỗi: ${esc(e&&e.message||'?')}</p><p>Một phần hóa đơn có thể đã bị xóa. Hãy dùng nút <b>Khôi phục từ file</b> với file <b>${esc(ui.ksBk)}</b> để đưa dữ liệu về như trước khi kết sổ, rồi thử lại.</p><div class="ac"><button class="btn" data-act="close">Đóng</button></div>`)}};
 A.grp=k=>{const g=GRP.find(x=>x[0]===k);if(g)A.sub(g[2][0][0])};
