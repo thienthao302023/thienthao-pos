@@ -1522,14 +1522,16 @@ async function prepTem(cells){const t=cells.filter(Boolean);if(t.some(c=>c.tpl!=
  if(t.some(c=>c.tpl==='text'))await tFont(PS.fText,t.map(c=>c.text||'').join(''))}
 
 /* ---- Gửi lệnh tới máy in (kiểm tra đúng loại máy trước khi gửi) ---- */
-async function prnSend(pr,bytes,type){if(!PRN)throw new Error('Chỉ in được trong app Android hoặc app máy tính (trình duyệt không kết nối được máy in)');
+async function prnSend(pr,bytes,type,what){if(!PRN)throw new Error('Chỉ in được trong app Android hoặc app máy tính (trình duyệt không kết nối được máy in)');
  if(!pr)throw new Error('Chưa cài máy in (Hệ thống → Máy in)');if(pr.type!==type)throw new Error('Sai loại máy in');
+ /* Chủ tiệm yêu cầu 16/12/2026: in bất cứ thứ gì (bill, tem, tên, in thử) đều phải hỏi xác nhận trước */
+ if(!confirm('In '+(what||(type==='bill'?'bill':'tem'))+' tới máy '+(pr.name||'in')+'?'))throw new Error('Đã huỷ in');
  if(pr.conn==='bt'){if(DESK)throw new Error('App máy tính chỉ in qua mạng LAN. Sửa máy in sang kết nối Mạng LAN (IP)');if(!pr.addr)throw new Error('Máy in Bluetooth chưa chọn thiết bị');return natv('send',{conn:'bt',address:pr.addr,data:b64(bytes)})}
  const h=(pr.host||'').trim();if(!h)throw new Error('Máy in chưa có địa chỉ IP');
  if(PS.printers.some(o=>o!==pr&&o.type!==pr.type&&o.conn!=='bt'&&(o.host||'').trim()===h))throw new Error('IP '+h+' đang được đặt cho cả máy bill và máy tem. Sửa lại trong Hệ thống → Máy in');
  return natv('send',{conn:'lan',host:h,port:+pr.port||9100,timeout:8000,data:b64(bytes)})}
-async function printLabels(p,cells,pr){await prepTem(cells);const R=mkRows(p,cells).map(r=>({cv:rowCv(p,r.cells),n:r.n}));await prnSend(pr,tspl(p,R,pr&&pr.inv),'label')}
-const errMsg=e=>'Lỗi in: '+(e&&e.message||e);
+async function printLabels(p,cells,pr,what){await prepTem(cells);const R=mkRows(p,cells).map(r=>({cv:rowCv(p,r.cells),n:r.n}));await prnSend(pr,tspl(p,R,pr&&pr.inv),'label',what||(cells.length+' tem khổ '+p.name))}
+const errMsg=e=>e&&e.message==='Đã huỷ in'?'Đã huỷ in':'Lỗi in: '+(e&&e.message||e);
 
 /* ---- Xem trước ---- */
 function tInfo(p,n){const o=n%p.cols;return `${n} tem`+(p.cols>1?` → ${Math.ceil(n/p.cols)} hàng`+(o?` · <b style="color:var(--wn)">lẻ: ${p.cols-o} tem cuối bỏ trống</b>`:''):'')}
@@ -1744,8 +1746,8 @@ A.pesave=()=>{peGrab();const p={...ui.pe2},mk=p.mkdef;delete p.mkdef;if(!p.name)
 A.pedel=()=>{const p=ui.pe2;if(ui.cd!=='pedel'){ui.cd='pedel';return say('Bấm Xóa lần nữa để xóa máy in này',1)}PS.printers=PS.printers.filter(x=>x.id!==p.id);for(const t of ['bill','label'])if(!prns(t).some(x=>x.id===PS.def[t]))PS.def[t]=(prns(t)[0]||{}).id||'';psSave();closeM();render()};
 function testBillCv(p){const c=cvs(576,210),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,576,210);x.fillStyle='#000';x.textAlign='center';x.font='700 34px "Be Vietnam Pro"';x.fillText('IN THỬ MÁY IN BILL',288,55);x.font='24px "Be Vietnam Pro"';x.fillText(p.name+(p.conn==='bt'?'':' · '+p.host),288,105);x.fillText(new Date().toLocaleString('vi-VN'),288,145);x.fillRect(40,180,496,3);return c}
 A.prtest=async id=>{const p=PS.printers.find(x=>x.id===id);if(!p||printing)return;printing=true;toast('Đang gửi lệnh in thử tới '+p.name+'…');
- try{if(p.type==='bill')await prnSend(p,escBill(testBillCv(p),+p.paper===58?384:576,p.cut!==false),'bill');
-  else{const pf=prof(PS.pBar);await printLabels(pf,Array.from({length:pf.cols},(_,i)=>({tpl:'text',text:'IN THỬ\nTem '+(i+1)})),p)}toast('Đã gửi lệnh in thử')}
+ try{if(p.type==='bill')await prnSend(p,escBill(testBillCv(p),+p.paper===58?384:576,p.cut!==false),'bill','thử');
+  else{const pf=prof(PS.pBar);await printLabels(pf,Array.from({length:pf.cols},(_,i)=>({tpl:'text',text:'IN THỬ\nTem '+(i+1)})),p,'thử')}toast('Đã gửi lệnh in thử')}
  catch(e){toast(errMsg(e))}finally{printing=false}};
 /* Sửa / thêm khổ tem */
 const PF=[['name','Tên khổ'],['w','Rộng tem (mm)'],['h','Dài tem (mm)'],['gap','Khe giữa tem (mm)'],['paper','Khổ giấy cả cuộn (mm)'],['cols','Số tem mỗi hàng'],['x0','Lề trái tem đầu (điểm)'],['pitch','Khoảng cách các tem (điểm)'],['aw','Rộng vùng in mỗi tem (điểm)'],['py','Lề trên / dưới (điểm)'],['off','Chỉnh điểm dừng (mm)']];
@@ -1764,7 +1766,7 @@ A.pfsave=()=>{pfGrab();const p={...ui.pf2};if(!pfOk(p))return say('Thông số c
 A.pfdel=()=>{const p=ui.pf2;if(ui.cd!=='pfdel'){ui.cd='pfdel';return say('Bấm Xóa lần nữa để xóa khổ tem này',1)}PS.profiles=PS.profiles.filter(x=>x.id!==p.id);const f=PS.profiles[0].id;
  if(PS.pBar===p.id)PS.pBar=f;if(PS.pText===p.id)PS.pText=f;PQ.forEach(e=>{if(e.prof===p.id)e.prof=f});psSave();pqSave();closeM();render()};
 A.pftest=async()=>{pfGrab();const p=ui.pf2;if(!pfOk(p))return say('Thông số chưa hợp lệ',1);if(printing)return;printing=true;say('Đang gửi lệnh in thử…');
- try{await printLabels(p,Array.from({length:p.cols},(_,i)=>i%2?{tpl:'text',text:'THIÊN THẢO'}:{tpl:'bar',code:'30510K2CV01',name:'MOBIN SƯỜN VISION K2C (HONDA)'}),prnOf('label'));say('Đã gửi lệnh in thử')}catch(e){say(errMsg(e),1)}finally{printing=false}};
+ try{await printLabels(p,Array.from({length:p.cols},(_,i)=>i%2?{tpl:'text',text:'THIÊN THẢO'}:{tpl:'bar',code:'30510K2CV01',name:'MOBIN SƯỜN VISION K2C (HONDA)'}),prnOf('label'),'thử khổ '+p.name);say('Đã gửi lệnh in thử')}catch(e){say(errMsg(e),1)}finally{printing=false}};
 
 /* =========================================================
    7. QUÉT MÃ (camera, nếu bị chặn thì chọn ảnh)
@@ -2000,6 +2002,11 @@ document.addEventListener('keydown',e=>{const m=$('#modal');if(m.hidden||e.isCom
 /* Khóa thu phóng: chặn chụm 2 ngón (iOS). Chạm 2 lần đã được chặn bằng touch-action:manipulation trong CSS */
 ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+/* iOS: vuốt trong bảng (popup) mà nội dung ngắn không cuộn được thì Safari đẩy cú vuốt xuống trang phía sau làm cả bảng giật/nảy (16/12/2026). Chỉ cho vuốt khi có phần thật sự cuộn được, còn lại chặn. */
+document.addEventListener('touchmove',e=>{const m=document.getElementById('modal');if(!m||m.hidden||!m.contains(e.target))return;
+ for(let el=e.target;el&&el!==m;el=el.parentElement){if(el.tagName==='INPUT'&&el.type==='range')return;const cs=getComputedStyle(el);
+  if(/(auto|scroll)/.test(cs.overflowY)&&el.scrollHeight>el.clientHeight+1)return;if(/(auto|scroll)/.test(cs.overflowX)&&el.scrollWidth>el.clientWidth+1)return}
+ if(e.cancelable)e.preventDefault()},{passive:false});
 
 render();
 </script>
