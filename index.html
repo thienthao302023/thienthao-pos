@@ -1979,7 +1979,7 @@ V.ncc=()=>{if(ui.ncs){const c=S.ncc.find(x=>x.id===ui.ncs);if(c)return ncDetail(
  (a.length?a.map(({c,x})=>`<div class="row card" data-act="ncopen" data-v="${esc(c.id)}" style="${ncBox(x.st)}"><div class="g"><b>${esc(c.name)}</b>${c.phone?`<small>${ii(IC.phone)}${esc(c.phone)}</small>`:''}${ncTag(x)?`<small>${ncTag(x)}</small>`:''}${c.due&&c.dueNote&&x.debt>0?`<small class="ntx">${ii(IC.note)}${esc(c.dueNote)}</small>`:''}</div><div class="p" style="text-align:right;${x.debt>0?'':'color:var(--ok)'}">${money(x.debt)}</div></div>`).join(''):empty('Chưa có công ty nào. Bấm "+ Thêm công ty".'))};
 /* Lịch sử NCC (chủ tiệm chốt 16/12/2026): trả trước nằm CHUNG khung với lần lấy hàng của nó.
    "Lấy hàng (16/09/26): 20.000.000đ" + các dòng "15/09/26 trả trước (tiền mặt): …"; "Trả tiền (25/09/26): 2.200.000đ" + "tiền mặt: …".
-   Bên phải: số còn nợ sau lần đó (đỏ +, dư thì xanh −). Trả trước gắn với lấy hàng qua e.of (dòng cũ: cùng ngày + tạo liền sau / ghi chú đúng số tiền). */
+   Bên phải (chủ tiệm sửa 16/12/2026): lấy hàng = số nợ thêm (tiền hóa đơn − trả trước, đỏ +); trả tiền = số đã trả (xanh +). Trả trước gắn với lấy hàng qua e.of (dòng cũ: cùng ngày + tạo liền sau / ghi chú đúng số tiền). */
 function ncGroups(es){const lays=es.filter(e=>e.k==='lay'),gs=new Map(lays.map(l=>[l.id,{l,p:[]}])),out=[];
  for(const e of es){if(e.k!=='tra')continue;let g=null;
   if(ncPre(e)){g=e.of&&gs.get(e.of);
@@ -1989,13 +1989,13 @@ function ncGroups(es){const lays=es.filter(e=>e.k==='lay'),gs=new Map(lays.map(l
 function ncRows(es){const gs=ncGroups(es),k0=g=>g.l||g.t,d0=g=>k0(g).d,t0=g=>k0(g).ts||0;
  gs.sort((a,b)=>d0(a)<d0(b)?-1:d0(a)>d0(b)?1:t0(a)-t0(b));let bal=0;
  for(const g of gs){if(g.l){g.p.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.ts||0)-(b.ts||0));bal+=g.l.amt-sum(g.p,e=>e.amt)}else bal-=g.t.amt;g.bal=bal}
- const B=v=>`<div class="p" style="color:${v>0?'var(--bad)':'var(--ok)'}">${v>0?'+':v<0?'−':''}${money(Math.abs(v))}</div>`,
+ const B=(v,c)=>`<div class="p" style="color:${c}">+${money(v)}</div>`,
   M2=v=>`<span style="font-weight:700;color:var(--ok)">${money(v)}</span>`,
   pl=e=>(e.pm==='both'?[['tiền mặt',e.tm||0],['chuyển khoản',e.ck||0]]:[[(PMN[e.pm]||'').toLowerCase(),e.amt]]);
  return gs.reverse().map(g=>{if(g.l){const l=g.l;
-   return `<div class="row card" data-act="ncedit" data-v="${esc(l.id)}"><div class="g"><b>Lấy hàng (${ncDay(l.d)}): ${money(l.amt)}</b>${g.p.map(e=>pl(e).map(([k,v])=>`<div data-act="ncedit" data-v="${esc(e.id)}" style="cursor:pointer">${ncDay(e.d)} trả trước${k?' ('+k+')':''}: ${M2(v)}</div>`).join('')).join('')}${l.note?`<small class="ntx">${esc(l.note)}</small>`:''}${g.p.map(e=>ncNote(e)).filter(Boolean).map(n=>`<small class="ntx">${esc(n)}</small>`).join('')}</div>${B(g.bal)}</div>`}
+   return `<div class="row card" data-act="ncedit" data-v="${esc(l.id)}"><div class="g"><b>Lấy hàng (${ncDay(l.d)}): ${money(l.amt)}</b>${g.p.map(e=>pl(e).map(([k,v])=>`<div data-act="ncedit" data-v="${esc(e.id)}" style="cursor:pointer">${ncDay(e.d)} trả trước${k?' ('+k+')':''}: ${M2(v)}</div>`).join('')).join('')}${l.note?`<small class="ntx">${esc(l.note)}</small>`:''}${g.p.map(e=>ncNote(e)).filter(Boolean).map(n=>`<small class="ntx">${esc(n)}</small>`).join('')}</div>${B(g.l.amt-sum(g.p,e=>e.amt),'var(--bad)')}</div>`}
   const e=g.t,nt=ncNote(e);
-  return `<div class="row card" data-act="ncedit" data-v="${esc(e.id)}"><div class="g"><b>${ncPre(e)?'Trả trước':'Trả tiền'} (${ncDay(e.d)}): ${money(e.amt)}</b>${pl(e).map(([k,v])=>`<div>${k?k+': ':''}${M2(v)}</div>`).join('')}${nt?`<small class="ntx">${esc(nt)}</small>`:''}</div>${B(g.bal)}</div>`}).join('')||empty('Chưa có ghi chép nào')}
+  return `<div class="row card" data-act="ncedit" data-v="${esc(e.id)}"><div class="g"><b>${ncPre(e)?'Trả trước':'Trả tiền'} (${ncDay(e.d)}): ${money(e.amt)}</b>${pl(e).map(([k,v])=>`<div>${k?k+': ':''}${M2(v)}</div>`).join('')}${nt?`<small class="ntx">${esc(nt)}</small>`:''}</div>${B(e.amt,'var(--ok)')}</div>`}).join('')||empty('Chưa có ghi chép nào')}
 function ncDetail(c){const x=ncState(c),E=esc(c.id),es=ui.ncE[c.id];
  const rows=es?ncRows(es):`<div class="mu" id="ncl">Đang tải lịch sử…</div>`;
  if(!es&&ui.ncL!==c.id){ui.ncL=c.id;ncLoad(c.id).finally(()=>{ui.ncL=null}).then(()=>{if(ui.sub==='ncc'&&ui.ncs===c.id)sched()}).catch(()=>{const l=$('#ncl');if(l)l.textContent='Không tải được lịch sử (kiểm tra mạng)'})}
