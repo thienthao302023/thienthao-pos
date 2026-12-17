@@ -1579,7 +1579,7 @@ const vietqr=(bin,acc)=>{const s=tlv('00','01')+tlv('01','11')+tlv('38',tlv('00'
 const loadQR=()=>loadScript(()=>window.QRGen,'qr.js');
 /* Bill theo mẫu A2 (chủ tiệm chọn 17/12/2026, giống mẫu gộp đơn): HOÁ ĐƠN, Khách hàng / Ngày mua canh trái (giá trị thẳng cột),
    mỗi món: tên đậm (tối đa 2 dòng, dài hơn thì "…"), dòng dưới "SL x Đ.GIÁ" trái + thành tiền đậm phải; món cách nhau nét đứt.
-   Cộng tiền hàng / Đơn cũ còn / Khách trả / TỔNG CÔNG NỢ (chữ to); không nợ cũ, chưa trả → TỔNG CỘNG chữ to. Mã QR nếu chọn. */
+   Tổng đơn / Đơn cũ còn / Đã thanh toán / TỔNG CÔNG NỢ (chữ to); không nợ cũ, chưa trả → TỔNG CỘNG chữ to. Mã QR nếu chọn. */
 function drawB(x,i,title,W,P,dry){let y=P;const L=f=>{if(!dry)f()};x.fillStyle='#000';x.strokeStyle='#000';x.textBaseline='top';
  const FN=(sz,b)=>x.font=(b?'bold ':'')+sz+'px Roboto,Arial,sans-serif';
  const T=(t,sz,al,b)=>{FN(sz,b);x.textAlign=al;for(const s of wrapT(x,t,W-2*P)){L(()=>x.fillText(s,al==='center'?W/2:P,y));y+=Math.round(sz*1.25)}};
@@ -1599,7 +1599,7 @@ function drawB(x,i,title,W,P,dry){let y=P;const L=f=>{if(!dry)f()};x.fillStyle='
  HL(0);
  rows.forEach((l,k)=>{if(k)HL(1);nm2(l.name).forEach(s=>{L(()=>{FN(30,1);x.textAlign='left';x.fillText(s,P,y)});y+=38});RW(l.qty+' x '+fmt(l.price),fmt(l.price*l.qty),30,0,1,20)});
  {const o=i.id?debtBefore(i.cust,i.id,i.ts):0,pd=i.id?(i.paid||0):0,tt=i.total||0;
-  if(o||pd){if(rows.length){HL(0);RW('Cộng tiền hàng',fmt(tt),30,1,1)}else HL(0);if(o)RW('Đơn cũ còn',fmt(o),30,0,0);if(pd)RW('Khách trả',fmt(pd),30,0,0);HL(0);RW('TỔNG CÔNG NỢ',fmt(tt+o-pd),40,1,1)}
+  if(o||pd){if(rows.length){HL(0);RW('Tổng đơn',fmt(tt),30,1,1)}else HL(0);if(o)RW('Đơn cũ còn',fmt(o),30,0,0);if(pd)RW('Đã thanh toán',fmt(pd),30,0,0);HL(0);RW('TỔNG CÔNG NỢ',fmt(tt+o-pd),40,1,1)}
   else if(rows.length){HL(0);RW('TỔNG CỘNG',fmt(tt),40,1,1)}}
  const bk=ui.bank&&bankOf(ui.bank);
  if(bk&&window.QRGen){y+=16;const q=new QRGen(-1,QRGen.ECL.M);q.addData(vietqr(bk.bin,bk.stk));q.make();const n=q.getModuleCount(),m=Math.floor(464/(n+8)),sz=m*(n+8),ox=Math.round((W-sz)/2);
