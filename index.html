@@ -1221,13 +1221,14 @@ const setCust=(id,v)=>{const i=ipd(id),n=tcName(v)||'Khách lẻ';if(!i||i.cust=
 const ipd=id=>INV[id]&&(INV[id].status==='pending'||ui.ie===id)?dv(id):null;
 /* Sửa sản phẩm trong đơn: dòng nào thêm mới hoặc đổi giá/số lượng thì cập nhật thời gian (at) */
 const editInv=(id,f)=>{const i=ipd(id);if(!i)return;const b=INV[id],lines=i.lines.map(x=>({...x,at:x.at||b.ts})),o=new Map(lines.map(x=>[x,x.qty+'|'+x.price]));f(lines);const now=Date.now();lines.forEach(x=>{if(!o.has(x)||o.get(x)!==x.qty+'|'+x.price)x.at=now});setDr(id,{lines})};
-A.inv=id=>{if(ui.dr&&ui.dr.id!==id)ui.dr=null;if(ui.ie&&ui.ie!==id)ui.ie=null;const i0=S.inv.find(x=>x.id===id)||INV[id];if(!i0)return toast('Không tìm thấy hóa đơn');
+/* Dựng nội dung bảng chi tiết hóa đơn (A.inv vẽ cả bảng; payLive chỉ thay phần tiền + nút dưới) */
+function invHtml(id){if(ui.dr&&ui.dr.id!==id)ui.dr=null;if(ui.ie&&ui.ie!==id)ui.ie=null;const i0=S.inv.find(x=>x.id===id)||INV[id];if(!i0){toast('Không tìm thấy hóa đơn');return ''}
  const dr=ui.dr&&ui.dr.id===id?ui.dr:null,ln=dr?dr.lines:(i0.lines||[]),E=esc(id);
  const i={...i0,lines:ln,total:dr?sum(ln,l=>l.price*l.qty):(i0.total||0),paid:dr?dr.paid:(i0.paid||0),profit:invProfit({lines:ln}),cust:dr&&dr.cust!=null?dr.cust:(i0.cust||'Khách lẻ')};
  const d=i.total-i.paid,pd=i.status==='pending',ed=pd||ui.ie===id,od=debtBefore(i.cust,id,i0.ts);
  const lines=ed?i.lines.map((l,k)=>lineB(l,{a:['irm','ipp','iq'],v:E+','+k,e:'iedit'})).join('')+`<div style="display:flex;gap:6px;margin-top:2px"><button class="btn" style="flex:1" data-act="iadd" data-v="${E}">+ Thêm sản phẩm</button>${pd&&i.lines.length>1?`<button class="btn" style="flex:1" data-act="isplit" data-v="${E}">${ii(IC.cut)}Tách đơn</button>`:''}</div>`:'';
  const payEdit=ui.pe===id?`<div class="q" style="gap:6px;margin-top:8px"><button class="btn" style="width:42px;height:42px" data-act="pstep" data-v="${E},-100000">−</button><input id="amt" data-pp="${E}" inputmode="numeric" value="${fmt(i.paid)}" style="flex:1;height:42px;text-align:center;font-size:17px;font-weight:700"><button class="btn" style="width:42px;height:42px" data-act="pstep" data-v="${E},100000">+</button></div>`:'',tn=od+d;
- M(`<div class="ihd"><div class="mh">${ed?`<div style="flex:1;min-width:0"><div class="cw"><input data-ic="${E}" type="search" autocomplete="off" value="${esc(i.cust)}" placeholder="Tên khách hàng" style="width:100%;height:38px;font-size:16px;font-weight:700;text-align:center"><div class="cl" hidden></div></div></div>`:`<h3 style="flex:1;min-width:0">${esc(i.cust)}</h3><button class="btn sm" data-act="iedon" data-v="${E}" aria-label="Sửa hóa đơn" title="Sửa hóa đơn" style="flex:none;padding:5px 7px">${io(IC.pen)}</button>`}</div><div class="mu" style="margin:6px 0;display:flex;justify-content:space-between;gap:8px"><span>${dt(i.ts)} · ${pd?'Chờ gửi':ii(IC.check)+'Đã gửi'}</span><b style="color:var(--tx);white-space:nowrap">${lnCnt(i.lines)}</b></div></div>${lines}
+ return `<div class="ihd"><div class="mh">${ed?`<div style="flex:1;min-width:0"><div class="cw"><input data-ic="${E}" type="search" autocomplete="off" value="${esc(i.cust)}" placeholder="Tên khách hàng" style="width:100%;height:38px;font-size:16px;font-weight:700;text-align:center"><div class="cl" hidden></div></div></div>`:`<h3 style="flex:1;min-width:0">${esc(i.cust)}</h3><button class="btn sm" data-act="iedon" data-v="${E}" aria-label="Sửa hóa đơn" title="Sửa hóa đơn" style="flex:none;padding:5px 7px">${io(IC.pen)}</button>`}</div><div class="mu" style="margin:6px 0;display:flex;justify-content:space-between;gap:8px"><span>${dt(i.ts)} · ${pd?'Chờ gửi':ii(IC.check)+'Đã gửi'}</span><b style="color:var(--tx);white-space:nowrap">${lnCnt(i.lines)}</b></div></div>${lines}
 ${ed?'':`<table style="margin-top:6px">${i.lines.map(l=>`<tr><td>${esc(l.name)}<br><small>${l.qty} × ${money(l.price)} · ${dt(l.at||i0.ts)}</small></td><td class="r">${money(l.price*l.qty)}</td></tr>`).join('')}</table>`}
 <div class="ibot"><div class="g3"><div><small>Đơn này</small><b>${fmt(i.total)}</b></div><div><small>Nợ cũ</small><b>${fmt(od)}</b></div><div class="pc${ui.pe===id?' on':''}" data-act="pe" data-v="${E}"><small>Khách trả ${ii(IC.pen)}</small><b style="color:var(--ok)">${fmt(i.paid)}</b></div></div>
 <div class="tbar${tn<=0?' ok':''}"><span><b>${tn<0?'Khách dư':'Tổng nợ'}</b><small>đến đơn này</small></span><span class="big">${money(Math.abs(tn))}</span></div>
@@ -1235,13 +1236,17 @@ ${ui.pe===id?(()=>{const p1=i.paid===i.total,p2=!p1&&od>0&&i.paid===i.total+od;r
 ${invNote(i)?`<div class="ntx" style="margin-top:6px"><small>Ghi chú</small><br>${esc(invNote(i))}</div>`:''}
 <div class="ift"><span style="display:flex;gap:6px;align-items:center">${histBtn('i:'+id,i0.hist)}<button class="btn sm xdel${ui.cd===id?' on':''}" data-act="delinv" data-v="${E}">${ui.cd===id?'Bấm lần nữa để xóa':ii(IC.trash)+'Xóa đơn'}</button></span><button class="btn sm${ui.pf?' on':''}" data-act="pf" data-v="${E}" aria-label="Xem tiền lời">${io(ui.pf?IC.eyeOff:IC.eye)}</button></div>${ui.pf?pfDetail(i.lines):''}${ui.hs==='i:'+id?histHtml(i0.hist):''}
 <div class="mf">${dr&&invDiff(i0,dv(id)).length?`<button class="btn" data-act="close">Đóng</button><button class="btn" data-act="ddisc" data-v="${E}">Hủy thay đổi</button><button class="btn p main" data-act="dsave" data-v="${E}">Lưu thay đổi</button>`
- :`<button class="btn p" data-act="billask" data-v="${E}">${ii(IC.rcpt)}In bill</button><button class="btn main" data-act="close">Đóng</button>`}</div></div>`,'i:'+id)};
+ :`<button class="btn p" data-act="billask" data-v="${E}">${ii(IC.rcpt)}In bill</button><button class="btn main" data-act="close">Đóng</button>`}</div></div>`}
+A.inv=id=>{const h=invHtml(id);if(h)M(h,'i:'+id)};
 A.iedon=id=>{ui.ie=id;A.inv(id)};
 A.ddisc=id=>{ui.dr=null;ui.ie=null;ui.pe=null;A.inv(id)};
 A.pe=id=>{ui.pe=ui.pe===id?null:id;A.inv(id)};
 A.pf=id=>{ui.pf=!ui.pf;A.inv(id)};
 /* Đổi "Khách trả" → vào bản nháp, bấm Lưu thay đổi. Nhập lần đầu (đơn đang 0đ) thì khi lưu không hỏi, không ghi nhật ký */
 function setPaid(id,v){if(INV[id])setDr(id,{paid:Math.max(0,v)})}
+/* Gõ ô Khách trả: ghi ngay vào bản nháp, KHÔNG vẽ lại cả bảng (vẽ lại/blur mỗi phím làm bàn phím Android mất số: gõ 1.400.000 ra 140, có lúc không hiện nút Lưu).
+   Chỉ thay ô số tiền, dòng Tổng nợ, nút trả nhanh và hàng nút dưới (Lưu thay đổi / Hủy thay đổi) */
+function payLive(id,v){const d=dv(id),mb=$('#modal .mb');if(!d||!mb)return;ui.dr={id,lines:d.lines,paid:Math.max(0,v),cust:d.cust};const x=document.createElement('div');x.innerHTML=invHtml(id);['.g3','.tbar','.pbs','.mf'].forEach(k=>{const o=mb.querySelector(k),n=x.querySelector(k);if(o&&n)o.replaceWith(n)})}
 /* Nút "Trả đơn này" / "Trả hết nợ": hỏi xác nhận số tiền trước */
 const payAmt=(id,k)=>{const i=dv(id),b=INV[id];if(!i)return null;const od=debtBefore(i.cust,id,b.ts);return k==='all1'?i.total:i.total+Math.max(0,od)};
 A.psetcf=v=>{const [id,k]=v.split(','),a=payAmt(id,k),i=dv(id);if(a==null)return;
@@ -2037,9 +2042,7 @@ document.addEventListener('click',e=>{if(e.target.id==='modal'){const o=downOut;
 let qt=0;
 document.addEventListener('input',e=>{const t=e.target,id=t.id;
  if(id==='ap'||id==='le_p'||id==='ny_p'||id==='f_cost'||id==='f_price'||id==='amt'||id==='tp_'||t.dataset.ip||t.dataset.kq||t.dataset.lf==='price'){const n=num(t.value);t.value=n?fmt(n):''}   // tự thêm dấu chấm ngăn cách tiền
- if(id==='amt'&&t.dataset.pp&&INV[t.dataset.pp]){   // Khách trả: cập nhật ngay khi gõ để hiện nút "Lưu thay đổi" (không cần bấm ra ngoài)
-  const empty=!t.value;t.blur();   // blur → sự kiện change → setPaid (vẽ lại bảng); gọi thẳng setPaid sẽ bị vẽ lại 2 lần chồng nhau
-  const a=$('#amt');if(a){if(empty)a.value='';a.focus();const L=a.value.length;try{a.setSelectionRange(L,L)}catch(_){}}}
+ if(id==='amt'&&t.dataset.pp&&INV[t.dataset.pp])payLive(t.dataset.pp,num(t.value));   // Khách trả: cập nhật ngay khi gõ để hiện nút "Lưu thay đổi", giữ nguyên ô đang gõ
  if(id==='q'){ui.q=t.value;ui.lim=60;clearTimeout(qt);qt=setTimeout(renderList,150)}
  else if(id==='iq')A.irs();
  else if(id==='le_p')leCostShow();
@@ -2054,7 +2057,7 @@ document.addEventListener('input',e=>{const t=e.target,id=t.id;
  if(isCI(t))showCl(t,false)});
 document.addEventListener('change',e=>{const t=e.target,d=t.dataset||{},c=curCart();
  if(d.lk){const L=new Set(locks());t.checked?L.add(d.lk):L.delete(d.lk);SET.lock=[...L];saveSet();const pk=privKey('cd');ui.unl=pk?{[pk]:true}:{};ui.curLock=pk;render();return}   // Cài đặt → Tab cần bảo mật
- if(d.pp&&INV[d.pp])setPaid(d.pp,num(t.value));
+ if(d.pp&&INV[d.pp]){const v=Math.max(0,num(t.value)),c=dv(d.pp);if(c&&c.paid!==v)setPaid(d.pp,v)}   // đã ghi khi gõ (payLive) → không vẽ lại, để nút vừa bấm (Lưu, +, −) không bị mất
  else if(d.rn!=null&&ui.rn){ui.rn.touched.add(d.rn);t.checked?ui.rn.off.delete(d.rn):ui.rn.off.add(d.rn);rnPrev()}
  else if(d.sp!=null&&ui.sp){const k=+d.sp;t.checked?ui.sp.add(k):ui.sp.delete(k);const m=$('[data-act=isplitok]');spSum(m&&m.dataset.v)}
  else if(d.ip){const [id,k]=d.ip.split(',');editInv(id,ls=>ls[+k].price=num(t.value))}
