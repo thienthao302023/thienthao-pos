@@ -1728,12 +1728,12 @@ function drawQR(x,s,bx,by,size){if(!window.QRGen)return 0;const q=new QRGen(-1,Q
 /* ---- Vẽ 1 tem trong khung W×H (điểm máy in) ---- */
 /* Bố cục tem mã vạch (chủ tiệm chốt 15/12/2026, "bản 2"):
    QR bên trái (~60% chiều cao tem), nhích vào trong 6 chấm (~0,75 mm) từ mép trái và mép trên để in không mất mép;
-   QR tự nhỏ lại nếu cần để mã vạch đủ chỗ.
+   (17/12/2026) QR LUÔN cùng kích thước (không co theo độ dài mã vạch) – QR quan trọng nhất.
    Bên phải QR: dòng chữ đầu tem, mã vạch, mã hàng. Mã vạch dài quá thì cắt ngay mép tem (không tràn sang tem kế bên).
    Dưới cùng: tên hàng cả bề ngang, tự xuống dòng + tự chọn cỡ chữ lớn nhất vừa khung. */
 function drawCell(x,c,W,H){x.fillStyle='#000';
  if(c.tpl==='text'){drawT(x,c.text,PS.fText,0,0,W,H,H);return}
- const f=PS.fBar,PD=6,S=Math.round(H*.6),mods=[...c128(c.code)].reduce((t,d)=>t+ +d,0),qs=Math.min(S-PD,Math.max(Math.round(H*.36),W-PD-8-mods)),
+ const f=PS.fBar,PD=6,S=Math.round(H*.6),qs=S-PD,
   q=drawQR(x,c.code,PD,PD+Math.floor((S-PD-qs)/2),qs),bx=q?PD+q+8:0,bw=W-bx;
  const hh=Math.round(S*.2);drawT(x,headTxt(),f,bx,0,bw,hh,hh);x.fillRect(bx,hh+1,bw,2);
  const by=hh+7,ct=Math.round(S*.22),bh=S-by-ct-2;
