@@ -2142,7 +2142,7 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset||{},c=curCar
  else if(d.rn!=null&&ui.rn){ui.rn.touched.add(d.rn);t.checked?ui.rn.off.delete(d.rn):ui.rn.off.add(d.rn);rnPrev()}
  else if(d.cs!=null&&ui.cs){const k=+d.cs;if(t.checked){const q=$(`[data-csq="${k}"]`);csQty(k,q?num(q.value):1e9)}else{ui.cs.s.delete(k);csSum()}}
  else if(d.csq!=null&&ui.cs){const n=csQty(+d.csq,num(t.value));if(n)t.value=n}
- else if(d.sp!=null&&ui.sp){const k=+d.sp;t.checked?ui.sp.add(k):ui.sp.delete(k);const m=$('[data-act=isplitok]');spSum(m&&m.dataset.v)}
+ else if(d.sp!=null&&ui.sp){const k=+d.sp;t.checked?ui.sp.add(k):ui.sp.delete(k);const m=$('[data-act=isplitcf]');spSum(m&&m.dataset.v)}
  else if(d.ip){const [id,k]=d.ip.split(',');editInv(id,ls=>ls[+k].price=num(t.value))}
  else if(t.id==='fl'){ui.impFile=t.files[0]||null}
  else if(d.ic)setCust(d.ic,t.value);
