@@ -1358,7 +1358,9 @@ A.csplitok=()=>{const c=csSrc();if(!c){closeM();return toast('Giỏ vừa thay �
 
 /* ---- Hóa đơn ---- */
 function dv(id){const b=INV[id];if(!b)return null;const dr=ui.dr&&ui.dr.id===id?ui.dr:null,lines=dr?dr.lines:(b.lines||[]);return {...b,lines,cust:dr&&dr.cust!=null?dr.cust:(b.cust||'Khách lẻ'),paid:dr?dr.paid:(b.paid||0),total:sum(lines,l=>l.price*l.qty),profit:sum(lines,lineProfit)}}
-function setDr(id,p){const d=dv(id);if(!d)return;ui.dr={id,lines:d.lines,paid:d.paid,cust:d.cust,...p};A.inv(id)}
+/* (17/12/2026) Ghi lại hóa đơn lúc bắt đầu sửa (ui.drB) để khi lưu biết máy khác có sửa chen vào không (A.dsaveok) */
+const invSig=i=>i?JSON.stringify([i.lines||[],i.paid||0,i.cust||'']):'',drBase=id=>{if(!ui.dr||ui.dr.id!==id)ui.drB={id,s:invSig(INV[id])}};
+function setDr(id,p){const d=dv(id);if(!d)return;drBase(id);ui.dr={id,lines:d.lines,paid:d.paid,cust:d.cust,...p};A.inv(id)}
 const setCust=(id,v)=>{const i=ipd(id),n=tcName(v)||'Khách lẻ';if(!i||i.cust===n)return;setDr(id,{cust:n})};
 /* Sửa được: đơn chờ gửi, hoặc đơn đã gửi khi đã bấm icon bút (ui.ie, chủ tiệm yêu cầu 16/12/2026) */
 const ipd=id=>INV[id]&&(INV[id].status==='pending'||ui.ie===id)?dv(id):null;
@@ -1382,14 +1384,15 @@ ${invNote(i)?`<div class="ntx" style="margin-top:6px"><small>Ghi chú</small><br
  :`<button class="btn p" data-act="billask" data-v="${E}">${ii(IC.rcpt)}In bill</button><button class="btn main" data-act="close">Đóng</button>`}</div></div>`}
 A.inv=id=>{const h=invHtml(id);if(h)M(h,'i:'+id)};
 A.iedon=id=>{ui.ie=id;A.inv(id)};
-A.ddisc=id=>{ui.dr=null;ui.ie=null;ui.pe=null;A.inv(id)};
+A.dsavefc=id=>{ui.drB=null;A.dsaveok(id)};
+A.ddisc=id=>{ui.dr=null;ui.drB=null;ui.ie=null;ui.pe=null;A.inv(id)};
 A.pe=id=>{ui.pe=ui.pe===id?null:id;A.inv(id)};
 A.pf=id=>{ui.pf=!ui.pf;A.inv(id)};
 /* Đổi "Khách trả" → vào bản nháp, bấm Lưu thay đổi. Nhập lần đầu (đơn đang 0đ) thì khi lưu không hỏi, không ghi nhật ký */
 function setPaid(id,v){if(INV[id])setDr(id,{paid:Math.max(0,v)})}
 /* Gõ ô Khách trả: ghi ngay vào bản nháp, KHÔNG vẽ lại cả bảng (vẽ lại/blur mỗi phím làm bàn phím Android mất số: gõ 1.400.000 ra 140, có lúc không hiện nút Lưu).
    Chỉ thay ô số tiền, dòng Tổng nợ, nút trả nhanh và hàng nút dưới (Lưu thay đổi / Hủy thay đổi) */
-function payLive(id,v){const d=dv(id),mb=$('#modal .mb');if(!d||!mb)return;ui.dr={id,lines:d.lines,paid:Math.max(0,v),cust:d.cust};const x=document.createElement('div');x.innerHTML=invHtml(id);['.g3','.tbar','.pbs','.mf'].forEach(k=>{const o=mb.querySelector(k),n=x.querySelector(k);if(o&&n)o.replaceWith(n)})}
+function payLive(id,v){const d=dv(id),mb=$('#modal .mb');if(!d||!mb)return;drBase(id);ui.dr={id,lines:d.lines,paid:Math.max(0,v),cust:d.cust};const x=document.createElement('div');x.innerHTML=invHtml(id);['.g3','.tbar','.pbs','.mf'].forEach(k=>{const o=mb.querySelector(k),n=x.querySelector(k);if(o&&n)o.replaceWith(n)})}
 /* Nút "Trả đơn này" / "Trả hết nợ": hỏi xác nhận số tiền trước */
 const payAmt=(id,k)=>{const i=dv(id),b=INV[id];if(!i)return null;const od=debtBefore(i.cust,id,b.ts);return k==='all1'?i.total:i.total+Math.max(0,od)};
 A.psetcf=v=>{const [id,k]=v.split(','),a=payAmt(id,k),i=dv(id);if(a==null)return;
@@ -1400,7 +1403,9 @@ A.pstep=v=>{const [id,s]=v.split(','),i=dv(id);if(i)setPaid(id,i.paid+Number(s))
 const chLog=(b,d)=>invDiff(b,d).filter(c=>!((b.paid||0)===0&&c.startsWith('Khách trả:')));
 A.dsave=id=>{const d=dv(id),b=INV[id];if(!d)return;if(!invDiff(b,d).length){ui.dr=null;A.inv(id);return toast('Không có thay đổi')}const ch=chLog(b,d);if(!ch.length)return A.dsaveok(id);
  M(`<h3>Xác nhận lưu thay đổi?</h3><div class="mu">${esc(b.cust||'Khách lẻ')} · ${dt(b.ts)}</div>${chgList(ch)}<div class="ac"><button class="btn" data-act="inv" data-v="${esc(id)}">Quay lại sửa</button><button class="btn p" data-act="dsaveok" data-v="${esc(id)}">Xác nhận lưu</button></div>`)};
-A.dsaveok=id=>{const d=dv(id),b=INV[id];if(!d)return;const ch=chLog(b,d);ui.dr=null;ui.ie=null;updInv(id,{lines:d.lines,total:d.total,profit:d.profit,paid:d.paid,cust:d.cust},ch);A.inv(id);toast('Đã lưu thay đổi')};
+A.dsaveok=async id=>{if(ui.drB&&ui.drB.id===id){const bs=ui.drB.s;if(DB&&!DB.qlen())await refreshInv(id);
+  if(INV[id]&&invSig(INV[id])!==bs)return M(`<h3>Hóa đơn vừa được sửa ở máy khác</h3><p>Trong lúc bạn sửa, hóa đơn của <b>${esc(INV[id].cust||'Khách lẻ')}</b> đã được đổi ở máy khác. Thay đổi của bạn <b>chưa lưu</b>.</p><p class="mu">Tải lại đơn để xem bản mới rồi sửa tiếp (bỏ thay đổi vừa làm), hoặc vẫn lưu đè bản của bạn lên.</p><div class="ac"><button class="btn" data-act="dsavefc" data-v="${esc(id)}">Vẫn lưu đè</button><button class="btn p" data-act="ddisc" data-v="${esc(id)}">Tải lại đơn</button></div>`)}
+ const d=dv(id),b=INV[id];if(!d)return;const ch=chLog(b,d);ui.drB=null;ui.dr=null;ui.ie=null;updInv(id,{lines:d.lines,total:d.total,profit:d.profit,paid:d.paid,cust:d.cust},ch);A.inv(id);toast('Đã lưu thay đổi')};
 A.iedit=v=>{const [id,k]=v.split(','),i=ipd(id),l=i&&i.lines[+k];if(l)lineEdit(l,['iesave',v],['inv',id],id)};
 A.iesave=v=>{const [id,k]=v.split(','),{price,qty}=leVal();editInv(id,ls=>{ls[+k].price=price;ls[+k].qty=qty})};
 A.iq=v=>{const [id,k,d]=v.split(',');editInv(id,ls=>ls[+k].qty=Math.max(1,ls[+k].qty+Number(d)))};
@@ -2200,7 +2205,7 @@ A.scanback=()=>ui.sb&&ui.sb('');
    ========================================================= */
 /* Chỉ đóng bảng khi nhấn VÀ thả chuột đều ở nền ngoài (bôi đen chữ lỡ kéo ra ngoài không bị đóng) */
 let downOut=false;document.addEventListener('pointerdown',e=>{downOut=e.target.id==='modal'},true);
-document.addEventListener('click',e=>{if(e.target.id==='modal'){const o=downOut;downOut=false;if(o&&!$('#modal [data-act="addok"]')){if($('#le_p')||$('#modal [data-act="dsave"]')||$('#modal [data-act="saveitem"]'))return;A.close()}return}const t=e.target.closest('[data-act]');if(t&&A[t.dataset.act]){e.preventDefault();A[t.dataset.act](t.dataset.v,t)}});
+document.addEventListener('click',e=>{if(e.target.id==='modal'){const o=downOut;downOut=false;if(o&&!$('#modal [data-act="addok"]')){if($('#le_p')||$('#modal [data-act="dsave"],#modal [data-act="dsavefc"]')||$('#modal [data-act="saveitem"]'))return;A.close()}return}const t=e.target.closest('[data-act]');if(t&&A[t.dataset.act]){e.preventDefault();A[t.dataset.act](t.dataset.v,t)}});
 ['mousedown','pointerdown'].forEach(ev=>document.addEventListener(ev,e=>{if(e.target.closest&&e.target.closest('.cl'))e.preventDefault()}));
 let qt=0;
 document.addEventListener('input',e=>{const t=e.target,id=t.id;
