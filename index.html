@@ -948,11 +948,16 @@ function closeM(){ui.ie=null;const m=$('#modal');m.hidden=true;m.classList.remov
 function fitVV(){const m=$('#modal'),v=window.visualViewport;if(!m||m.hidden||!v)return;const z=parseFloat(getComputedStyle(document.documentElement).zoom)||1;m.style.top=v.offsetTop/z+'px';m.style.height=v.height/z+'px';m.style.bottom='auto'}
 if(window.visualViewport){visualViewport.addEventListener('resize',fitVV);visualViewport.addEventListener('scroll',fitVV)}
 /* Ẩn bàn phím (nút ẩn phím / Quay lại) mà ô vẫn đang chọn → bỏ chọn ô để bảng về lại giữa (bỏ .kb), không nằm tụt dưới đáy (chủ tiệm báo 17/12/2026).
-   Nhận biết: vùng nhìn thấy cao lên > 100px và gần bằng chiều cao lớn nhất từng thấy (bàn phím đã đóng hẳn) */
-let vvH=0,vvMax=0;
-function kbOff(){const v=window.visualViewport;if(!v)return;const h=v.height;vvMax=Math.max(vvMax,h);
- if(vvH&&h>vvH+100&&h>=vvMax*.9&&matchMedia('(pointer:coarse)').matches){const a=document.activeElement,m=$('#modal');if(a&&m&&!m.hidden&&m.contains(a)&&/INPUT|TEXTAREA/.test(a.tagName))a.blur()}
- vvH=h}
+   Nhận biết: vùng nhìn thấy gần bằng chiều cao lớn nhất từng thấy = bàn phím đã đóng; thấp hơn hẳn = đang mở.
+   Bảng chỉ dời 1 lần, đúng lúc bàn phím mở/đóng xong (cùng lúc vùng nhìn thấy đổi cỡ) → không giật 2 nhịp */
+let vvMax=window.visualViewport?visualViewport.height:0;
+const kbUp=()=>!window.visualViewport||visualViewport.height<vvMax*.85;   // bàn phím đang mở (vùng nhìn thấy thấp hơn hẳn bình thường)
+/* Bảng sát ngay trên bàn phím; chỉ cuộn vừa đủ cho ô hiện ra (nearest). Ô ở phần dính trên/dưới (ô tìm In tem, Khách trả) không cuộn */
+function kbOn(t){$('#modal').classList.add('kb');if(!t.closest('.pqh,.ibot'))setTimeout(()=>t.scrollIntoView({block:'nearest',behavior:'smooth'}),250)}
+function kbOff(){const v=window.visualViewport;if(!v)return;const h=v.height;vvMax=Math.max(vvMax,h);if(!matchMedia('(pointer:coarse)').matches)return;
+ const a=document.activeElement,m=$('#modal'),inM=a&&m&&!m.hidden&&m.contains(a)&&/INPUT|TEXTAREA/.test(a.tagName);
+ if(h>=vvMax*.9){if(m&&m.classList.contains('kb')){m.classList.remove('kb');if(inM)a.blur()}}   // bàn phím đã đóng: bỏ .kb NGAY (không chờ focusout) + bỏ chọn ô
+ else if(h<vvMax*.85&&inM&&!m.classList.contains('kb'))kbOn(a)}   // bàn phím vừa mở xong
 if(window.visualViewport)visualViewport.addEventListener('resize',kbOff);
 const pick=t=>t.parentNode.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===t));
 
@@ -2078,7 +2083,7 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset||{},c=curCar
  else if(d.st){ui[d.st]=t.value;render()}});
 document.addEventListener('focusin',e=>{const t=e.target,m=$('#modal');
  if(isCI(t))showCl(t,true);
- if(!m.hidden&&m.contains(t)&&/INPUT|TEXTAREA/.test(t.tagName)&&matchMedia('(pointer:coarse)').matches){m.classList.add('kb');/* Chỉ cuộn vừa đủ cho ô hiện ra (nearest), không kéo ô lên đầu bảng. Ô ở phần dính trên/dưới (ô tìm In tem, Khách trả) không cuộn */if(!t.closest('.pqh,.ibot'))setTimeout(()=>t.scrollIntoView({block:'nearest',behavior:'smooth'}),250)}});
+ if(!m.hidden&&m.contains(t)&&/INPUT|TEXTAREA/.test(t.tagName)&&matchMedia('(pointer:coarse)').matches){/* Bàn phím đã mở sẵn (chuyển ô) → đặt bảng sát bàn phím ngay; chưa mở → chờ kbOff (lúc bàn phím mở xong) để bảng chỉ dời 1 lần, không giật */if(kbUp())kbOn(t)}});
 document.addEventListener('focusout',e=>{if(isCI(e.target)){const w=e.target.closest('.cw'),l=w&&w.querySelector('.cl');if(l)setTimeout(()=>{l.hidden=true},150)}
  setTimeout(()=>{const m=$('#modal'),a=document.activeElement;if(!(a&&m.contains(a)&&/INPUT|TEXTAREA/.test(a.tagName)))m.classList.remove('kb');if(dirty&&!a?.matches?.('input,select,textarea'))render()},200)});
 
