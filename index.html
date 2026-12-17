@@ -679,12 +679,16 @@ const IDB=(()=>{let dbp=null;const open=()=>dbp||(dbp=new Promise((ok,no)=>{cons
  return{get:k=>tx('readonly',st=>st.get(k)).catch(()=>null),set:(k,v)=>tx('readwrite',st=>st.put(v,k)).catch(()=>{}),clear:()=>tx('readwrite',st=>st.clear()).catch(()=>{})}})();
 function mkDB(){
  const T='docs',pend=new Map(),caches=new Map(),subs=new Set();
- const chk=r=>{if(r.error)throw r.error;return r};
+ const chk=r=>{if(r.error){try{r.error.status=r.status}catch(e){}throw r.error}return r};
  const eachCache=(n,f)=>(caches.get(n)||new Set()).forEach(f);
  const row=(name,d)=>({coll:name,id:d.id,data:d,ts:typeof d.ts==='number'?d.ts:null,updated_at:new Date().toISOString()});
  /* Hàng đợi ghi: mọi thay đổi được lưu trong máy (localStorage) cho tới khi Supabase nhận xong.
     Mất mạng / lỗi thì giữ lại và tự gửi lại; tải lại trang cũng không mất */
  let WQ=[];try{WQ=JSON.parse(localStorage.getItem('tt_wq')||'[]')}catch(e){}
+ /* (17/12/2026) Lệnh bị máy chủ từ chối hẳn (sai dữ liệu, không có quyền…) 3 lần thì để riêng vào tt_wqf, các lệnh sau vẫn gửi tiếp (trước đây 1 lệnh lỗi chặn cả hàng đợi).
+    Mất mạng / hết hạn đăng nhập / máy chủ bận thì KHÔNG tính, cứ chờ gửi lại như cũ. Xem/gửi lại/bỏ: bấm dòng trạng thái (A.wqf). */
+ let WF=[];try{WF=JSON.parse(localStorage.getItem('tt_wqf')||'[]')}catch(e){}
+ const fSave=()=>{try{localStorage.setItem('tt_wqf',JSON.stringify(WF))}catch(e){}},perm=e=>{const c=String(e&&e.code||''),st=e&&e.status;return [400,403,404,409,413,422].includes(st)||/^[0-9A-Z]{5}$/.test(c)};
  let qBusy=false,qErr=null;const qSave=()=>{try{localStorage.setItem('tt_wq',JSON.stringify(WQ))}catch(e){}},qNote=()=>{if(api.onq)api.onq()};
  WQ.forEach(o=>pend.set(o.coll+'/'+o.id,Infinity));
  async function run(o){const {coll:n,id}=o;
@@ -692,7 +696,9 @@ function mkDB(){
   else if(o.op==='update'){chk(await sb.rpc('doc_merge',{p_coll:n,p_id:id,p_patch:o.d}));eachCache(n,c=>{if(c.has(id))c.set(id,{...c.get(id),...o.d})})}
   else{chk(await sb.from(T).delete().eq('coll',n).eq('id',id));eachCache(n,c=>c.delete(id))}}
  async function flush(){if(qBusy||!WQ.length)return;qBusy=true;qNote();
-  try{while(WQ.length){const o=WQ[0];await run(o);WQ.shift();qSave();const k=o.coll+'/'+o.id;if(!WQ.some(x=>x.coll+'/'+x.id===k))pend.set(k,Date.now()+1500);qErr=null}}
+  try{while(WQ.length){const o=WQ[0];try{await run(o)}catch(e){if(!perm(e))throw e;o.er=String(e.message||e.code||e).slice(0,200);o.nf=(o.nf||0)+1;if(o.nf<3){qSave();throw e}
+    WQ.shift();qSave();o.ft=Date.now();WF.push(o);fSave();const k=o.coll+'/'+o.id;if(!WQ.some(x=>x.coll+'/'+x.id===k))pend.set(k,Date.now());continue}
+   WQ.shift();qSave();const k=o.coll+'/'+o.id;if(!WQ.some(x=>x.coll+'/'+x.id===k))pend.set(k,Date.now()+1500);qErr=null}}
   catch(e){qErr=e;throw e}finally{qBusy=false;qNote()}}
  function enq(o){pend.set(o.coll+'/'+o.id,Infinity);WQ.push(o);qSave();qNote();return flush()}
  function coll(name,cfg){cfg=cfg||{};return{
@@ -745,7 +751,7 @@ function mkDB(){
    return()=>{alive=false;subs.delete(sub);const cs=caches.get(name);if(cs)cs.delete(cache);sb.removeChannel(ch)};
   }
  }}
- const api={now:()=>Promise.all([...subs].map(x=>x.now())),qlen:()=>WQ.length,qerr:()=>qErr,qbusy:()=>qBusy,retry:()=>flush().catch(()=>{}),full:()=>subs.forEach(x=>x.full()),resync:()=>subs.forEach(x=>x.resync()),allLive:()=>[...subs].every(x=>x.live()),collection:n=>coll(n),bulk:async(name,docs)=>{chk(await sb.from(T).upsert(docs.map(d=>row(name,d))))}};
+ const api={now:()=>Promise.all([...subs].map(x=>x.now())),qlen:()=>WQ.length,qfail:()=>WF,fdrop:i=>{const o=WF.splice(i,1)[0];fSave();qNote();return o},fretry:i=>{const o=WF.splice(i,1)[0];fSave();if(o){delete o.nf;delete o.er;delete o.ft;enq(o).catch(()=>{})}return o},qerr:()=>qErr,qbusy:()=>qBusy,retry:()=>flush().catch(()=>{}),full:()=>subs.forEach(x=>x.full()),resync:()=>subs.forEach(x=>x.resync()),allLive:()=>[...subs].every(x=>x.live()),collection:n=>coll(n),bulk:async(name,docs)=>{chk(await sb.from(T).upsert(docs.map(d=>row(name,d))))}};
  return api;
 }
 function ensureLogin(){return new Promise(async res=>{
@@ -774,9 +780,10 @@ function ensureLogin(){return new Promise(async res=>{
  /* Dòng trạng thái: ưu tiên báo thay đổi chưa lưu lên máy chủ */
  let conn=null;const stUpd=()=>{const n=DB.qlen();
   if(n){st.textContent=DB.qerr()?`Chưa lưu lên máy chủ ${n} thay đổi · bấm thử lại`:`Đang lưu ${n} thay đổi…`;st.className='st'+(DB.qerr()?' bad':'')}
+  else if(DB.qfail().length){st.textContent=`${DB.qfail().length} thay đổi không gửi được · bấm để xem`;st.className='st bad'}
   else if(conn===true){st.innerHTML='Đã đồng bộ'+egTxt();st.className='st ok'}
   else{st.textContent=conn?'Mất kết nối'+(conn.m?': '+conn.m:''):'Đang đồng bộ…';st.className='st'}};
- DB.onq=stUpd;window.egRef=stUpd;setInterval(()=>{EG.push();stUpd()},15*60e3);setTimeout(()=>EG.push(),60e3);document.addEventListener('visibilitychange',()=>{if(document.hidden)EG.push()});st.onclick=()=>{DB.retry();resync&&resync(true)};
+ DB.onq=stUpd;window.egRef=stUpd;setInterval(()=>{EG.push();stUpd()},15*60e3);setTimeout(()=>EG.push(),60e3);document.addEventListener('visibilitychange',()=>{if(document.hidden)EG.push()});st.onclick=()=>{if(!DB.qlen()&&DB.qfail().length)return A.wqf();DB.retry();resync&&resync(true)};
  const ok=()=>{conn=true;stUpd()},er=e=>{const m=e&&(e.message||e.code)?String(e.message||e.code).slice(0,70):'';conn={m};stUpd();console.error('sync',e)};
  DB.retry();setInterval(()=>{if(DB.qlen()&&!DB.qbusy())DB.retry()},15000);
  DB.collection('it').onSnapshot(s=>{s.docChanges().forEach(c=>{const id=c.doc.id;if(c.type==='removed')delete OV[id];else{OV[id]=c.doc.data();nsSet(OV[id])}});rbItems()},er,()=>{if(!ui.ready){ui.ready=true;sched()}ok()});
@@ -1124,6 +1131,12 @@ A.accpwok=id=>{const u=(ui.accU||[]).find(x=>x.id===id),p=accPwGet();if(!u||p==n
 A.accemok=id=>{const u=(ui.accU||[]).find(x=>x.id===id),e=(($('#acc_e')||{}).value||'').trim().toLowerCase();if(!u)return;if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e))return accMsg('Email không hợp lệ');if(e===String(u.email).toLowerCase())return accMsg('Email chưa thay đổi');accDo({act:'update',id,email:e},'Đã đổi email','Đổi email: '+u.email+' → '+e)};
 A.accnewok=()=>{const e=(($('#acc_e')||{}).value||'').trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e))return accMsg('Email không hợp lệ');const p=accPwGet();if(p==null)return;accDo({act:'create',email:e,password:p},'Đã tạo tài khoản '+e,'Tạo tài khoản: '+e)};
 /* Phiên đăng nhập: xóa 1 máy / tất cả máy khác (phần chính ở mục "Phiên đăng nhập" đầu file) */
+/* Thay đổi bị máy chủ từ chối hẳn (17/12/2026): xem, gửi lại hoặc bỏ (danh sách nằm trong máy này, tt_wqf) */
+const WQN={it:'Hàng',inv:'Hóa đơn',carts:'Giỏ hàng',log:'Nhật ký',cfg:'Cài đặt',ncc:'Nợ NCC',nccg:'Ghi chép NCC',nh:'Nhập hàng'},wqTxt=o=>`${o.op==='delete'?'Xóa':o.op==='update'?'Sửa':'Lưu'} ${WQN[o.coll]||o.coll} · ${(o.d&&(o.d.name||o.d.cust))||o.id}`;
+A.wqf=()=>{const f=DB?DB.qfail():[];if(!f.length){closeM();return toast('Không còn thay đổi lỗi')}
+ M(`<h3>Thay đổi không gửi được</h3><div class="mu" style="margin-bottom:8px">Máy chủ từ chối các thay đổi dưới đây nên chúng chưa được lưu. Gửi lại có thể đè lên thay đổi mới hơn của cùng món/đơn, hãy xem kỹ trước.</div>${f.map((o,i)=>`<div class="row" style="cursor:default;align-items:center"><div class="g"><b>${esc(wqTxt(o))}</b><small>${o.ft?dt(o.ft)+' · ':''}${esc(o.er||'')}</small></div><button class="btn sm" data-act="wqre" data-v="${i}">Gửi lại</button><button class="btn sm d" data-act="wqdel" data-v="${i}">${ui.cd==='wqf:'+i?'Bấm lần nữa':ii(IC.trash)+'Bỏ'}</button></div>`).join('')}<div class="ac"><button class="btn" data-act="close">Đóng</button></div>`)};
+A.wqre=v=>{const o=DB.fretry(+v);if(o)toast('Đang gửi lại');A.wqf()};
+A.wqdel=v=>{if(!armDel('wqf:'+v,A.wqf))return;const o=DB.fdrop(+v);if(o)logAct({k:'cfg',name:'Thay đổi không gửi được',ch:['Bỏ: '+wqTxt(o)+(o.er?' ('+o.er+')':'')]});A.wqf()};
 A.sesdel=v=>{const x=v==='*'?null:SES.find(y=>y.id===v);if(v!=='*'&&!x)return;ui.sesDel=v;
  M(`<h3>Xóa phiên đăng nhập</h3><p>${x?`Đăng xuất <b>${esc(x.name||'máy')}</b>${x.email?' ('+esc(x.email)+')':''}.`:'Đăng xuất <b>tất cả máy khác</b>.'} Máy đó phải đăng nhập lại từ đầu (email và mật khẩu).</p>
 <label>Nhập mật khẩu để xác nhận</label><input id="ses_p" type="password" autocomplete="current-password" style="width:100%"><div id="ses_m" style="color:var(--bad);min-height:18px;font-size:13px;margin-top:4px"></div>
