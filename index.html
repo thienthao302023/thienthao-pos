@@ -766,7 +766,7 @@ function ensureLogin(){return new Promise(async res=>{
  const st=$('#st');
  try{sb=supabase.createClient(SB_URL,SB_KEY,{global:{fetch:egFetch},realtime:{transport:EgWS}})}catch(e){st.textContent='Lỗi tải thư viện';render();return}
  const ses=await ensureLogin();ui.email=(ses&&ses.user&&ses.user.email)||'';ui.me=ui.email.split('@')[0];
- DB=mkDB();ui.ready=true;st.textContent='Đang đồng bộ…';
+ DB=mkDB();st.textContent='Đang đồng bộ…';
  $('.hd').insertAdjacentHTML('beforeend',`<span style="display:flex;align-items:center"><input type="file" id="rs_f" accept=".json,.xlsx" hidden><button class="btn sm gear" id="pqb" data-act="pq" title="Danh sách in tem" aria-label="Danh sách in tem">${ico(IC.print)}<i id="pqn"></i></button><button class="btn sm gear" id="gear" data-act="tab" data-v="cfg" title="Hệ thống" aria-label="Hệ thống">${ico(IC.gear)}</button><button class="btn sm" id="lo">Thoát</button></span>`);pqBadge();
  $('#rs_f').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)restoreFile(f)};
  $('#lo').onclick=()=>{const n=DB?DB.qlen():0;M(`<h3>Thoát tài khoản?</h3><p>Lần sau phải đăng nhập lại, và máy sẽ tải lại toàn bộ dữ liệu.</p>${n?`<p style="color:var(--bad)">Còn ${n} thay đổi chưa lưu lên máy chủ. Thay đổi vẫn được giữ trong máy và sẽ gửi lên khi đăng nhập lại.</p>`:''}<div class="ac"><button class="btn" data-act="close">Ở lại</button><button class="btn d" data-act="logout">Thoát</button></div>`)};
@@ -778,7 +778,7 @@ function ensureLogin(){return new Promise(async res=>{
  DB.onq=stUpd;window.egRef=stUpd;setInterval(()=>{EG.push();stUpd()},15*60e3);setTimeout(()=>EG.push(),60e3);document.addEventListener('visibilitychange',()=>{if(document.hidden)EG.push()});st.onclick=()=>{DB.retry();resync&&resync(true)};
  const ok=()=>{conn=true;stUpd()},er=e=>{const m=e&&(e.message||e.code)?String(e.message||e.code).slice(0,70):'';conn={m};stUpd();console.error('sync',e)};
  DB.retry();setInterval(()=>{if(DB.qlen()&&!DB.qbusy())DB.retry()},15000);
- DB.collection('it').onSnapshot(s=>{s.docChanges().forEach(c=>{const id=c.doc.id;if(c.type==='removed')delete OV[id];else{OV[id]=c.doc.data();nsSet(OV[id])}});rbItems()},er,ok);
+ DB.collection('it').onSnapshot(s=>{s.docChanges().forEach(c=>{const id=c.doc.id;if(c.type==='removed')delete OV[id];else{OV[id]=c.doc.data();nsSet(OV[id])}});rbItems()},er,()=>{if(!ui.ready){ui.ready=true;sched()}ok()});
  DB.collection('log').orderBy('ts','desc').limit(500).onSnapshot(s=>{s.docChanges().forEach(c=>{const id=c.doc.id;S.log=S.log.filter(x=>x.id!==id);if(c.type!=='removed')S.log.push(c.doc.data())});if(LOGCUT)S.log=S.log.filter(e=>(e.ts||0)>=LOGCUT);S.log.sort((a,b)=>b.ts-a.ts);
   /* Hóa đơn bị xóa / gộp ở máy khác: dựa vào nhật ký để bỏ khỏi máy này (tải phần mới không thấy được dòng đã xóa) */
   logPrune();
@@ -888,7 +888,7 @@ function khoRecent(){const f=ui.kf==='new'?itCre:itEd,tk=phr(ui.q),all=[];for(co
  return kfChips()+`<div class="mu" style="margin:0 2px 4px">${all.length.toLocaleString('vi-VN')} mặt hàng ${ui.kf==='new'?'đã tạo':'đã sửa'} · mới nhất ở trên</div><div class="khh"><span>Mặt hàng</span><span>Giá gốc</span><span>Giá bán</span><span></span></div>`+out.map(([i,t])=>khRow(i,(ui.kf==='new'?'Tạo ':'Sửa ')+dt(t))).join('')+(all.length>out.length?moreBtn:'')}
 function itemRows(kho){
  if(kho&&ui.kf&&S.items.length)return khoRecent();
- if(!S.items.length)return ui.ready?empty('Chưa có hàng. Vào <b>Hệ thống → Kho</b> để thêm/import, hoặc<br><br><button class="btn p" data-act="seed">Nạp dữ liệu mẫu</button>'):empty('Đang tải…');
+ if(!S.items.length)return ui.ready?empty('Chưa có hàng. Vào <b>Hệ thống → Kho</b> để thêm/import.'):empty('Đang tải…');
  const {out,more}=matchItems(ui.lim);if(!out.length)return (kho?kfChips():'')+empty('Không tìm thấy');
  return (kho?kfChips():'')+`<div class="mu" style="margin:0 2px 4px">${S.items.length.toLocaleString('vi-VN')} mặt hàng</div>`+(kho?`<div class="khh"><span>Mặt hàng</span><span>Giá gốc</span><span>Giá bán</span><span></span></div>`:'')+out.map(i=>kho?khRow(i):`<div class="row" data-act="view" data-v="${esc(i.id)}"><div class="g"><b>${esc(i.name)}</b><small>${esc(i.code)}</small>${i.note?`<small class="knote">${ii(IC.note)}${esc(String(i.note).replace(/\s*\n\s*/g,' · '))}</small>`:''}</div><div class="p">${money(i.price)}</div><button class="btn sm p" data-act="add" data-v="${esc(i.id)}" aria-label="Thêm vào giỏ">+</button></div>`).join('')+(more?moreBtn:'')}
 function invRow(i,act,nm){const send=i.status==='pending',d=i.total-i.paid,E=esc(i.id);return `<div class="row inv" data-act="${typeof act==='string'?act:'inv'}" data-v="${E}"><div class="g"><b${nm?` class="hcn" data-act="hdcust" data-v="${esc(i.cust||'Khách lẻ')}"`:''}>${esc(i.cust)}</b><small>${dt(i.ts)}${send?'':' · <span class="sent">'+ii(IC.check)+'Đã gửi</span>'}</small>${invNote(i)?`<div class="nt">${ii(IC.note)}${esc(invNote(i))}</div>`:''}</div><div class="r2"><div class="p">${money(i.total)}</div>${i.paid>0&&i.paid===i.total?'<small class="pb ok">Trả đủ</small>':i.paid>0?`<small class="pb ${i.paid>i.total?'in':'wn'}">Trả: ${money(i.paid)}</small>`:d>0?'<small class="debt">Nợ</small>':''}</div>${send?`<button class="btn sm" data-act="sendbill" data-v="${E}">Gửi</button>`:`<button class="btn sm" style="opacity:.4" data-act="sendbill" data-v="${E}">Gửi</button>`}</div>`}
@@ -1659,11 +1659,6 @@ A.gdxup=async()=>{const f=$('#gx_f').files[0],del=$('#gx_del').checked,P=$('#gx_
  for(let i=0;i<all.length;i+=2000){const q=await sb.from('gia_de_xuat').upsert(all.slice(i,i+2000));if(q.error)return say('Lỗi tải lên: '+q.error.message);say(`Đang tải lên ${Math.min(i+2000,all.length).toLocaleString('vi-VN')} / ${all.length.toLocaleString('vi-VN')} mã…`)}
  if(del){say('Đang xóa giá đề xuất cũ…');const q=await sb.from('gia_de_xuat').delete().lt('updated_at',now);if(q.error)return say('Lỗi xóa giá đề xuất cũ: '+q.error.message)}
  GDX.clear();say(`Xong: ${all.length.toLocaleString('vi-VN')} mã đã được cập nhật.`);toast('Đã cập nhật bảng giá đề xuất')};
-A.seed=()=>{const D=[['NH-001','Nhớt Castrol Power1 10W40 0.8L',62000,85000],['BG-002','Bugi NGK CPR8EA',28000,45000],['LG-003','Lọc gió Wave Alpha',32000,55000],['MP-004','Má phanh trước Exciter 150',48000,80000],['XT-005','Xích tải DID 428 118 mắt',95000,150000],['LP-006','Lốp Michelin 80/90-17',280000,380000],['BD-007','Bóng đèn pha LED Winner',85000,140000],['AQ-008','Ắc quy GS GTZ5S',230000,320000],['NS-009','Bộ nhông sên dĩa Sirius',160000,240000],['DG-010','Dây ga Wave',18000,35000],['GK-011','Gương chiếu hậu Vision (cặp)',70000,120000],['CS-012','Cần số Exciter',55000,90000]].map(x=>({code:x[0],name:x[1],cost:x[2],price:x[3],sug:Math.round(x[2]*1.4/1000)*1000}));
- flush(D.map(setItem));const C=['Anh Hùng','Chị Lan','Tiệm sửa xe Bảy','Khách lẻ','Anh Tuấn'];
- for(let k=0;k<8;k++){const ts=Date.now()-k*7e7-k*36e5,lines=[];for(let j=0;j<2+k%3;j++){const it=D[(k*3+j*5)%D.length];lines.push({code:it.code,name:it.name,cost:it.cost,price:it.price+(k%2?2000:0),qty:1+(k+j)%3})}
-  const total=sum(lines,l=>l.price*l.qty),profit=sum(lines,lineProfit),no='HD'+dk(ts).replace(/-/g,'').slice(2)+'-D'+k;putInv({id:no,no,ts,cust:C[k%5],lines,total,profit,paid:k%3===1?Math.round(total/2/1000)*1000:total,status:k<2?'pending':'sent'})}
- toast('Đã nạp dữ liệu mẫu')};
 
 /* =========================================================
    6. IN BILL / BÁO GIÁ (ảnh PNG hoặc PDF để chia sẻ)
