@@ -1703,13 +1703,17 @@ let printing=false;
 const TFONTS=['Barlow Condensed','Barlow Semi Condensed','Barlow','Be Vietnam Pro','Open Sans','Oswald','Roboto Condensed'];
 async function tFont(f,txt){const id='gft_'+f.replace(/ /g,'_');if(!document.getElementById(id)){const l=document.createElement('link');l.id=id;l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+f.replace(/ /g,'+')+':wght@700&display=swap';document.head.appendChild(l);await new Promise(r=>{l.onload=r;l.onerror=r;setTimeout(r,5000)})}
  try{await document.fonts.load(`700 40px "${f}"`,(txt||'')+'AĂẮ0')}catch(e){}}
-function fitT(x,t,f,W,H,mx){const ps=String(t||'').split('\n').map(p=>p.trim()).filter(Boolean);if(!ps.length||W<4||H<4)return null;
+/* ex: đo đúng nét chữ thật (dấu tiếng Việt Ắ Ỗ, chân g ạ…) để không lấn ra ngoài khung – dùng cho tên hàng trên tem (17/12/2026) */
+function fitT(x,t,f,W,H,mx,ex){const wd=l=>{const m=x.measureText(l);return ex?Math.max(m.width,m.actualBoundingBoxLeft+m.actualBoundingBoxRight)+2:m.width},ps=String(t||'').split('\n').map(p=>p.trim()).filter(Boolean);if(!ps.length||W<4||H<4)return null;
  for(let s=Math.floor(Math.min(mx||H,H));s>=8;s--){x.font=`700 ${s}px "${f}"`;const lh=Math.ceil(s*1.16),L=[];
-  for(const p of ps){let l='';for(const w of p.split(/\s+/)){const q=l?l+' '+w:w;if(x.measureText(q).width>W&&l){L.push(l);l=w}else l=q}L.push(l)}
-  if(L.length*lh<=H&&L.every(l=>x.measureText(l).width<=W))return{s,lh,L}}
+  for(const p of ps){let l='';for(const w of p.split(/\s+/)){const q=l?l+' '+w:w;if(wd(q)>W&&l){L.push(l);l=w}else l=q}L.push(l)}
+  if(!L.every(l=>wd(l)<=W))continue;
+  if(!ex){if(L.length*lh<=H)return{s,lh,L};continue}
+  x.textBaseline='alphabetic';let a=0,d=0;for(const l of L){const m=x.measureText(l);a=Math.max(a,m.actualBoundingBoxAscent);d=Math.max(d,m.actualBoundingBoxDescent)}
+  if((L.length-1)*lh+a+d<=H)return{s,lh,L,a,d}}
  return{s:8,lh:10,L:ps}}
-function drawT(x,t,f,bx,by,W,H,mx){const r=fitT(x,t,f,W,H,mx);if(!r)return;x.font=`700 ${r.s}px "${f}"`;x.textAlign='center';x.textBaseline='middle';
- let y=by+(H-r.L.length*r.lh)/2+r.lh/2+r.s*.05;for(const l of r.L){x.fillText(l,bx+W/2,y,W);y+=r.lh}}
+function drawT(x,t,f,bx,by,W,H,mx,ex){const r=fitT(x,t,f,W,H,mx,ex);if(!r)return;x.font=`700 ${r.s}px "${f}"`;x.textAlign='center';
+ let y;if(r.a!=null){x.textBaseline='alphabetic';y=by+(H-((r.L.length-1)*r.lh+r.a+r.d))/2+r.a}else{x.textBaseline='middle';y=by+(H-r.L.length*r.lh)/2+r.lh/2+r.s*.05}for(const l of r.L){x.fillText(l,bx+W/2,y,W);y+=r.lh}}
 
 /* ---- Mã vạch CODE128 (tự chọn bộ B / C) ---- */
 const C128='212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 221312 231212 112232 122132 122231 113222 123122 123221 223211 221132 221231 213212 223112 312131 311222 321122 321221 312212 322112 322211 212123 212321 232121 111323 131123 131321 112313 132113 132311 211313 231113 231311 112133 112331 132131 113123 113321 133121 313121 211331 231131 213113 213311 213131 311123 311321 331121 312113 312311 332111 314111 221411 431111 111224 111422 121124 121421 141122 141221 112214 112412 122114 122411 142112 142211 241211 221114 413111 241112 134111 111242 121142 121241 114212 124112 124211 411212 421112 421211 212141 214121 412121 111143 111341 131141 114113 114311 411113 411311 113141 114131 311141 411131 211412 211214 211232 2331112'.split(' ');
@@ -1722,8 +1726,9 @@ function c128(s){s=String(s).replace(/[^\x20-\x7e]/g,'?');const dr=i=>{let j=i;w
  let ck=v[0];for(let k=1;k<v.length;k++)ck+=k*v[k];v.push(ck%103,106);return v.map(x=>C128[x]).join('')}
 function drawC128(x,s,bx,by,maxW,h){const p=c128(s),mods=[...p].reduce((t,d)=>t+ +d,0),m=Math.max(1,Math.min(3,Math.floor(maxW/mods)));
  let cx=bx+Math.max(0,Math.floor((maxW-mods*m)/2)),bar=true;for(const d of p){const w=+d*m;if(bar)x.fillRect(cx,by,w,h);cx+=w;bar=!bar}return mods<=maxW}
-function drawQR(x,s,bx,by,size){if(!window.QRGen)return 0;const q=new QRGen(-1,QRGen.ECL.M);q.addData(String(s));q.make();const n=q.getModuleCount(),m=Math.max(1,Math.floor(size/n)),sz=m*n,oy=by+Math.floor((size-sz)/2);
- for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))x.fillRect(bx+c*m,oy+r*m,m,m);return sz}
+/* (17/12/2026) QR luôn đúng cỡ size dù mã dài/ngắn: mép từng ô làm tròn tới chấm gần nhất (ô có thể chênh nhau 1 chấm) */
+function drawQR(x,s,bx,by,size){if(!window.QRGen)return 0;const q=new QRGen(-1,QRGen.ECL.M);q.addData(String(s));q.make();const n=q.getModuleCount(),e=i=>Math.round(i*size/n);
+ for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))x.fillRect(bx+e(c),by+e(r),e(c+1)-e(c),e(r+1)-e(r));return size}
 
 /* ---- Vẽ 1 tem trong khung W×H (điểm máy in) ---- */
 /* Bố cục tem mã vạch (chủ tiệm chốt 15/12/2026, "bản 2"):
@@ -1738,7 +1743,7 @@ function drawCell(x,c,W,H){x.fillStyle='#000';
  const hh=Math.round(S*.2);drawT(x,headTxt(),f,bx,0,bw,hh,hh);x.fillRect(bx,hh+1,bw,2);
  const by=hh+7,ct=Math.round(S*.22),bh=S-by-ct-2;
  x.save();x.beginPath();x.rect(bx,by,bw,S-by);x.clip();c._fit=drawC128(x,c.code,bx,by,bw,bh);drawT(x,c.code,f,bx,by+bh+2,bw,ct,ct);x.restore();
- x.fillRect(0,S+3,W,2);const y2=S+7;drawT(x,c.name,f,0,y2,W,H-y2,H-y2)}
+ x.fillRect(0,S+3,W,2);const y2=S+7;drawT(x,c.name,f,0,y2,W,H-y2,H-y2,1)}
 /* 1 hàng tem (cả khổ giấy), cells: mảng dài = số tem/hàng, null = để trống */
 function rowCv(p,cells){const W=Math.ceil(p.paper)*8,H=Math.round(p.h*8),cv=cvs(W,H),x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);const bh=H-2*p.py;
  cells.forEach((c,i)=>{if(!c)return;x.save();x.translate(p.x0+i*p.pitch,p.py+Math.round((+p.dy||0)*8));/* dy: dời nội dung xuống (mm, âm = lên) */x.beginPath();x.rect(0,0,p.aw,bh);x.clip();const r=+p.rot||0;
@@ -1777,7 +1782,7 @@ const errMsg=e=>e&&e.message==='Đã huỷ in'?'Đã huỷ in':'Lỗi in: '+(e&&
 /* ---- Xem trước ---- */
 function tInfo(p,n){const o=n%p.cols;return `${n} tem`+(p.cols>1?` → ${Math.ceil(n/p.cols)} hàng`+(o?` · <b style="color:var(--wn)">lẻ: ${p.cols-o} tem cuối bỏ trống</b>`:''):'')}
 function showPv(el,p,cells,n){const cv=rowCv(p,cells),o=cvs(cv.width,cv.height),x=o.getContext('2d');x.drawImage(cv,0,0);x.strokeStyle='#e5484d';x.setLineDash([6,4]);x.lineWidth=2;
- for(let i=0;i<p.cols;i++)x.strokeRect(p.x0+i*p.pitch+1,p.py+1,p.aw-2,p.h*8-2*p.py-2);o.className='tpvc';el.innerHTML='';el.appendChild(o);
+ for(let i=0;i<p.cols;i++)x.strokeRect(p.x0+i*p.pitch+1,p.py+Math.round((+p.dy||0)*8)+1,p.aw-2,p.h*8-2*p.py-2);/* khung đỏ dời theo dy như nội dung (17/12/2026) */o.className='tpvc';el.innerHTML='';el.appendChild(o);
  const d=document.createElement('div');d.className='mu';d.innerHTML=(n?tInfo(p,n)+'<br>':'')+'Khung đỏ là vùng in, không in ra.'+(cells.some(c=>c&&c._fit===false)?'<br><b style="color:var(--bad)">Mã hàng dài, mã vạch không vừa tem (có thể bị cắt). Mã QR vẫn quét được.</b>':'');el.appendChild(d)}
 const profSel=(id,v,on)=>`<select${id?` id="${id}"`:''} onchange="${on}" style="width:100%">${PS.profiles.map(p=>`<option value="${esc(p.id)}"${p.id===v?' selected':''}>${esc(p.name)}</option>`).join('')}</select>`;
 const prnSel=(id,t,v,on)=>`<select id="${id}" onchange="${on}" style="width:100%">${prns(t).map(p=>`<option value="${esc(p.id)}"${(v||PS.def[t])===p.id?' selected':''}>${esc(p.name)}</option>`).join('')}</select>`;
