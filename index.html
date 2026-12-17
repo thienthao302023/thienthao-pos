@@ -841,28 +841,37 @@ async function backupAll(){toast('Đang sao lưu…');let ok=false;try{
  const N=Object.values(m).sort((a,b)=>b['Công nợ']-a['Công nợ']),
   R=all.map(x=>({'Bảng':x.coll,'Mã':x.id,'Dữ liệu gốc (JSON)':JSON.stringify(x.data).slice(0,32000)})),
   nm='sao-luu-'+d.getUTCFullYear()+'-'+p2(d.getUTCMonth()+1)+'-'+p2(d.getUTCDate())+'-'+p2(d.getUTCHours())+p2(d.getUTCMinutes());
+ /* (17/12/2026) File .json đầy đủ (Excel cắt mỗi ô ở 32.000 ký tự → bản ghi dài bị hỏng). Khôi phục / kết sổ dùng file này; Excel để xem */
+ saveFile(nm+'.json',new Blob([JSON.stringify({app:'ttpos',at:Date.now(),rows:all})],{type:'application/json'}));ok=nm+'.json';
  try{await loadXlsx();const wb=XLSX.utils.book_new(),add=(n,r,w)=>{const ws=XLSX.utils.json_to_sheet(r);ws['!cols']=w.map(x=>({wch:x}));XLSX.utils.book_append_sheet(wb,ws,n)};
   add('Công nợ',N,[26,8,14,14,14]);add('Hóa đơn',I,[18,17,24,14,14,14,14,11,28]);add('Chi tiết hóa đơn',D,[18,17,24,14,36,9,13,13,14]);add('Hàng',H,[14,40,13,13,13,24]);
   {const nc=all.filter(x=>x.coll==='ncc'&&x.data&&!x.data.del).map(x=>x.data),nm2=Object.fromEntries(nc.map(c=>[c.id,c.name])),dd=v=>v?String(v).split('-').reverse().join('/'):'';
    if(nc.length){add('Nợ NCC',nc.map(c=>({'Công ty':c.name,'Điện thoại':c.phone||'','Tổng lấy hàng':c.lay||0,'Tổng đã trả':c.tra||0,'Còn nợ':(c.lay||0)-(c.tra||0),'Hạn trả':dd(c.due),'Ghi chú hạn trả':c.dueNote||''})),[28,14,15,15,15,11,30]);
     add('Ghi chép NCC',all.filter(x=>x.coll==='nccg'&&x.data).map(x=>x.data).sort((a,b)=>a.d<b.d?-1:1).map(e=>({'Công ty':nm2[e.ncc]||e.ncc,'Ngày':dd(e.d),'Loại':e.k==='lay'?'Lấy hàng':'Trả tiền','Số tiền':e.amt||0,'Ghi chú':e.note||''})),[28,11,10,15,40])}}
   add('Dữ liệu gốc',R,[10,22,80]);
-  saveFile(nm+'.xlsx',new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));ok=nm+'.xlsx'
+  saveFile(nm+'.xlsx',new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))
  }catch(e){const csv=rows=>{if(!rows.length)return '';const k=Object.keys(rows[0]);return k.join(',')+'\n'+rows.map(r=>k.map(c=>'"'+String(r[c]).replace(/"/g,'""')+'"').join(',')).join('\n')};saveFile(nm+'-congno.csv',new Blob(['﻿'+csv(N)],{type:'text/csv'}));saveFile(nm+'-hoadon.csv',new Blob(['﻿'+csv(I)],{type:'text/csv'}))}
  toast('Đã sao lưu '+all.length.toLocaleString('vi-VN')+' bản ghi')}catch(e){toast('Lỗi sao lưu: '+(e&&e.message||'?'))}return ok}
 async function restoreFile(file){try{let rows;
  if(/\.json$/i.test(file.name)){const j=JSON.parse(await file.text());rows=(j.rows||[]).map(r=>({coll:r.coll,id:String(r.id),data:r.data,ts:r.ts==null?null:r.ts}))}
- else{await loadXlsx();const wb=XLSX.read(await file.arrayBuffer(),{type:'array'}),ws=wb.Sheets['Dữ liệu gốc'];if(!ws)throw new Error('không thấy trang "Dữ liệu gốc"');rows=XLSX.utils.sheet_to_json(ws).map(r=>{const d=JSON.parse(r['Dữ liệu gốc (JSON)']);return{coll:r['Bảng'],id:String(r['Mã']),data:d,ts:typeof d.ts==='number'?d.ts:null}})}
+ else{await loadXlsx();const wb=XLSX.read(await file.arrayBuffer(),{type:'array'}),ws=wb.Sheets['Dữ liệu gốc'];if(!ws)throw new Error('không thấy trang "Dữ liệu gốc"');rows=XLSX.utils.sheet_to_json(ws).map(r=>{let d;try{d=JSON.parse(r['Dữ liệu gốc (JSON)'])}catch(e){throw new Error('dữ liệu trong file Excel bị cắt, hãy chọn file .json cùng tên')}return{coll:r['Bảng'],id:String(r['Mã']),data:d,ts:typeof d.ts==='number'?d.ts:null}})}
  rows=rows.filter(r=>r.coll&&r.id&&r.data&&!r.data.del);if(!rows.length)throw new Error('file không có dữ liệu');
  window.__rs=rows;const n=c=>rows.filter(r=>r.coll===c).length;
  M(`<h3>Khôi phục dữ liệu</h3><p>File có <b>${n('it').toLocaleString('vi-VN')}</b> mặt hàng và <b>${n('inv').toLocaleString('vi-VN')}</b> hóa đơn.</p><p style="color:var(--bad)"><b>Toàn bộ dữ liệu đang có trong app sẽ bị xóa</b> rồi thay bằng dữ liệu trong file này.</p><div class="ac"><button class="btn" data-act="close">Hủy</button><button class="btn d" id="rs_ok">Xóa và nạp</button></div>`);
  $('#rs_ok').onclick=restoreRun}catch(e){toast('File không hợp lệ: '+(e&&e.message||''))}}
-async function restoreRun(){const rows=window.__rs||[];closeM();M('<h3>Đang khôi phục…</h3><p id="rs_p">Đang xóa dữ liệu cũ…</p><p class="mu">Đừng đóng trang cho đến khi xong.</p>');
- try{const d=await sb.from('docs').delete().neq('coll','__none__');if(d.error)throw d.error;
-  for(let i=0;i<rows.length;i+=500){const r=await sb.from('docs').upsert(rows.slice(i,i+500).map(x=>({coll:x.coll,id:x.id,data:x.data,ts:x.ts,updated_at:new Date().toISOString()})));if(r.error)throw r.error;const p=$('#rs_p');if(p)p.textContent='Đã nạp '+Math.min(i+500,rows.length).toLocaleString('vi-VN')+' / '+rows.length.toLocaleString('vi-VN')}
-  try{await sb.from('docs').upsert([{coll:'log',id:'l'+Date.now().toString(36)+'rs',data:{id:'l'+Date.now().toString(36)+'rs',ts:Date.now(),by:ui.me||'',k:'imp',name:'Khôi phục từ file',ch:[`Nạp lại ${rows.length.toLocaleString('vi-VN')} bản ghi từ file sao lưu (xóa dữ liệu cũ)`]},ts:Date.now(),updated_at:new Date().toISOString()}])}catch(e){}
+/* (17/12/2026) Khôi phục an toàn: NẠP dữ liệu trong file trước, xong hết mới xóa các dòng không có trong file (trước đây xóa sạch trước → đứt mạng giữa chừng là mất dữ liệu).
+   Giữ cài đặt (cfg) đang có mà file không có (phiên đăng nhập, mốc egress…). Đọc danh sách dòng hiện có chỉ lấy coll,id (không lấy nội dung). */
+async function restoreRun(){const rows=window.__rs||[];closeM();M('<h3>Đang khôi phục…</h3><p id="rs_p">Đang nạp dữ liệu từ file…</p><p class="mu">Đừng đóng trang cho đến khi xong.</p>');
+ const pg=t=>{const p=$('#rs_p');if(p)p.textContent=t},N=n=>n.toLocaleString('vi-VN');
+ try{
+  for(let i=0;i<rows.length;i+=500){const r=await sb.from('docs').upsert(rows.slice(i,i+500).map(x=>({coll:x.coll,id:x.id,data:x.data,ts:x.ts,updated_at:new Date().toISOString()})));if(r.error)throw r.error;pg('Đã nạp '+N(Math.min(i+500,rows.length))+' / '+N(rows.length))}
+  pg('Đang dọn dữ liệu cũ không có trong file…');const keep=new Set(rows.map(x=>x.coll+'/'+x.id)),old=[];
+  for(let from=0;;from+=1000){const r=await sb.from('docs').select('coll,id').order('coll').order('id').range(from,from+999);if(r.error)throw r.error;old.push(...r.data);if(r.data.length<1000)break}
+  const gone={};old.forEach(x=>{if(x.coll!=='cfg'&&!keep.has(x.coll+'/'+x.id))(gone[x.coll]=gone[x.coll]||[]).push(x.id)});let nd=0;
+  for(const [c,ids] of Object.entries(gone))for(let n=0;n<ids.length;n+=200){const r=await sb.from('docs').delete().eq('coll',c).in('id',ids.slice(n,n+200));if(r.error)throw r.error;nd+=Math.min(200,ids.length-n);pg('Đã dọn '+N(nd)+' dòng cũ')}
+  try{await sb.from('docs').upsert([{coll:'log',id:'l'+Date.now().toString(36)+'rs',data:{id:'l'+Date.now().toString(36)+'rs',ts:Date.now(),by:ui.me||'',k:'imp',name:'Khôi phục từ file',ch:[`Nạp lại ${N(rows.length)} bản ghi từ file sao lưu, bỏ ${N(nd)} dòng không có trong file`]},ts:Date.now(),updated_at:new Date().toISOString()}])}catch(e){}
   await bumpEpoch();await IDB.clear();toast('Khôi phục xong');setTimeout(()=>location.reload(),900)
- }catch(e){closeM();toast('Lỗi khôi phục: '+(e&&e.message||'?'))}}
+ }catch(e){closeM();M(`<h3>Khôi phục chưa xong</h3><p>Lỗi: ${esc(e&&e.message||'?')}</p><p>Dữ liệu cũ chưa bị xóa. Kiểm tra mạng rồi bấm Khôi phục lại với cùng file.</p><div class="ac"><button class="btn" data-act="close">Đóng</button></div>`)}}
 
 /* =========================================================
    4. GIAO DIỆN CÁC TAB
@@ -977,7 +986,7 @@ cd(){const ch=(k,v,t)=>`<button class="btn chip ${String(SET[k])===String(v)?'on
 <div class="ac"><a class="btn" href="https://supabase.com/dashboard/org/_/usage" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">Mở trang Supabase</a><button class="btn p" data-act="egsave">Lưu số này</button></div></div>`})()
  +`<div class="mu" style="margin:8px 2px">Giao diện, phông chữ, cỡ chữ, tab mở app và tab cần bảo mật chỉ áp dụng cho máy này.</div>`},
 du(){const k=ksPlan(),y=vd().getUTCFullYear();
- return `<div class="card" style="padding:12px"><b style="font-size:15px">${ii(IC.save)}Sao lưu</b><div class="mu" style="margin:4px 0 8px">Tải toàn bộ dữ liệu (hàng, hóa đơn, công nợ, nợ NCC) về máy thành file Excel.</div><div class="ac" style="margin:0"><button class="btn p" data-act="bkup">Sao lưu ra Excel</button><button class="btn" data-act="rsup">${ii(IC.up)}Khôi phục từ file</button></div></div>
+ return `<div class="card" style="padding:12px"><b style="font-size:15px">${ii(IC.save)}Sao lưu</b><div class="mu" style="margin:4px 0 8px">Tải toàn bộ dữ liệu (hàng, hóa đơn, công nợ, nợ NCC) về máy: file <b>.json</b> (đầy đủ, dùng để khôi phục) và file <b>Excel</b> (để xem). Khôi phục nên chọn file .json.</div><div class="ac" style="margin:0"><button class="btn p" data-act="bkup">Sao lưu</button><button class="btn" data-act="rsup">${ii(IC.up)}Khôi phục từ file</button></div></div>
 <div class="card" style="padding:12px;margin-top:8px"><b style="font-size:15px">${ii(IC.book)}Kết sổ cuối năm</b><div class="mu" style="margin:4px 0 6px">Xóa các hóa đơn <b>đã gửi</b> để bắt đầu năm mới. Khách còn nợ sẽ có 1 hóa đơn <b>"Nợ cũ chuyển sang"</b> ghi đúng số tiền còn thiếu. Hóa đơn <b>chờ xử lý</b>, danh sách hàng và giá giữ nguyên.<br><b>Nợ NCC</b>: xóa lịch sử lấy hàng / trả tiền, công ty còn nợ có 1 dòng <b>"Nợ cũ chuyển sang"</b>; hạn trả và ghi chú giữ nguyên.</div>
 <div class="k" style="margin:6px 0"><div><small>Hóa đơn sẽ xóa</small><b>${k.del.length.toLocaleString('vi-VN')}</b></div><div><small>Khách còn nợ</small><b>${k.carry.length}</b></div><div><small>Tổng nợ chuyển sang</small><b>${money(sum(k.carry,x=>x[1]))}</b></div></div>
 ${k.carry.length?`<table>${k.carry.map(([c,d])=>`<tr><td>${esc(c)}</td><td class="r" style="color:${d<0?'var(--ok)':'var(--bad)'}">${money(d)}</td></tr>`).join('')}</table>`:''}
