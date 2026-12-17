@@ -382,7 +382,24 @@ html.ptr-on,html.ptr-on body{overscroll-behavior-y:contain}
 .g small.knote{display:block;color:var(--wn);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 #prt{display:none}
 @media print{@page{size:72mm auto;margin:0}html,body{margin:0!important;padding:0!important;background:#fff!important}body::before{display:none!important}body>*:not(#prt){display:none!important}#prt{display:block!important}#prt img{width:72mm;display:block}}
-#toast{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:8px 14px;border-radius:20px;z-index:30;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);width:max-content;max-width:calc(100vw - 32px);text-align:center;z-index:30;font-size:13.5px;opacity:0;transition:opacity .2s;pointer-events:none}
+/* Mẫu A (chủ tiệm chọn 17/12/2026): hộp xác nhận askOk + ô chọn selOpen (thay confirm() và danh sách chọn gốc của máy) */
+#pop{position:fixed;inset:0;z-index:26;touch-action:none;display:flex;align-items:center;justify-content:center;padding:calc(var(--sat) + 16px) 16px 16px;background:rgba(0,0,0,.45)}#pop[hidden]{display:none}
+.pcb,.pdd{width:100%;background:linear-gradient(var(--card),var(--card)),var(--bg);border-radius:22px;box-shadow:0 20px 50px rgba(0,0,0,.35);animation:pcin .15s ease-out}@keyframes pcin{from{transform:scale(.94);opacity:0}}
+.pcb{max-width:320px;padding:24px 18px 16px;text-align:center}
+.pcb .pci,.mb.mq .pci{width:56px;height:56px;border-radius:50%;background:color-mix(in srgb,var(--ac) 13%,var(--card));color:var(--ac);display:flex;align-items:center;justify-content:center;margin:0 auto 12px}.pcb .pci svg,.mb.mq .pci svg{width:28px;height:28px}
+.pcb b{font-size:18px;display:block}.pcb p{margin:6px 0 18px;color:var(--mu);font-size:14px}
+.pcbt,.mb.mq .ac{display:flex;gap:10px;margin-top:0}.pcbt button,.mb.mq .ac .btn{flex:1;min-width:0;border:0;border-radius:14px;background:color-mix(in srgb,var(--tx) 7%,var(--card));color:var(--tx);font:inherit;font-size:15.5px;font-weight:600;padding:13px 8px;cursor:pointer}
+.pcbt button:last-child,.mb.mq .ac .btn.p{background:var(--ac);color:var(--on)}.mb.mq .ac .btn.d{background:var(--bad);color:var(--on)}
+.mb.mq{max-width:340px;padding:22px 18px 16px;text-align:center;border-radius:22px}.mb.mq h3{font-size:18px}.mb.mq p{font-size:14px}.mb.mq>:nth-last-child(2){margin-bottom:16px}
+.pdd{max-width:420px;max-height:100%;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding-bottom:8px}
+.pdd h4{margin:0;padding:16px 18px 8px;font-size:16px;position:sticky;top:0;background:inherit;z-index:1}
+.pdg{font-size:11.5px;color:var(--mu);font-weight:600;text-transform:uppercase;letter-spacing:.04em;padding:12px 18px 4px}
+.pdo{display:flex;align-items:center;gap:10px;padding:11px 18px;font-size:15px;cursor:pointer;min-height:48px}.pdo .t{flex:1;min-width:0}.pdo .t b{display:block;font-weight:600}.pdo small{color:var(--mu);font-size:12.5px}.pdo .m{font-weight:600;white-space:nowrap}
+.pdo.on{background:color-mix(in srgb,var(--ac) 9%,var(--card))}.pdo.on svg{color:var(--ac)}.pdo.dis{opacity:.4;pointer-events:none}.pdo.hv{outline:2px solid var(--ac);outline-offset:-2px}.pdo svg{width:20px;height:20px;flex:none}
+.pcbt button:active,.mb.mq .ac .btn:active,.pdo:active{filter:brightness(.92)}
+:root[data-glass] .pcb,:root[data-glass] .pdd{background:rgb(24,26,34)}
+select{-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a9099' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;background-size:16px;padding-right:30px}select.on{border-color:var(--ac)}
 #toast.s{opacity:1}
 </style>
 </head>
@@ -391,6 +408,7 @@ html.ptr-on,html.ptr-on body{overscroll-behavior-y:contain}
 <div id="main"></div>
 <nav id="nav"></nav>
 <div id="modal" hidden></div>
+<div id="pop" hidden></div>
 <div id="login" hidden><form id="lg_f"><img src="icon-192.png" alt="Thiên Thảo" style="width:110px;height:110px;display:block;margin:0 auto 12px;border-radius:24px"><h2>Phụ tùng Thiên Thảo</h2><input id="lg_e" type="email" placeholder="Email" autocomplete="username" required><div style="position:relative"><input id="lg_p" type="password" placeholder="Mật khẩu" autocomplete="current-password" required style="width:100%;padding-right:44px"><button type="button" id="lg_eye" aria-label="Hiện mật khẩu" style="position:absolute;right:4px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;background:none;color:inherit;opacity:.7;cursor:pointer;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z"/></svg></button></div><label class="lg_r"><input type="checkbox" id="lg_r" checked>Ghi nhớ email và mật khẩu</label><div id="lg_m"></div><button class="btn p" id="lg_b" type="submit">Đăng nhập</button></form></div>
 <div id="toast"></div>
 <script>
@@ -458,6 +476,36 @@ const histBtn=(k,h)=>`<button class="btn sm" data-act="hs" data-v="${k}">${ui.hs
 const empty=m=>`<div class="em">${m}</div>`;
 const newNo=ts=>'HD'+dk(ts).replace(/-/g,'').slice(2)+'-'+ts.toString(36).slice(-4).toUpperCase();
 function toast(m){const t=$('#toast');t.textContent=m;t.className='s';clearTimeout(toast.t);toast.t=setTimeout(()=>t.className='',2200)}
+/* Mẫu A (chủ tiệm chọn 17/12/2026): hộp xác nhận askOk thay confirm() của máy; ô chọn selOpen thay danh sách chọn gốc của Android/iOS/PC.
+   <select> vẫn giữ nguyên trong trang (đọc .value, onchange như cũ), chỉ chặn bảng chọn gốc rồi mở bảng của app; chọn xong phát sự kiện change. */
+let popEnd=null,popSel=null;
+function popClose(v){const P=document.getElementById('pop');if(!P||P.hidden)return;P.hidden=true;P.className='';P.innerHTML='';if(popSel)popSel.classList.remove('on');popSel=null;const f=popEnd;popEnd=null;if(f)f(v)}
+function askOk(t,sub,ok,ic){return new Promise(r=>{popClose(false);const P=document.getElementById('pop');popEnd=r;P.className='pcf';
+ P.innerHTML=`<div class="pcb" role="alertdialog">${ic?`<div class="pci">${ico(ic)}</div>`:''}<b>${esc(t)}</b><p>${sub?esc(sub):''}</p><div class="pcbt"><button type="button" data-pv="0">Hủy</button><button type="button" data-pv="1">${esc(ok||'Đồng ý')}</button></div></div>`;P.hidden=false})}
+function selOpen(s){if(!s||s.disabled||s.multiple)return;popClose(false);const a=document.activeElement;if(a&&a!==s&&a.matches&&a.matches('input,textarea'))a.blur();
+ const o=x=>{const p=x.textContent.trim().split(' · '),ck=x.selected?ico(IC.check):'';
+  const t=p.length>=3&&/đ$/.test(p[p.length-1])?`<span class="t"><b>${esc(p[0])}</b><small>${esc(p.slice(1,-1).join(' · '))}</small></span><span class="m">${esc(p[p.length-1])}</span>`:`<span class="t">${esc(x.textContent.trim())}</span>`;
+  return `<div class="pdo${x.selected?' on':''}${x.disabled?' dis':''}" data-pi="${x.index}" role="option">${t}${ck}</div>`};
+ let h='';for(const c of s.children)h+=c.tagName==='OPTGROUP'?`<div class="pdg">${esc(c.label)}</div>`+[...c.children].map(o).join(''):o(c);
+ const P=document.getElementById('pop');const lb=s.previousElementSibling,tt=s.getAttribute('aria-label')||(lb&&lb.tagName==='LABEL'?lb.textContent.trim():'')||'Chọn';
+ P.className='psd';P.innerHTML=`<div class="pdd" role="listbox"><h4>${esc(tt)}</h4>${h}</div>`;P.hidden=false;popSel=s;s.classList.add('on');
+ const on=P.querySelector('.pdo.on');if(on)on.scrollIntoView({block:'nearest'})}
+function selPick(i){const s=popSel;popClose();if(!s||s.selectedIndex===i)return;s.selectedIndex=i;s.dispatchEvent(new Event('input',{bubbles:true}));s.dispatchEvent(new Event('change',{bubbles:true}))}
+(()=>{const P=document.getElementById('pop');let st=null;
+ P.addEventListener('click',e=>{const b=e.target.closest('[data-pv],[data-pi]');if(b&&b.dataset.pi!=null)return selPick(+b.dataset.pi);if(b)return popClose(b.dataset.pv==='1');if(e.target===P)popClose(false)});
+ const sel=e=>{const s=e.target&&e.target.closest&&e.target.closest('select');return s&&!s.disabled&&!s.multiple?s:null};
+ /* Cảm ứng: chặn ở touchend (vuốt cuộn qua ô chọn vẫn cuộn bình thường); chuột: chặn mousedown */
+ document.addEventListener('touchstart',e=>{const s=sel(e);st=s?{s,x:e.touches[0].clientX,y:e.touches[0].clientY}:null},{passive:true});
+ document.addEventListener('touchend',e=>{const o=st;st=null;if(!o||!e.cancelable)return;const t=e.changedTouches[0];if(Math.abs(t.clientX-o.x)>10||Math.abs(t.clientY-o.y)>10)return;e.preventDefault();selOpen(o.s)},{passive:false});
+ document.addEventListener('mousedown',e=>{const s=sel(e);if(!s||e.button)return;e.preventDefault();s.focus({preventScroll:true});selOpen(s)});
+ /* Bàn phím (PC): Esc = Hủy/đóng; Enter = đồng ý (trừ màn In tem vì súng bắn mã gửi Enter); lên/xuống chọn dòng. Bảng đang mở thì nuốt phím để không bấm nhầm nút phía sau */
+ addEventListener('keydown',e=>{if(P.hidden){const s=sel(e);if(s&&(e.key===' '||(e.altKey&&e.key==='ArrowDown'))){e.preventDefault();selOpen(s)}return}
+  e.preventDefault();e.stopPropagation();if(e.key==='Escape')return popClose(false);
+  if(P.classList.contains('pcf')){if(e.key==='Enter'&&!e.repeat&&!document.querySelector('#modal:not([hidden]) #pq_q,#modal:not([hidden]) [id^="pq_"],#modal:not([hidden]) [data-act^="pq"],#modal:not([hidden]) [data-act^="pt"]'))popClose(true);return}
+  const it=[...P.querySelectorAll('.pdo:not(.dis)')],k=Math.max(it.findIndex(x=>x.classList.contains('hv')),-1),c=k<0?it.findIndex(x=>x.classList.contains('on')):k;
+  if(e.key==='Enter'&&it[c])return selPick(+it[c].dataset.pi);
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){const n=Math.min(Math.max(c+(e.key==='ArrowDown'?1:-1),0),it.length-1);it.forEach(x=>x.classList.remove('hv'));if(it[n]){it[n].classList.add('hv');it[n].scrollIntoView({block:'nearest'})}}},true);
+})();
 function saveFile(name,data){const b=data instanceof Blob?data:new Blob([data]),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000)}
 const loadScript=(test,src)=>test()?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=no;document.head.appendChild(e)});
 const loadXlsx=()=>loadScript(()=>window.XLSX,'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');
@@ -944,8 +992,8 @@ top(){const n=Date.now();let f;
 const A={};
 let scn=null;
 /* k: khóa của bảng; vẽ lại cùng một bảng (vd bấm +/− trong đơn) thì giữ nguyên vị trí cuộn, không nhảy lên đầu */
-const M=(h,k)=>{const m=$('#modal'),ob=m.hidden?null:m.querySelector('.mb'),st=k&&ob&&ob.dataset.k===k?ob.scrollTop:0;m.innerHTML=`<div class="mb"${k?` data-k="${esc(k)}"`:''}>${h}</div>`;m.hidden=false;ui.mv=null;document.body.classList.add('mo');fitVV();if(st)m.querySelector('.mb').scrollTop=st};
-function closeM(){ui.ie=null;const m=$('#modal');m.hidden=true;m.classList.remove('kb');m.style.top=m.style.height=m.style.bottom='';document.body.classList.remove('mo');ui.cd=null;ui.dr=null;ui.mv=null;ui.autoSend=false;ui.hs=null;ui.pf=false;ui.eye=false;/* ui.ny (bảng phụ giá niêm yết) nhớ đóng/mở trong phiên, không trả về */if(scn){const s=scn;scn=null;s.stop().then(()=>s.clear()).catch(()=>{})}}
+const M=(h,k)=>{const m=$('#modal'),ob=m.hidden?null:m.querySelector('.mb'),st=k&&ob&&ob.dataset.k===k?ob.scrollTop:0;m.innerHTML=`<div class="mb"${k?` data-k="${esc(k)}"`:''}>${h}</div>`;{const b=m.firstElementChild,t=b.querySelector('h3');if(t&&/\?\s*$/.test(t.textContent)&&b.lastElementChild.matches('.ac')&&!b.querySelector('input,select,textarea,label,table,ul,.chg')&&b.textContent.length<320)b.classList.add('mq')}m.hidden=false;ui.mv=null;document.body.classList.add('mo');fitVV();if(st)m.querySelector('.mb').scrollTop=st};
+function closeM(){popClose(false);ui.ie=null;const m=$('#modal');m.hidden=true;m.classList.remove('kb');m.style.top=m.style.height=m.style.bottom='';document.body.classList.remove('mo');ui.cd=null;ui.dr=null;ui.mv=null;ui.autoSend=false;ui.hs=null;ui.pf=false;ui.eye=false;/* ui.ny (bảng phụ giá niêm yết) nhớ đóng/mở trong phiên, không trả về */if(scn){const s=scn;scn=null;s.stop().then(()=>s.clear()).catch(()=>{})}}
 function fitVV(){const m=$('#modal'),v=window.visualViewport;if(!m||m.hidden||!v)return;mbMark();const z=parseFloat(getComputedStyle(document.documentElement).zoom)||1;m.style.top=v.offsetTop/z+'px';m.style.height=v.height/z+'px';m.style.bottom='auto'}
 if(window.visualViewport){visualViewport.addEventListener('resize',fitVV);visualViewport.addEventListener('scroll',fitVV)}
 /* Ẩn bàn phím (nút ẩn phím / Quay lại) mà ô vẫn đang chọn → bỏ chọn ô để bảng về lại giữa (bỏ .kb), không nằm tụt dưới đáy (chủ tiệm báo 17/12/2026).
@@ -1801,7 +1849,7 @@ async function prepTem(cells){const t=cells.filter(Boolean);if(t.some(c=>c.tpl!=
 async function prnSend(pr,bytes,type,what){if(!PRN)throw new Error('Chỉ in được trong app Android hoặc app máy tính (trình duyệt không kết nối được máy in)');
  if(!pr)throw new Error('Chưa cài máy in (Hệ thống → Máy in)');if(pr.type!==type)throw new Error('Sai loại máy in');
  /* Chủ tiệm yêu cầu 16/12/2026: in bất cứ thứ gì (bill, tem, tên, in thử) đều phải hỏi xác nhận trước */
- if(!confirm('In '+(what||(type==='bill'?'bill':'tem'))+' tới máy '+(pr.name||'in')+'?'))throw new Error('Đã huỷ in');
+ if(!await askOk('In '+(what||(type==='bill'?'bill':'tem'))+'?','Gửi tới '+(pr.name||'máy in'),'In',IC.print))throw new Error('Đã huỷ in');
  if(pr.conn==='bt'){if(DESK)throw new Error('App máy tính chỉ in qua mạng LAN. Sửa máy in sang kết nối Mạng LAN (IP)');if(!pr.addr)throw new Error('Máy in Bluetooth chưa chọn thiết bị');return natv('send',{conn:'bt',address:pr.addr,data:b64(bytes)})}
  const h=(pr.host||'').trim();if(!h)throw new Error('Máy in chưa có địa chỉ IP');
  if(PS.printers.some(o=>o!==pr&&o.type!==pr.type&&o.conn!=='bt'&&(o.host||'').trim()===h))throw new Error('IP '+h+' đang được đặt cho cả máy bill và máy tem. Sửa lại trong Hệ thống → Máy in');
@@ -2312,6 +2360,7 @@ function navGo(t,sb){ui.ncs=null;ui.hc=null;ui.tab=t;if(sb){ui.sub=sb;ui.gs[t]=s
 (()=>{const m=$('#modal');let pushed=false,skip=false,lastBack=0;
  /* Một bước quay lại. Trả về false khi nên thoát app (bấm lần 2 trong 2 giây ở tab Hàng). */
  const step=()=>{
+  if(!document.getElementById('pop').hidden){popClose(false);return true}
   if(!m.hidden){const q=[...m.querySelectorAll('.btn[data-act]')].find(b=>b.dataset.act!=='close'&&/^Quay lại/.test(b.textContent.trim()));if(q)q.click();else A.close();return true}
   if(ui.tab==='bao'&&ui.sub==='ncc'&&ui.ncs){ui.ncs=null;render();scrollTo(0,0);return true}
   if(ui.hc){ui.hc=null;render();scrollTo(0,0);return true}
