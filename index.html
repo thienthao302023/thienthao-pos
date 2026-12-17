@@ -494,7 +494,8 @@ const chgList=ch=>`<ul class="chg">${ch.map(c=>`<li>${esc(c)}</li>`).join('')}</
 const histHtml=h=>h&&h.length?`<div class="hsl">${h.slice().reverse().map(e=>`<div class="hs"><small>${dt(e.ts)}${e.by?' · '+esc(e.by):''}</small><ul>${(e.ch||[]).map(c=>`<li>${esc(c)}</li>`).join('')}</ul></div>`).join('')}</div>`:'<div class="mu" style="margin-top:4px">Chưa có thay đổi nào</div>';
 const histBtn=(k,h)=>`<button class="btn sm" data-act="hs" data-v="${k}">${ui.hs===k?ii(IC.eyeOff)+'Ẩn lịch sử':ii(IC.hist)+'Lịch sử'}${h&&h.length?' ('+h.length+')':''}</button>`;
 const empty=m=>`<div class="em">${m}</div>`;
-const newNo=ts=>'HD'+dk(ts).replace(/-/g,'').slice(2)+'-'+ts.toString(36).slice(-4).toUpperCase();
+/* Mã hóa đơn: HDyymmdd-xxxx + 2 ký tự ngẫu nhiên (17/12/2026: 4 ký tự theo giờ lặp lại mỗi ~28 phút → 2 đơn cùng ngày có thể trùng mã, đơn sau ghi đè đơn trước). Trùng đơn đang có thì tạo mã khác. Mã đơn cũ giữ nguyên. */
+const newNo=ts=>{const b='HD'+dk(ts).replace(/-/g,'').slice(2)+'-'+ts.toString(36).slice(-4).toUpperCase();let no;do no=b+Math.random().toString(36).slice(2,4).toUpperCase().padEnd(2,'0');while(INV[no]);return no};
 function toast(m){const t=$('#toast');t.textContent=m;t.className='s';clearTimeout(toast.t);toast.t=setTimeout(()=>t.className='',2200)}
 /* Mẫu A (chủ tiệm chọn 17/12/2026): hộp xác nhận askOk thay confirm() của máy; ô chọn selOpen thay danh sách chọn gốc của Android/iOS/PC.
    <select> vẫn giữ nguyên trong trang (đọc .value, onchange như cũ), chỉ chặn bảng chọn gốc rồi mở bảng của app; chọn xong phát sự kiện change. */
