@@ -1017,6 +1017,8 @@ loi(){const m=ui.lm;let a;
  else if(m==='day')a=S.inv.filter(i=>dk(i.ts)===ui.d1);
  else if(m==='range')a=S.inv.filter(i=>dk(i.ts)>=ui.d1&&dk(i.ts)<=ui.d2);
  else a=S.inv.filter(i=>dk(i.ts).slice(0,7)===ui.mo);
+ /* (17/12/2026) Đơn không có sản phẩm (Nợ cũ chuyển sang khi kết sổ, Trả tiền) không phải bán hàng → không tính doanh thu / giá vốn / số đơn */
+ if(m!=='inv')a=a.filter(i=>(i.lines||[]).length);
  const opt=(v,t)=>`<option value="${v}"${m===v?' selected':''}>${t}</option>`;
  const sel=`<div class="bar"><select data-st="lm">${opt('day','Theo ngày')}${opt('range','Từ ngày đến ngày')}${opt('month','Theo tháng')}${opt('inv','Một hóa đơn')}</select>`+
  (m==='day'?`<input type="date" data-st="d1" value="${ui.d1}">`:m==='range'?`<input type="date" data-st="d1" value="${ui.d1}"><input type="date" data-st="d2" value="${ui.d2}">`:m==='month'?`<input type="month" data-st="mo" value="${ui.mo}">`:`<select data-st="ino">${S.inv.slice(0,100).map(i=>`<option value="${esc(i.id)}"${a[0]&&a[0].id===i.id?' selected':''}>${dt(i.ts)} · ${esc(i.cust)}</option>`).join('')}</select>`)+'</div>';
