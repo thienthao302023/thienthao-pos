@@ -11,7 +11,8 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.min.js"></script>
+<!-- Thư viện Supabase để ngay trong repo (17/12/2026), không phụ thuộc trang ngoài; bản 2.58.0 lấy từ npm -->
+<script src="lib/supabase-2.58.0.js"></script>
 <style>
 /* =========================================================
    1. MÀU SẮC (sáng / tối)
@@ -43,7 +44,8 @@ td.r,th.r{text-align:right}
 .st::before{content:"●";color:var(--wn);margin-right:4px}
 .st.ok::before{color:var(--ok)}
 .st.bad{color:#fca5a5;cursor:pointer}.st.bad::before{color:var(--bad)}
-#upd{border:0;font-family:inherit;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;position:fixed;left:50%;top:calc(var(--sat) + 8px);transform:translateX(-50%);z-index:45;background:var(--ok);color:#fff;font-weight:700;font-size:13px;padding:8px 14px;border-radius:20px;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer;white-space:nowrap}
+#upd,#clk{border:0;font-family:inherit;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;position:fixed;left:50%;top:calc(var(--sat) + 8px);transform:translateX(-50%);z-index:45;background:var(--ok);color:#fff;font-weight:700;font-size:13px;padding:8px 14px;border-radius:20px;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer;white-space:nowrap}
+#clk{background:var(--bad);top:calc(var(--sat) + 48px)}
 #sub{padding:0 12px 8px;max-width:960px;margin:auto}
 #sub .seg{display:flex;gap:3px;background:rgba(255,255,255,.08);border-radius:11px;padding:3px;margin-bottom:7px}
 #sub .seg button{flex:1;border:0;background:none;color:#c9cdd2;font:inherit;font-size:13.5px;font-weight:600;padding:6px 0;border-radius:8px;cursor:pointer}
@@ -445,9 +447,11 @@ const money=n=>Math.round(n||0).toLocaleString('vi-VN')+'đ';
 const fmt=n=>Number(n||0).toLocaleString('vi-VN');
 const num=s=>Number(String(s??'').replace(/[^\d-]/g,''))||0;
 const p2=n=>String(n).padStart(2,'0');
-const dk=t=>{const d=new Date(t);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
-const dt=t=>{const d=new Date(t);return p2(d.getHours())+':'+p2(d.getMinutes())+' '+p2(d.getDate())+'/'+p2(d.getMonth()+1)+'/'+String(d.getFullYear()).slice(2)};
-const dd=t=>new Date(t).toLocaleDateString('vi-VN',{day:'2-digit',month:'2-digit'});
+/* (17/12/2026) Ngày giờ LUÔN theo giờ Việt Nam (UTC+7), không phụ thuộc múi giờ cài trên máy: vd(t) dời +7 tiếng rồi đọc bằng getUTC* */
+const vd=t=>new Date((t==null?Date.now():+t)+252e5);
+const dk=t=>{const d=vd(t);return d.getUTCFullYear()+'-'+p2(d.getUTCMonth()+1)+'-'+p2(d.getUTCDate())};
+const dt=t=>{const d=vd(t);return p2(d.getUTCHours())+':'+p2(d.getUTCMinutes())+' '+p2(d.getUTCDate())+'/'+p2(d.getUTCMonth()+1)+'/'+String(d.getUTCFullYear()).slice(2)};
+const dd=t=>{const d=vd(t);return p2(d.getUTCDate())+'/'+p2(d.getUTCMonth()+1)};
 const nrm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
 /* Tìm đúng cụm từ (không phân biệt hoa/thường, có dấu/không dấu) */
 const phr=q=>nrm(q).trim().replace(/\s+/g,' ');
@@ -494,7 +498,8 @@ const chgList=ch=>`<ul class="chg">${ch.map(c=>`<li>${esc(c)}</li>`).join('')}</
 const histHtml=h=>h&&h.length?`<div class="hsl">${h.slice().reverse().map(e=>`<div class="hs"><small>${dt(e.ts)}${e.by?' · '+esc(e.by):''}</small><ul>${(e.ch||[]).map(c=>`<li>${esc(c)}</li>`).join('')}</ul></div>`).join('')}</div>`:'<div class="mu" style="margin-top:4px">Chưa có thay đổi nào</div>';
 const histBtn=(k,h)=>`<button class="btn sm" data-act="hs" data-v="${k}">${ui.hs===k?ii(IC.eyeOff)+'Ẩn lịch sử':ii(IC.hist)+'Lịch sử'}${h&&h.length?' ('+h.length+')':''}</button>`;
 const empty=m=>`<div class="em">${m}</div>`;
-const newNo=ts=>'HD'+dk(ts).replace(/-/g,'').slice(2)+'-'+ts.toString(36).slice(-4).toUpperCase();
+/* Mã hóa đơn: HDyymmdd-xxxx + 2 ký tự ngẫu nhiên (17/12/2026: 4 ký tự theo giờ lặp lại mỗi ~28 phút → 2 đơn cùng ngày có thể trùng mã, đơn sau ghi đè đơn trước). Trùng đơn đang có thì tạo mã khác. Mã đơn cũ giữ nguyên. */
+const newNo=ts=>{const b='HD'+dk(ts).replace(/-/g,'').slice(2)+'-'+ts.toString(36).slice(-4).toUpperCase();let no;do no=b+Math.random().toString(36).slice(2,4).toUpperCase().padEnd(2,'0');while(INV[no]);return no};
 function toast(m){const t=$('#toast');t.textContent=m;t.className='s';clearTimeout(toast.t);toast.t=setTimeout(()=>t.className='',2200)}
 /* Mẫu A (chủ tiệm chọn 17/12/2026): hộp xác nhận askOk thay confirm() của máy; ô chọn selOpen thay danh sách chọn gốc của Android/iOS/PC.
    <select> vẫn giữ nguyên trong trang (đọc .value, onchange như cũ), chỉ chặn bảng chọn gốc rồi mở bảng của app; chọn xong phát sự kiện change. */
@@ -678,12 +683,16 @@ const IDB=(()=>{let dbp=null;const open=()=>dbp||(dbp=new Promise((ok,no)=>{cons
  return{get:k=>tx('readonly',st=>st.get(k)).catch(()=>null),set:(k,v)=>tx('readwrite',st=>st.put(v,k)).catch(()=>{}),clear:()=>tx('readwrite',st=>st.clear()).catch(()=>{})}})();
 function mkDB(){
  const T='docs',pend=new Map(),caches=new Map(),subs=new Set();
- const chk=r=>{if(r.error)throw r.error;return r};
+ const chk=r=>{if(r.error){try{r.error.status=r.status}catch(e){}throw r.error}return r};
  const eachCache=(n,f)=>(caches.get(n)||new Set()).forEach(f);
  const row=(name,d)=>({coll:name,id:d.id,data:d,ts:typeof d.ts==='number'?d.ts:null,updated_at:new Date().toISOString()});
  /* Hàng đợi ghi: mọi thay đổi được lưu trong máy (localStorage) cho tới khi Supabase nhận xong.
     Mất mạng / lỗi thì giữ lại và tự gửi lại; tải lại trang cũng không mất */
  let WQ=[];try{WQ=JSON.parse(localStorage.getItem('tt_wq')||'[]')}catch(e){}
+ /* (17/12/2026) Lệnh bị máy chủ từ chối hẳn (sai dữ liệu, không có quyền…) 3 lần thì để riêng vào tt_wqf, các lệnh sau vẫn gửi tiếp (trước đây 1 lệnh lỗi chặn cả hàng đợi).
+    Mất mạng / hết hạn đăng nhập / máy chủ bận thì KHÔNG tính, cứ chờ gửi lại như cũ. Xem/gửi lại/bỏ: bấm dòng trạng thái (A.wqf). */
+ let WF=[];try{WF=JSON.parse(localStorage.getItem('tt_wqf')||'[]')}catch(e){}
+ const fSave=()=>{try{localStorage.setItem('tt_wqf',JSON.stringify(WF))}catch(e){}},perm=e=>{const c=String(e&&e.code||''),st=e&&e.status;return [400,403,404,409,413,422].includes(st)||/^[0-9A-Z]{5}$/.test(c)};
  let qBusy=false,qErr=null;const qSave=()=>{try{localStorage.setItem('tt_wq',JSON.stringify(WQ))}catch(e){}},qNote=()=>{if(api.onq)api.onq()};
  WQ.forEach(o=>pend.set(o.coll+'/'+o.id,Infinity));
  async function run(o){const {coll:n,id}=o;
@@ -691,7 +700,9 @@ function mkDB(){
   else if(o.op==='update'){chk(await sb.rpc('doc_merge',{p_coll:n,p_id:id,p_patch:o.d}));eachCache(n,c=>{if(c.has(id))c.set(id,{...c.get(id),...o.d})})}
   else{chk(await sb.from(T).delete().eq('coll',n).eq('id',id));eachCache(n,c=>c.delete(id))}}
  async function flush(){if(qBusy||!WQ.length)return;qBusy=true;qNote();
-  try{while(WQ.length){const o=WQ[0];await run(o);WQ.shift();qSave();const k=o.coll+'/'+o.id;if(!WQ.some(x=>x.coll+'/'+x.id===k))pend.set(k,Date.now()+1500);qErr=null}}
+  try{while(WQ.length){const o=WQ[0];try{await run(o)}catch(e){if(!perm(e))throw e;o.er=String(e.message||e.code||e).slice(0,200);o.nf=(o.nf||0)+1;if(o.nf<3){qSave();throw e}
+    WQ.shift();qSave();o.ft=Date.now();WF.push(o);fSave();const k=o.coll+'/'+o.id;if(!WQ.some(x=>x.coll+'/'+x.id===k))pend.set(k,Date.now());continue}
+   WQ.shift();qSave();const k=o.coll+'/'+o.id;if(!WQ.some(x=>x.coll+'/'+x.id===k))pend.set(k,Date.now()+1500);qErr=null}}
   catch(e){qErr=e;throw e}finally{qBusy=false;qNote()}}
  function enq(o){pend.set(o.coll+'/'+o.id,Infinity);WQ.push(o);qSave();qNote();return flush()}
  function coll(name,cfg){cfg=cfg||{};return{
@@ -744,7 +755,7 @@ function mkDB(){
    return()=>{alive=false;subs.delete(sub);const cs=caches.get(name);if(cs)cs.delete(cache);sb.removeChannel(ch)};
   }
  }}
- const api={now:()=>Promise.all([...subs].map(x=>x.now())),qlen:()=>WQ.length,qerr:()=>qErr,qbusy:()=>qBusy,retry:()=>flush().catch(()=>{}),full:()=>subs.forEach(x=>x.full()),resync:()=>subs.forEach(x=>x.resync()),allLive:()=>[...subs].every(x=>x.live()),collection:n=>coll(n),bulk:async(name,docs)=>{chk(await sb.from(T).upsert(docs.map(d=>row(name,d))))}};
+ const api={now:()=>Promise.all([...subs].map(x=>x.now())),qlen:()=>WQ.length,qfail:()=>WF,fdrop:i=>{const o=WF.splice(i,1)[0];fSave();qNote();return o},fretry:i=>{const o=WF.splice(i,1)[0];fSave();if(o){delete o.nf;delete o.er;delete o.ft;enq(o).catch(()=>{})}return o},qerr:()=>qErr,qbusy:()=>qBusy,retry:()=>flush().catch(()=>{}),full:()=>subs.forEach(x=>x.full()),resync:()=>subs.forEach(x=>x.resync()),allLive:()=>[...subs].every(x=>x.live()),collection:n=>coll(n),bulk:async(name,docs)=>{chk(await sb.from(T).upsert(docs.map(d=>row(name,d))))}};
  return api;
 }
 function ensureLogin(){return new Promise(async res=>{
@@ -766,19 +777,20 @@ function ensureLogin(){return new Promise(async res=>{
  const st=$('#st');
  try{sb=supabase.createClient(SB_URL,SB_KEY,{global:{fetch:egFetch},realtime:{transport:EgWS}})}catch(e){st.textContent='Lỗi tải thư viện';render();return}
  const ses=await ensureLogin();ui.email=(ses&&ses.user&&ses.user.email)||'';ui.me=ui.email.split('@')[0];
- DB=mkDB();ui.ready=true;st.textContent='Đang đồng bộ…';
+ DB=mkDB();st.textContent='Đang đồng bộ…';
  $('.hd').insertAdjacentHTML('beforeend',`<span style="display:flex;align-items:center"><input type="file" id="rs_f" accept=".json,.xlsx" hidden><button class="btn sm gear" id="pqb" data-act="pq" title="Danh sách in tem" aria-label="Danh sách in tem">${ico(IC.print)}<i id="pqn"></i></button><button class="btn sm gear" id="gear" data-act="tab" data-v="cfg" title="Hệ thống" aria-label="Hệ thống">${ico(IC.gear)}</button><button class="btn sm" id="lo">Thoát</button></span>`);pqBadge();
  $('#rs_f').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)restoreFile(f)};
  $('#lo').onclick=()=>{const n=DB?DB.qlen():0;M(`<h3>Thoát tài khoản?</h3><p>Lần sau phải đăng nhập lại, và máy sẽ tải lại toàn bộ dữ liệu.</p>${n?`<p style="color:var(--bad)">Còn ${n} thay đổi chưa lưu lên máy chủ. Thay đổi vẫn được giữ trong máy và sẽ gửi lên khi đăng nhập lại.</p>`:''}<div class="ac"><button class="btn" data-act="close">Ở lại</button><button class="btn d" data-act="logout">Thoát</button></div>`)};
  /* Dòng trạng thái: ưu tiên báo thay đổi chưa lưu lên máy chủ */
  let conn=null;const stUpd=()=>{const n=DB.qlen();
   if(n){st.textContent=DB.qerr()?`Chưa lưu lên máy chủ ${n} thay đổi · bấm thử lại`:`Đang lưu ${n} thay đổi…`;st.className='st'+(DB.qerr()?' bad':'')}
+  else if(DB.qfail().length){st.textContent=`${DB.qfail().length} thay đổi không gửi được · bấm để xem`;st.className='st bad'}
   else if(conn===true){st.innerHTML='Đã đồng bộ'+egTxt();st.className='st ok'}
   else{st.textContent=conn?'Mất kết nối'+(conn.m?': '+conn.m:''):'Đang đồng bộ…';st.className='st'}};
- DB.onq=stUpd;window.egRef=stUpd;setInterval(()=>{EG.push();stUpd()},15*60e3);setTimeout(()=>EG.push(),60e3);document.addEventListener('visibilitychange',()=>{if(document.hidden)EG.push()});st.onclick=()=>{DB.retry();resync&&resync(true)};
+ DB.onq=stUpd;window.egRef=stUpd;setInterval(()=>{EG.push();stUpd()},15*60e3);setTimeout(()=>EG.push(),60e3);document.addEventListener('visibilitychange',()=>{if(document.hidden)EG.push()});st.onclick=()=>{if(!DB.qlen()&&DB.qfail().length)return A.wqf();DB.retry();resync&&resync(true)};
  const ok=()=>{conn=true;stUpd()},er=e=>{const m=e&&(e.message||e.code)?String(e.message||e.code).slice(0,70):'';conn={m};stUpd();console.error('sync',e)};
  DB.retry();setInterval(()=>{if(DB.qlen()&&!DB.qbusy())DB.retry()},15000);
- DB.collection('it').onSnapshot(s=>{s.docChanges().forEach(c=>{const id=c.doc.id;if(c.type==='removed')delete OV[id];else{OV[id]=c.doc.data();nsSet(OV[id])}});rbItems()},er,ok);
+ DB.collection('it').onSnapshot(s=>{s.docChanges().forEach(c=>{const id=c.doc.id;if(c.type==='removed')delete OV[id];else{OV[id]=c.doc.data();nsSet(OV[id])}});rbItems()},er,()=>{if(!ui.ready){ui.ready=true;sched()}ok()});
  DB.collection('log').orderBy('ts','desc').limit(500).onSnapshot(s=>{s.docChanges().forEach(c=>{const id=c.doc.id;S.log=S.log.filter(x=>x.id!==id);if(c.type!=='removed')S.log.push(c.doc.data())});if(LOGCUT)S.log=S.log.filter(e=>(e.ts||0)>=LOGCUT);S.log.sort((a,b)=>b.ts-a.ts);
   /* Hóa đơn bị xóa / gộp ở máy khác: dựa vào nhật ký để bỏ khỏi máy này (tải phần mới không thấy được dòng đã xóa) */
   logPrune();
@@ -789,7 +801,11 @@ function ensureLogin(){return new Promise(async res=>{
  subInv();render();
  /* Quay lại app (mở từ nền), có mạng lại, hoặc kênh bị ngắt → đồng bộ lại, không cần tải lại trang */
  let lastRs=Date.now();resync=f=>{if(document.hidden||(f!==true&&Date.now()-lastRs<3000))return;lastRs=Date.now();DB.retry();chkVer();if(!DB.qlen()){st.textContent='Đang đồng bộ…';st.className='st'}try{sb.realtime&&sb.realtime.connect()}catch(e){}DB.resync()};
- document.addEventListener('visibilitychange',resync);addEventListener('online',resync);addEventListener('pageshow',resync);addEventListener('focus',resync);
+ /* (17/12/2026, tiết kiệm Egress) Quay lại app mà kênh thời gian thực vẫn chạy và app nằm nền < 20 giây (vd PC chuyển qua Zalo rồi về) thì KHÔNG tải lại
+    (dữ liệu máy khác vẫn tới ngay qua kênh); chỉ gửi thay đổi còn chờ. Nằm nền lâu hơn / kênh bị ngắt / có mạng lại → đồng bộ lại như cũ. */
+ let hidAt=document.hidden?Date.now():0;const back=e=>{if(document.hidden){hidAt=hidAt||Date.now();return}const away=hidAt?Date.now()-hidAt:0;hidAt=0;
+  if(away<20000&&DB.allLive()){DB.retry();return}resync()};
+ document.addEventListener('visibilitychange',back);addEventListener('focus',back);addEventListener('online',resync);addEventListener('pageshow',resync);
  setInterval(()=>{if(!document.hidden&&!DB.allLive())resync()},20000);
 })();
 
@@ -800,7 +816,11 @@ let resync=null;
 /* Hỏi GitHub (chỉ lấy phần đầu, không tải cả trang) xem trang có bản mới hơn bản đang chạy không.
    Dùng ?v= để không bị bộ nhớ đệm 10 phút của GitHub Pages trả bản cũ. Không tốn Supabase. */
 const myVer=Date.parse(document.lastModified)||0;
-async function chkVer(){try{const r=await fetch('./index.html?v='+Date.now(),{method:'HEAD',cache:'no-store'});const lm=Date.parse(r.headers.get('last-modified')||'')||0;
+/* (17/12/2026) Giờ trên máy lệch > 5 phút so với giờ máy chủ GitHub (lấy từ lần hỏi bản mới, không tốn Supabase) → hiện dòng đỏ nhắc chỉnh giờ; bấm để ẩn tới lần mở app sau */
+let clkOff=false;function clkChk(sd){if(!sd||clkOff)return;const m=Math.round((Date.now()-sd)/6e4),e=$('#clk');
+ if(Math.abs(m)<=5){if(e)e.remove();return}const t=`Giờ máy ${m>0?'nhanh':'chậm'} ${Math.abs(m)>=120?Math.round(Math.abs(m)/60)+' giờ':Math.abs(m)+' phút'} · hãy chỉnh lại giờ máy`;
+ if(e){e.textContent=t;return}const b=document.createElement('button');b.id='clk';b.type='button';b.textContent=t;b.onclick=x=>{x.preventDefault();clkOff=true;b.remove()};document.body.appendChild(b)}
+async function chkVer(){try{const r=await fetch('./index.html?v='+Date.now(),{method:'HEAD',cache:'no-store'});const lm=Date.parse(r.headers.get('last-modified')||'')||0;clkChk(Date.parse(r.headers.get('date')||'')||0);
  if(myVer&&lm&&lm-myVer>1000&&!$('#upd')){const b=document.createElement('button');b.id='upd';b.type='button';b.textContent='Có bản cập nhật mới · Bấm để tải lại';b.onclick=e=>{e.preventDefault();location.reload()};document.body.appendChild(b)}}catch(e){}}
 chkVer();setInterval(()=>{if(!document.hidden)chkVer()},3*60e3);
 /* Cập nhật nhanh: gửi thay đổi còn chờ, lấy phần dữ liệu mới; có bản giao diện mới thì tải lại trang */
@@ -814,36 +834,45 @@ async function backupAll(){toast('Đang sao lưu…');let ok=false;try{
  const all=[];let from=0;for(;;){const r=await sb.from('docs').select('coll,id,data,ts').order('coll').order('id').range(from,from+999);if(r.error)throw r.error;all.push(...r.data);if(r.data.length<1000)break;from+=1000}
  const its=all.filter(x=>x.coll==='it'&&!x.data.del).map(x=>x.data).sort((a,b)=>String(a.code).localeCompare(String(b.code))),
   inv=all.filter(x=>x.coll==='inv').map(x=>x.data).sort((a,b)=>b.ts-a.ts),
-  d=new Date(),fd=t=>{const x=new Date(t);return p2(x.getDate())+'/'+p2(x.getMonth()+1)+'/'+x.getFullYear()+' '+p2(x.getHours())+':'+p2(x.getMinutes())},
+  d=vd(),fd=t=>{const x=vd(t);return p2(x.getUTCDate())+'/'+p2(x.getUTCMonth()+1)+'/'+x.getUTCFullYear()+' '+p2(x.getUTCHours())+':'+p2(x.getUTCMinutes())},
   H=its.map(i=>({'Mã hàng':i.code,'Tên hàng':i.name,'Giá gốc':i.cost||0,'Giá bán':i.price||0,'Ghi chú':i.note||''})),
   I=inv.map(i=>({'Số đơn':i.no||i.id,'Ngày giờ':fd(i.ts),'Khách hàng':i.cust||'','Tổng tiền':i.total||0,'Khách trả':i.paid||0,'Còn nợ':(i.total||0)-(i.paid||0),'Tiền lời':invProfit(i),'Trạng thái':i.status==='sent'?'Đã gửi':'Chờ gửi','Ghi chú':i.note||''})),
   D=[];inv.forEach(i=>(i.lines||[]).forEach(l=>D.push({'Số đơn':i.no||i.id,'Ngày giờ':fd(i.ts),'Khách hàng':i.cust||'','Mã hàng':l.code,'Tên hàng':l.name,'Số lượng':l.qty,'Giá bán':l.price,'Giá gốc':l.cost||0,'Thành tiền':l.price*l.qty})));
  const m={};inv.forEach(i=>{const c=i.cust||'Khách lẻ',o=m[c]=m[c]||{'Khách hàng':c,'Số đơn':0,'Tổng mua':0,'Đã trả':0,'Công nợ':0};o['Số đơn']++;o['Tổng mua']+=i.total||0;o['Đã trả']+=i.paid||0;o['Công nợ']+=(i.total||0)-(i.paid||0)});
  const N=Object.values(m).sort((a,b)=>b['Công nợ']-a['Công nợ']),
   R=all.map(x=>({'Bảng':x.coll,'Mã':x.id,'Dữ liệu gốc (JSON)':JSON.stringify(x.data).slice(0,32000)})),
-  nm='sao-luu-'+d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())+'-'+p2(d.getHours())+p2(d.getMinutes());
+  nm='sao-luu-'+d.getUTCFullYear()+'-'+p2(d.getUTCMonth()+1)+'-'+p2(d.getUTCDate())+'-'+p2(d.getUTCHours())+p2(d.getUTCMinutes());
+ /* (17/12/2026) File .json đầy đủ (Excel cắt mỗi ô ở 32.000 ký tự → bản ghi dài bị hỏng). Khôi phục / kết sổ dùng file này; Excel để xem */
+ saveFile(nm+'.json',new Blob([JSON.stringify({app:'ttpos',at:Date.now(),rows:all})],{type:'application/json'}));ok=nm+'.json';
  try{await loadXlsx();const wb=XLSX.utils.book_new(),add=(n,r,w)=>{const ws=XLSX.utils.json_to_sheet(r);ws['!cols']=w.map(x=>({wch:x}));XLSX.utils.book_append_sheet(wb,ws,n)};
   add('Công nợ',N,[26,8,14,14,14]);add('Hóa đơn',I,[18,17,24,14,14,14,14,11,28]);add('Chi tiết hóa đơn',D,[18,17,24,14,36,9,13,13,14]);add('Hàng',H,[14,40,13,13,13,24]);
   {const nc=all.filter(x=>x.coll==='ncc'&&x.data&&!x.data.del).map(x=>x.data),nm2=Object.fromEntries(nc.map(c=>[c.id,c.name])),dd=v=>v?String(v).split('-').reverse().join('/'):'';
    if(nc.length){add('Nợ NCC',nc.map(c=>({'Công ty':c.name,'Điện thoại':c.phone||'','Tổng lấy hàng':c.lay||0,'Tổng đã trả':c.tra||0,'Còn nợ':(c.lay||0)-(c.tra||0),'Hạn trả':dd(c.due),'Ghi chú hạn trả':c.dueNote||''})),[28,14,15,15,15,11,30]);
     add('Ghi chép NCC',all.filter(x=>x.coll==='nccg'&&x.data).map(x=>x.data).sort((a,b)=>a.d<b.d?-1:1).map(e=>({'Công ty':nm2[e.ncc]||e.ncc,'Ngày':dd(e.d),'Loại':e.k==='lay'?'Lấy hàng':'Trả tiền','Số tiền':e.amt||0,'Ghi chú':e.note||''})),[28,11,10,15,40])}}
   add('Dữ liệu gốc',R,[10,22,80]);
-  saveFile(nm+'.xlsx',new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));ok=nm+'.xlsx'
+  saveFile(nm+'.xlsx',new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))
  }catch(e){const csv=rows=>{if(!rows.length)return '';const k=Object.keys(rows[0]);return k.join(',')+'\n'+rows.map(r=>k.map(c=>'"'+String(r[c]).replace(/"/g,'""')+'"').join(',')).join('\n')};saveFile(nm+'-congno.csv',new Blob(['﻿'+csv(N)],{type:'text/csv'}));saveFile(nm+'-hoadon.csv',new Blob(['﻿'+csv(I)],{type:'text/csv'}))}
  toast('Đã sao lưu '+all.length.toLocaleString('vi-VN')+' bản ghi')}catch(e){toast('Lỗi sao lưu: '+(e&&e.message||'?'))}return ok}
 async function restoreFile(file){try{let rows;
  if(/\.json$/i.test(file.name)){const j=JSON.parse(await file.text());rows=(j.rows||[]).map(r=>({coll:r.coll,id:String(r.id),data:r.data,ts:r.ts==null?null:r.ts}))}
- else{await loadXlsx();const wb=XLSX.read(await file.arrayBuffer(),{type:'array'}),ws=wb.Sheets['Dữ liệu gốc'];if(!ws)throw new Error('không thấy trang "Dữ liệu gốc"');rows=XLSX.utils.sheet_to_json(ws).map(r=>{const d=JSON.parse(r['Dữ liệu gốc (JSON)']);return{coll:r['Bảng'],id:String(r['Mã']),data:d,ts:typeof d.ts==='number'?d.ts:null}})}
+ else{await loadXlsx();const wb=XLSX.read(await file.arrayBuffer(),{type:'array'}),ws=wb.Sheets['Dữ liệu gốc'];if(!ws)throw new Error('không thấy trang "Dữ liệu gốc"');rows=XLSX.utils.sheet_to_json(ws).map(r=>{let d;try{d=JSON.parse(r['Dữ liệu gốc (JSON)'])}catch(e){throw new Error('dữ liệu trong file Excel bị cắt, hãy chọn file .json cùng tên')}return{coll:r['Bảng'],id:String(r['Mã']),data:d,ts:typeof d.ts==='number'?d.ts:null}})}
  rows=rows.filter(r=>r.coll&&r.id&&r.data&&!r.data.del);if(!rows.length)throw new Error('file không có dữ liệu');
  window.__rs=rows;const n=c=>rows.filter(r=>r.coll===c).length;
  M(`<h3>Khôi phục dữ liệu</h3><p>File có <b>${n('it').toLocaleString('vi-VN')}</b> mặt hàng và <b>${n('inv').toLocaleString('vi-VN')}</b> hóa đơn.</p><p style="color:var(--bad)"><b>Toàn bộ dữ liệu đang có trong app sẽ bị xóa</b> rồi thay bằng dữ liệu trong file này.</p><div class="ac"><button class="btn" data-act="close">Hủy</button><button class="btn d" id="rs_ok">Xóa và nạp</button></div>`);
  $('#rs_ok').onclick=restoreRun}catch(e){toast('File không hợp lệ: '+(e&&e.message||''))}}
-async function restoreRun(){const rows=window.__rs||[];closeM();M('<h3>Đang khôi phục…</h3><p id="rs_p">Đang xóa dữ liệu cũ…</p><p class="mu">Đừng đóng trang cho đến khi xong.</p>');
- try{const d=await sb.from('docs').delete().neq('coll','__none__');if(d.error)throw d.error;
-  for(let i=0;i<rows.length;i+=500){const r=await sb.from('docs').upsert(rows.slice(i,i+500).map(x=>({coll:x.coll,id:x.id,data:x.data,ts:x.ts,updated_at:new Date().toISOString()})));if(r.error)throw r.error;const p=$('#rs_p');if(p)p.textContent='Đã nạp '+Math.min(i+500,rows.length).toLocaleString('vi-VN')+' / '+rows.length.toLocaleString('vi-VN')}
-  try{await sb.from('docs').upsert([{coll:'log',id:'l'+Date.now().toString(36)+'rs',data:{id:'l'+Date.now().toString(36)+'rs',ts:Date.now(),by:ui.me||'',k:'imp',name:'Khôi phục từ file',ch:[`Nạp lại ${rows.length.toLocaleString('vi-VN')} bản ghi từ file sao lưu (xóa dữ liệu cũ)`]},ts:Date.now(),updated_at:new Date().toISOString()}])}catch(e){}
+/* (17/12/2026) Khôi phục an toàn: NẠP dữ liệu trong file trước, xong hết mới xóa các dòng không có trong file (trước đây xóa sạch trước → đứt mạng giữa chừng là mất dữ liệu).
+   Giữ cài đặt (cfg) đang có mà file không có (phiên đăng nhập, mốc egress…). Đọc danh sách dòng hiện có chỉ lấy coll,id (không lấy nội dung). */
+async function restoreRun(){const rows=window.__rs||[];closeM();M('<h3>Đang khôi phục…</h3><p id="rs_p">Đang nạp dữ liệu từ file…</p><p class="mu">Đừng đóng trang cho đến khi xong.</p>');
+ const pg=t=>{const p=$('#rs_p');if(p)p.textContent=t},N=n=>n.toLocaleString('vi-VN');
+ try{
+  for(let i=0;i<rows.length;i+=500){const r=await sb.from('docs').upsert(rows.slice(i,i+500).map(x=>({coll:x.coll,id:x.id,data:x.data,ts:x.ts,updated_at:new Date().toISOString()})));if(r.error)throw r.error;pg('Đã nạp '+N(Math.min(i+500,rows.length))+' / '+N(rows.length))}
+  pg('Đang dọn dữ liệu cũ không có trong file…');const keep=new Set(rows.map(x=>x.coll+'/'+x.id)),old=[];
+  for(let from=0;;from+=1000){const r=await sb.from('docs').select('coll,id').order('coll').order('id').range(from,from+999);if(r.error)throw r.error;old.push(...r.data);if(r.data.length<1000)break}
+  const gone={};old.forEach(x=>{if(x.coll!=='cfg'&&!keep.has(x.coll+'/'+x.id))(gone[x.coll]=gone[x.coll]||[]).push(x.id)});let nd=0;
+  for(const [c,ids] of Object.entries(gone))for(let n=0;n<ids.length;n+=200){const r=await sb.from('docs').delete().eq('coll',c).in('id',ids.slice(n,n+200));if(r.error)throw r.error;nd+=Math.min(200,ids.length-n);pg('Đã dọn '+N(nd)+' dòng cũ')}
+  try{await sb.from('docs').upsert([{coll:'log',id:'l'+Date.now().toString(36)+'rs',data:{id:'l'+Date.now().toString(36)+'rs',ts:Date.now(),by:ui.me||'',k:'imp',name:'Khôi phục từ file',ch:[`Nạp lại ${N(rows.length)} bản ghi từ file sao lưu, bỏ ${N(nd)} dòng không có trong file`]},ts:Date.now(),updated_at:new Date().toISOString()}])}catch(e){}
   await bumpEpoch();await IDB.clear();toast('Khôi phục xong');setTimeout(()=>location.reload(),900)
- }catch(e){closeM();toast('Lỗi khôi phục: '+(e&&e.message||'?'))}}
+ }catch(e){closeM();M(`<h3>Khôi phục chưa xong</h3><p>Lỗi: ${esc(e&&e.message||'?')}</p><p>Dữ liệu cũ chưa bị xóa. Kiểm tra mạng rồi bấm Khôi phục lại với cùng file.</p><div class="ac"><button class="btn" data-act="close">Đóng</button></div>`)}}
 
 /* =========================================================
    4. GIAO DIỆN CÁC TAB
@@ -888,7 +917,7 @@ function khoRecent(){const f=ui.kf==='new'?itCre:itEd,tk=phr(ui.q),all=[];for(co
  return kfChips()+`<div class="mu" style="margin:0 2px 4px">${all.length.toLocaleString('vi-VN')} mặt hàng ${ui.kf==='new'?'đã tạo':'đã sửa'} · mới nhất ở trên</div><div class="khh"><span>Mặt hàng</span><span>Giá gốc</span><span>Giá bán</span><span></span></div>`+out.map(([i,t])=>khRow(i,(ui.kf==='new'?'Tạo ':'Sửa ')+dt(t))).join('')+(all.length>out.length?moreBtn:'')}
 function itemRows(kho){
  if(kho&&ui.kf&&S.items.length)return khoRecent();
- if(!S.items.length)return ui.ready?empty('Chưa có hàng. Vào <b>Hệ thống → Kho</b> để thêm/import, hoặc<br><br><button class="btn p" data-act="seed">Nạp dữ liệu mẫu</button>'):empty('Đang tải…');
+ if(!S.items.length)return ui.ready?empty('Chưa có hàng. Vào <b>Hệ thống → Kho</b> để thêm/import.'):empty('Đang tải…');
  const {out,more}=matchItems(ui.lim);if(!out.length)return (kho?kfChips():'')+empty('Không tìm thấy');
  return (kho?kfChips():'')+`<div class="mu" style="margin:0 2px 4px">${S.items.length.toLocaleString('vi-VN')} mặt hàng</div>`+(kho?`<div class="khh"><span>Mặt hàng</span><span>Giá gốc</span><span>Giá bán</span><span></span></div>`:'')+out.map(i=>kho?khRow(i):`<div class="row" data-act="view" data-v="${esc(i.id)}"><div class="g"><b>${esc(i.name)}</b><small>${esc(i.code)}</small>${i.note?`<small class="knote">${ii(IC.note)}${esc(String(i.note).replace(/\s*\n\s*/g,' · '))}</small>`:''}</div><div class="p">${money(i.price)}</div><button class="btn sm p" data-act="add" data-v="${esc(i.id)}" aria-label="Thêm vào giỏ">+</button></div>`).join('')+(more?moreBtn:'')}
 function invRow(i,act,nm){const send=i.status==='pending',d=i.total-i.paid,E=esc(i.id);return `<div class="row inv" data-act="${typeof act==='string'?act:'inv'}" data-v="${E}"><div class="g"><b${nm?` class="hcn" data-act="hdcust" data-v="${esc(i.cust||'Khách lẻ')}"`:''}>${esc(i.cust)}</b><small>${dt(i.ts)}${send?'':' · <span class="sent">'+ii(IC.check)+'Đã gửi</span>'}</small>${invNote(i)?`<div class="nt">${ii(IC.note)}${esc(invNote(i))}</div>`:''}</div><div class="r2"><div class="p">${money(i.total)}</div>${i.paid>0&&i.paid===i.total?'<small class="pb ok">Trả đủ</small>':i.paid>0?`<small class="pb ${i.paid>i.total?'in':'wn'}">Trả: ${money(i.paid)}</small>`:d>0?'<small class="debt">Nợ</small>':''}</div>${send?`<button class="btn sm" data-act="sendbill" data-v="${E}">Gửi</button>`:`<button class="btn sm" style="opacity:.4" data-act="sendbill" data-v="${E}">Gửi</button>`}</div>`}
@@ -957,8 +986,8 @@ cd(){const ch=(k,v,t)=>`<button class="btn chip ${String(SET[k])===String(v)?'on
 <div style="display:flex;gap:6px"><div style="flex:1"><label class="mu" style="display:block;margin:0 0 3px">Số trên trang Supabase (GB)</label><input id="eg_v" inputmode="decimal" placeholder="VD: 0,85" style="width:100%"></div><div style="width:110px"><label class="mu" style="display:block;margin:0 0 3px">Ngày đầu chu kỳ</label><input id="eg_d" inputmode="numeric" value="${(EGB&&EGB.day)||1}" style="width:100%"></div></div>
 <div class="ac"><a class="btn" href="https://supabase.com/dashboard/org/_/usage" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">Mở trang Supabase</a><button class="btn p" data-act="egsave">Lưu số này</button></div></div>`})()
  +`<div class="mu" style="margin:8px 2px">Giao diện, phông chữ, cỡ chữ, tab mở app và tab cần bảo mật chỉ áp dụng cho máy này.</div>`},
-du(){const k=ksPlan(),y=new Date().getFullYear();
- return `<div class="card" style="padding:12px"><b style="font-size:15px">${ii(IC.save)}Sao lưu</b><div class="mu" style="margin:4px 0 8px">Tải toàn bộ dữ liệu (hàng, hóa đơn, công nợ, nợ NCC) về máy thành file Excel.</div><div class="ac" style="margin:0"><button class="btn p" data-act="bkup">Sao lưu ra Excel</button><button class="btn" data-act="rsup">${ii(IC.up)}Khôi phục từ file</button></div></div>
+du(){const k=ksPlan(),y=vd().getUTCFullYear();
+ return `<div class="card" style="padding:12px"><b style="font-size:15px">${ii(IC.save)}Sao lưu</b><div class="mu" style="margin:4px 0 8px">Tải toàn bộ dữ liệu (hàng, hóa đơn, công nợ, nợ NCC) về máy: file <b>.json</b> (đầy đủ, dùng để khôi phục) và file <b>Excel</b> (để xem). Khôi phục nên chọn file .json.</div><div class="ac" style="margin:0"><button class="btn p" data-act="bkup">Sao lưu</button><button class="btn" data-act="rsup">${ii(IC.up)}Khôi phục từ file</button></div></div>
 <div class="card" style="padding:12px;margin-top:8px"><b style="font-size:15px">${ii(IC.book)}Kết sổ cuối năm</b><div class="mu" style="margin:4px 0 6px">Xóa các hóa đơn <b>đã gửi</b> để bắt đầu năm mới. Khách còn nợ sẽ có 1 hóa đơn <b>"Nợ cũ chuyển sang"</b> ghi đúng số tiền còn thiếu. Hóa đơn <b>chờ xử lý</b>, danh sách hàng và giá giữ nguyên.<br><b>Nợ NCC</b>: xóa lịch sử lấy hàng / trả tiền, công ty còn nợ có 1 dòng <b>"Nợ cũ chuyển sang"</b>; hạn trả và ghi chú giữ nguyên.</div>
 <div class="k" style="margin:6px 0"><div><small>Hóa đơn sẽ xóa</small><b>${k.del.length.toLocaleString('vi-VN')}</b></div><div><small>Khách còn nợ</small><b>${k.carry.length}</b></div><div><small>Tổng nợ chuyển sang</small><b>${money(sum(k.carry,x=>x[1]))}</b></div></div>
 ${k.carry.length?`<table>${k.carry.map(([c,d])=>`<tr><td>${esc(c)}</td><td class="r" style="color:${d<0?'var(--ok)':'var(--bad)'}">${money(d)}</td></tr>`).join('')}</table>`:''}
@@ -989,6 +1018,8 @@ loi(){const m=ui.lm;let a;
  else if(m==='day')a=S.inv.filter(i=>dk(i.ts)===ui.d1);
  else if(m==='range')a=S.inv.filter(i=>dk(i.ts)>=ui.d1&&dk(i.ts)<=ui.d2);
  else a=S.inv.filter(i=>dk(i.ts).slice(0,7)===ui.mo);
+ /* (17/12/2026) Đơn không có sản phẩm (Nợ cũ chuyển sang khi kết sổ, Trả tiền) không phải bán hàng → không tính doanh thu / giá vốn / số đơn */
+ if(m!=='inv')a=a.filter(i=>(i.lines||[]).length);
  const opt=(v,t)=>`<option value="${v}"${m===v?' selected':''}>${t}</option>`;
  const sel=`<div class="bar"><select data-st="lm">${opt('day','Theo ngày')}${opt('range','Từ ngày đến ngày')}${opt('month','Theo tháng')}${opt('inv','Một hóa đơn')}</select>`+
  (m==='day'?`<input type="date" data-st="d1" value="${ui.d1}">`:m==='range'?`<input type="date" data-st="d1" value="${ui.d1}"><input type="date" data-st="d2" value="${ui.d2}">`:m==='month'?`<input type="month" data-st="mo" value="${ui.mo}">`:`<select data-st="ino">${S.inv.slice(0,100).map(i=>`<option value="${esc(i.id)}"${a[0]&&a[0].id===i.id?' selected':''}>${dt(i.ts)} · ${esc(i.cust)}</option>`).join('')}</select>`)+'</div>';
@@ -1079,13 +1110,13 @@ function ksPlan(){const del=S.inv.filter(i=>i.status!=='pending'),m=new Map();de
 A.bkup=()=>backupAll();
 A.rsup=()=>{const f=$('#rs_f');if(f)f.click();else toast('Chưa đăng nhập')};
 A.ksbk=async()=>{const f=await backupAll();if(f){ui.ksBk=f;render()}else toast('Sao lưu chưa thành công, chưa thể kết sổ')};
-A.ksgo=()=>{if(!ui.ksBk)return toast('Hãy sao lưu trước');const k=ksPlan(),y=new Date().getFullYear();
+A.ksgo=()=>{if(!ui.ksBk)return toast('Hãy sao lưu trước');const k=ksPlan(),y=vd().getUTCFullYear();
  M(`<h3>Kết sổ năm ${y}?</h3><p>Sẽ <b style="color:var(--bad)">xóa ${k.del.length.toLocaleString('vi-VN')} hóa đơn đã gửi</b> và tạo ${k.carry.length} hóa đơn "Nợ cũ chuyển sang" (tổng ${money(sum(k.carry,x=>x[1]))}).</p>${k.ncc.length?`<p>Nợ NCC: <b style="color:var(--bad)">xóa lịch sử ghi chép của ${k.ncc.length} công ty</b>, công ty còn nợ giữ 1 dòng "Nợ cũ chuyển sang" (tổng ${money(sum(k.ncc,x=>Math.max(0,x[1])))}).</p>`:''}<p class="mu">Không thể hoàn tác trong app. Muốn lấy lại dữ liệu phải dùng file sao lưu <b>${esc(ui.ksBk)}</b> (nút <b>Khôi phục từ file</b>).</p><div class="ac"><button class="btn" data-act="close">Hủy</button><button class="btn d" data-act="ksok">${ui.cd==='ks'?'Bấm lần nữa để kết sổ':'Xác nhận kết sổ'}</button></div>`)};
 /* Kết sổ Nợ NCC (chủ tiệm chốt 16/12/2026, gộp vào nút Kết sổ): tính lại nợ từng công ty từ ghi chép, xóa hết ghi chép cũ,
    còn nợ → 1 dòng Lấy hàng "Nợ cũ chuyển sang", trả dư → 1 dòng Trả tiền "Trả dư chuyển sang". Giữ hạn trả + ghi chú (hết nợ thì bỏ). NCC nhỏ nên tải hết ghi chép 1 lần, gần như không tốn Egress */
 async function ksNcc(y,now,pg){pg('Đang kết sổ Nợ NCC…');const rows=[];let from=0;
  for(;;){const r=await sb.from('docs').select('id,data').eq('coll','nccg').order('id').range(from,from+999);if(r.error)throw r.error;rows.push(...r.data);if(r.data.length<1000)break;from+=1000}
- const lbl=`kết sổ ${p2(new Date(now).getDate())}/${p2(new Date(now).getMonth()+1)}/${y}`;let nC=0,nE=0,tot=0;
+ const lbl=`kết sổ ${dd(now)}/${y}`;let nC=0,nE=0,tot=0;
  for(const c of (S.ncc||[]).slice()){const es=rows.filter(r=>r.data&&r.data.ncc===c.id);if(!es.length)continue;
   const lay=sum(es.filter(r=>r.data.k==='lay'),r=>r.data.amt||0),tra=sum(es.filter(r=>r.data.k==='tra'),r=>r.data.amt||0),d=lay-tra,ids=es.map(r=>r.id);
   for(let n=0;n<ids.length;n+=200){const r=await sb.from('docs').delete().eq('coll','nccg').in('id',ids.slice(n,n+200));if(r.error)throw r.error}
@@ -1108,11 +1139,17 @@ A.logclrok=async v=>{const dd=+v||30,cut=Date.now()-dd*864e5;const b=$('#lg_ok')
 A.acc=async()=>{M('<h3>Tài khoản đăng nhập</h3><div class="mu">Đang tải…</div>');try{const d=await accCall({act:'list'});ui.accU=d.users||[];accList()}catch(e){M(`<h3>Tài khoản đăng nhập</h3><p style="color:var(--bad)">${esc(e.message)}</p><div class="ac"><button class="btn" data-act="close">Đóng</button></div>`)}};
 function accList(){const a=ui.accU||[],dd=t=>t?dt(new Date(t).getTime()):'chưa đăng nhập';
  M(`<h3>Tài khoản đăng nhập</h3><div class="mu" style="margin-bottom:6px">${a.length} tài khoản</div>${a.map(u=>`<div class="card" style="padding:8px 10px;margin-bottom:6px"><b style="word-break:break-all">${esc(u.email||'')}</b>${u.owner?' <small style="color:var(--ok)">· chủ tiệm</small>':''}${u.me?' <small class="mu">· bạn</small>':''}<div class="mu" style="font-size:13px">Đăng nhập gần nhất: ${dd(u.last)}</div>
-<div style="display:flex;gap:10px;margin-top:6px">${u.owner?'':`<button class="btn sm" style="margin:0" data-act="accem" data-v="${esc(u.id)}">Đổi email</button>`}<button class="btn sm" style="margin:0" data-act="accpw" data-v="${esc(u.id)}">Đổi mật khẩu</button></div></div>`).join('')}
+<div style="display:flex;gap:10px;margin-top:6px">${u.owner?'':`<button class="btn sm" style="margin:0" data-act="accem" data-v="${esc(u.id)}">Đổi email</button>`}<button class="btn sm" style="margin:0" data-act="accpw" data-v="${esc(u.id)}">Đổi mật khẩu</button>${u.owner||u.me?'':`<button class="btn sm d" style="margin:0 0 0 auto" data-act="accdel" data-v="${esc(u.id)}" aria-label="Xóa tài khoản">${ii(IC.trash)}Xóa</button>`}</div></div>`).join('')}
 <div class="ac"><button class="btn" data-act="close">Đóng</button><button class="btn p" data-act="accnew">+ Tạo tài khoản</button></div>`)}
 const accFm=(t,sub,body,act,v)=>M(`<h3>${t}</h3>${sub?`<div class="mu" style="word-break:break-all">${sub}</div>`:''}${body}<div id="acc_m" style="color:var(--bad);min-height:18px;font-size:13px;margin-top:4px"></div><div class="ac"><button class="btn" data-act="accback">Quay lại</button><button class="btn p" data-act="${act}" data-v="${esc(v||'')}">Lưu</button></div>`);
 const accPwIn=`<label>Mật khẩu mới <small>· từ 6 ký tự</small></label><input id="acc_p" type="password" autocomplete="new-password" style="width:100%"><label>Gõ lại mật khẩu mới</label><input id="acc_p2" type="password" autocomplete="new-password" style="width:100%">`;
 A.accback=()=>accList();
+/* Xóa tài khoản nhân viên (17/12/2026): xóa hẳn trên máy chủ (tạo lại cùng email vẫn được); các máy đang dùng tài khoản đó bị đăng xuất (đặt kick như Xóa phiên) */
+A.accdel=async id=>{const u=(ui.accU||[]).find(x=>x.id===id);if(!u||u.owner||u.me)return;
+ if(!await askOk('Xóa tài khoản?',`${u.email}. Các máy đang dùng tài khoản này sẽ bị đăng xuất. Sau này vẫn tạo lại được tài khoản cùng email.`,'Xóa',IC.trash))return;
+ toast('Đang xóa tài khoản…');try{await accCall({act:'delete',id});
+  SES.filter(x=>String(x.email||'').toLowerCase()===String(u.email||'').toLowerCase()&&!x.kick).forEach(x=>DB.collection('cfg').doc(x.id).set({...x,kick:true,kickAt:Date.now(),kickBy:ui.me||''}).catch(wer));
+  logAct({k:'imp',name:'Tài khoản đăng nhập',ch:['Xóa tài khoản: '+u.email]});toast('Đã xóa tài khoản '+u.email);await A.acc()}catch(e){toast(e.message||'Lỗi xóa tài khoản')}};
 A.accpw=id=>{const u=(ui.accU||[]).find(x=>x.id===id);if(!u)return;accFm('Đổi mật khẩu',esc(u.email),accPwIn+'<div class="mu" style="margin-top:6px">Đổi xong, các máy đang dùng tài khoản này bị đăng xuất và phải gõ mật khẩu mới.</div>','accpwok',id);setTimeout(()=>{const e=$('#acc_p');if(e)e.focus()},50)};
 A.accem=id=>{const u=(ui.accU||[]).find(x=>x.id===id);if(!u)return;accFm('Đổi email đăng nhập',esc(u.email),`<label>Email mới</label><input id="acc_e" type="email" autocomplete="off" value="${esc(u.email||'')}" style="width:100%"><div class="mu" style="margin-top:6px">Người dùng sẽ đăng nhập bằng email mới, mật khẩu giữ nguyên.</div>`,'accemok',id);setTimeout(()=>{const e=$('#acc_e');if(e){e.focus();e.select()}},50)};
 A.accnew=()=>{accFm('Tạo tài khoản','',`<label>Email đăng nhập</label><input id="acc_e" type="email" autocomplete="off" placeholder="VD: nhanvien1@thienthao.vn" style="width:100%"><div class="mu" style="margin-top:4px">Không cần là email thật, chỉ dùng để đăng nhập.</div>`+accPwIn,'accnewok');setTimeout(()=>{const e=$('#acc_e');if(e)e.focus()},50)};
@@ -1123,6 +1160,12 @@ A.accpwok=id=>{const u=(ui.accU||[]).find(x=>x.id===id),p=accPwGet();if(!u||p==n
 A.accemok=id=>{const u=(ui.accU||[]).find(x=>x.id===id),e=(($('#acc_e')||{}).value||'').trim().toLowerCase();if(!u)return;if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e))return accMsg('Email không hợp lệ');if(e===String(u.email).toLowerCase())return accMsg('Email chưa thay đổi');accDo({act:'update',id,email:e},'Đã đổi email','Đổi email: '+u.email+' → '+e)};
 A.accnewok=()=>{const e=(($('#acc_e')||{}).value||'').trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e))return accMsg('Email không hợp lệ');const p=accPwGet();if(p==null)return;accDo({act:'create',email:e,password:p},'Đã tạo tài khoản '+e,'Tạo tài khoản: '+e)};
 /* Phiên đăng nhập: xóa 1 máy / tất cả máy khác (phần chính ở mục "Phiên đăng nhập" đầu file) */
+/* Thay đổi bị máy chủ từ chối hẳn (17/12/2026): xem, gửi lại hoặc bỏ (danh sách nằm trong máy này, tt_wqf) */
+const WQN={it:'Hàng',inv:'Hóa đơn',carts:'Giỏ hàng',log:'Nhật ký',cfg:'Cài đặt',ncc:'Nợ NCC',nccg:'Ghi chép NCC',nh:'Nhập hàng'},wqTxt=o=>`${o.op==='delete'?'Xóa':o.op==='update'?'Sửa':'Lưu'} ${WQN[o.coll]||o.coll} · ${(o.d&&(o.d.name||o.d.cust))||o.id}`;
+A.wqf=()=>{const f=DB?DB.qfail():[];if(!f.length){closeM();return toast('Không còn thay đổi lỗi')}
+ M(`<h3>Thay đổi không gửi được</h3><div class="mu" style="margin-bottom:8px">Máy chủ từ chối các thay đổi dưới đây nên chúng chưa được lưu. Gửi lại có thể đè lên thay đổi mới hơn của cùng món/đơn, hãy xem kỹ trước.</div>${f.map((o,i)=>`<div class="row" style="cursor:default;align-items:center"><div class="g"><b>${esc(wqTxt(o))}</b><small>${o.ft?dt(o.ft)+' · ':''}${esc(o.er||'')}</small></div><button class="btn sm" data-act="wqre" data-v="${i}">Gửi lại</button><button class="btn sm d" data-act="wqdel" data-v="${i}">${ui.cd==='wqf:'+i?'Bấm lần nữa':ii(IC.trash)+'Bỏ'}</button></div>`).join('')}<div class="ac"><button class="btn" data-act="close">Đóng</button></div>`)};
+A.wqre=v=>{const o=DB.fretry(+v);if(o)toast('Đang gửi lại');A.wqf()};
+A.wqdel=v=>{if(!armDel('wqf:'+v,A.wqf))return;const o=DB.fdrop(+v);if(o)logAct({k:'cfg',name:'Thay đổi không gửi được',ch:['Bỏ: '+wqTxt(o)+(o.er?' ('+o.er+')':'')]});A.wqf()};
 A.sesdel=v=>{const x=v==='*'?null:SES.find(y=>y.id===v);if(v!=='*'&&!x)return;ui.sesDel=v;
  M(`<h3>Xóa phiên đăng nhập</h3><p>${x?`Đăng xuất <b>${esc(x.name||'máy')}</b>${x.email?' ('+esc(x.email)+')':''}.`:'Đăng xuất <b>tất cả máy khác</b>.'} Máy đó phải đăng nhập lại từ đầu (email và mật khẩu).</p>
 <label>Nhập mật khẩu để xác nhận</label><input id="ses_p" type="password" autocomplete="current-password" style="width:100%"><div id="ses_m" style="color:var(--bad);min-height:18px;font-size:13px;margin-top:4px"></div>
@@ -1135,11 +1178,11 @@ A.sesok=async()=>{const v=ui.sesDel,pw=($('#ses_p')||{}).value||'',m=$('#ses_m')
  if(v==='*'){try{await sb.auth.signOut({scope:'others'})}catch(e){}}
  logAct({k:'it',name:'Phiên đăng nhập',ch:ids.map(id=>{const x=SES.find(y=>y.id===id)||{};return 'Xóa phiên: '+(x.name||id)+(x.email?' ('+x.email+')':'')})});
  closeM();toast(ids.length>1?'Đã xóa '+ids.length+' phiên đăng nhập':'Đã xóa phiên đăng nhập')};
-A.ksok=async()=>{if(ui.cd!=='ks'){ui.cd='ks';return A.ksgo()}ui.cd=null;const k=ksPlan(),y=new Date().getFullYear(),now=Date.now();
+A.ksok=async()=>{if(ui.cd!=='ks'){ui.cd='ks';return A.ksgo()}ui.cd=null;const k=ksPlan(),y=vd().getUTCFullYear(),now=Date.now();
  M('<h3>Đang kết sổ…</h3><p id="ks_p">Đang tạo hóa đơn nợ cũ…</p><p class="mu">Đừng đóng trang cho đến khi xong.</p>');const pg=t=>{const e=$('#ks_p');if(e)e.textContent=t};
  const pend=S.inv.filter(i=>i.status==='pending'),t0=Math.min(now,...pend.map(i=>i.ts))-60000,made=[];
  try{
-  k.carry.forEach(([c,d],n)=>{const ts=t0-n*1000,no=newNo(ts);const i={id:no,no,ts,cust:c,lines:[],total:d>0?d:0,profit:0,paid:d<0?-d:0,status:'sent',note:`Nợ cũ chuyển sang (kết sổ ${p2(new Date(now).getDate())}/${p2(new Date(now).getMonth()+1)}/${y})`,hist:[H([`Kết sổ năm ${y}: nợ cũ ${money(d)}`])]};putInv(i);made.push(i)});
+  k.carry.forEach(([c,d],n)=>{const ts=t0-n*1000,no=newNo(ts);const i={id:no,no,ts,cust:c,lines:[],total:d>0?d:0,profit:0,paid:d<0?-d:0,status:'sent',note:`Nợ cũ chuyển sang (kết sổ ${dd(now)}/${y})`,hist:[H([`Kết sổ năm ${y}: nợ cũ ${money(d)}`])]};putInv(i);made.push(i)});
   const ids=k.del.map(i=>i.id);
   for(let n=0;n<ids.length;n+=200){const r=await sb.from('docs').delete().eq('coll','inv').in('id',ids.slice(n,n+200));if(r.error)throw r.error;pg(`Đã xóa ${Math.min(n+200,ids.length).toLocaleString('vi-VN')} / ${ids.length.toLocaleString('vi-VN')} hóa đơn`)}
   ids.forEach(id=>delete INV[id]);rebuildInv();
@@ -1185,14 +1228,14 @@ A.eye=id=>{ui.eye=!ui.eye;A.view(id,true)};
 /* Cảnh báo khi đổi giá gốc / nhập hàng (chủ tiệm yêu cầu 16/12/2026):
    - nghiêm trọng: giá mới gấp ≥5 lần hoặc chỉ bằng ≤1/5 giá gốc hiện tại (hay lần nhập trước) – thường do gõ thừa/thiếu số 0
    - trong cùng ngày đã nhập hàng / đổi giá gốc rồi – tránh nhập trùng 2 lần */
-const sameDay=t=>t&&new Date(t).toDateString()===new Date().toDateString(),hhmm=t=>{const d=new Date(t);return p2(d.getHours())+':'+p2(d.getMinutes())};
+const sameDay=t=>t&&dk(t)===dk(Date.now()),hhmm=t=>{const d=vd(t);return p2(d.getUTCHours())+':'+p2(d.getUTCMinutes())};
 function costWarn(o,np,nh){const c=num(o.cost),ref=c||(o.ln&&num(o.ln.p)),out=[];
  if(ref&&np&&(np>=ref*5||np*5<=ref)){const k=np>ref?np/ref:ref/np;out.push(`<div class="pwn bad">${ii(IC.warn)}<div><b>CẢNH BÁO NGHIÊM TRỌNG</b><br>Giá ${nh?'nhập':'gốc mới'} <b>${money(np)}</b> ${np>ref?'gấp ':'chỉ bằng 1/'}${k>=10?Math.round(k):Math.round(k*10)/10}${np>ref?' lần':''} ${c?'giá gốc':'lần nhập trước'} <b>${money(ref)}</b>.<br>Có thể gõ ${np>ref?'thừa':'thiếu'} số 0. Kiểm tra kỹ trước khi lưu!</div></div>`)}
  const t=[];if(o.ln&&sameDay(o.ln.ts))t.push(`nhập hàng lúc ${hhmm(o.ln.ts)} giá ${money(o.ln.p)}`);
  const h=(o.hist||[]).filter(x=>sameDay(x.ts)&&x.ch.some(y=>/^Giá gốc/.test(y))&&!x.ch.some(y=>/nhập hàng/.test(y)));if(h.length)t.push(`đổi giá gốc ${h.length} lần (lần cuối ${hhmm(h[h.length-1].ts)})`);
  if(t.length)out.push(`<div class="pwn wn">${ii(IC.warn)}<div><b>Hôm nay món này đã ${t.join(' và ')}.</b><br>Kiểm tra lại để tránh nhập trùng 2 lần.</div></div>`);
  return out.join('')}
-const nhD=t=>{const d=new Date(t);return p2(d.getDate())+'/'+p2(d.getMonth()+1)+'/'+String(d.getFullYear()).slice(2)};
+const nhD=t=>{const d=vd(t);return p2(d.getUTCDate())+'/'+p2(d.getUTCMonth()+1)+'/'+String(d.getUTCFullYear()).slice(2)};
 const nhCost=(c,prev,p)=>!c||p>=c?p:prev&&prev<c?Math.max(prev,p):c;
 let NCC=[];try{NCC=JSON.parse(localStorage.getItem('tt_ncc')||'[]')}catch(e){}
 function nhPv(){const id=ui.nh,i=id&&IDX.get(id),e=$('#nh_pv');if(!i||!e)return;const c=num(i.cost),p=num(($('#nh_p')||{}).value),prev=i.ln&&i.ln.p;
@@ -1340,7 +1383,9 @@ A.csplitok=()=>{const c=csSrc();if(!c){closeM();return toast('Giỏ vừa thay �
 
 /* ---- Hóa đơn ---- */
 function dv(id){const b=INV[id];if(!b)return null;const dr=ui.dr&&ui.dr.id===id?ui.dr:null,lines=dr?dr.lines:(b.lines||[]);return {...b,lines,cust:dr&&dr.cust!=null?dr.cust:(b.cust||'Khách lẻ'),paid:dr?dr.paid:(b.paid||0),total:sum(lines,l=>l.price*l.qty),profit:sum(lines,lineProfit)}}
-function setDr(id,p){const d=dv(id);if(!d)return;ui.dr={id,lines:d.lines,paid:d.paid,cust:d.cust,...p};A.inv(id)}
+/* (17/12/2026) Ghi lại hóa đơn lúc bắt đầu sửa (ui.drB) để khi lưu biết máy khác có sửa chen vào không (A.dsaveok) */
+const invSig=i=>i?JSON.stringify([i.lines||[],i.paid||0,i.cust||'']):'',drBase=id=>{if(!ui.dr||ui.dr.id!==id)ui.drB={id,s:invSig(INV[id])}};
+function setDr(id,p){const d=dv(id);if(!d)return;drBase(id);ui.dr={id,lines:d.lines,paid:d.paid,cust:d.cust,...p};A.inv(id)}
 const setCust=(id,v)=>{const i=ipd(id),n=tcName(v)||'Khách lẻ';if(!i||i.cust===n)return;setDr(id,{cust:n})};
 /* Sửa được: đơn chờ gửi, hoặc đơn đã gửi khi đã bấm icon bút (ui.ie, chủ tiệm yêu cầu 16/12/2026) */
 const ipd=id=>INV[id]&&(INV[id].status==='pending'||ui.ie===id)?dv(id):null;
@@ -1359,19 +1404,20 @@ ${ed?'':`<table style="margin-top:6px">${i.lines.map(l=>`<tr><td>${esc(l.name)}<
 <div class="tbar${tn<=0?' ok':''}"><span><b>${tn<0?'Khách dư':'Tổng nợ'}</b><small>đến đơn này</small></span><span class="big">${money(Math.abs(tn))}</span></div>
 ${ui.pe===id?(()=>{const p1=i.paid===i.total,p2=!p1&&od>0&&i.paid===i.total+od;return `<div class="pbs"><button class="btn${p1?' on':''}" data-act="psetcf" data-v="${E},all1">${p1?ii(IC.check):''}Trả đơn này</button><button class="btn${p2?' on':''}" data-act="psetcf" data-v="${E},all2">${p2?ii(IC.check):''}Trả hết nợ</button></div>`})()+payEdit:''}
 ${invNote(i)?`<div class="ntx" style="margin-top:6px"><small>Ghi chú</small><br>${esc(invNote(i))}</div>`:''}
-<div class="ift"><span style="display:flex;gap:6px;align-items:center">${histBtn('i:'+id,i0.hist)}<button class="btn sm xdel${ui.cd===id?' on':''}" data-act="delinv" data-v="${E}">${ui.cd===id?'Bấm lần nữa để xóa':ii(IC.trash)+'Xóa đơn'}</button></span><button class="btn sm${ui.pf?' on':''}" data-act="pf" data-v="${E}" aria-label="Xem tiền lời">${io(ui.pf?IC.eyeOff:IC.eye)}</button></div>${ui.pf?pfDetail(i.lines):''}${ui.hs==='i:'+id?histHtml(i0.hist):''}
+<div class="ift"><span style="display:flex;gap:6px;align-items:center">${histBtn('i:'+id,i0.hist)}<button class="btn sm xdel${ui.cd===id?' on':''}" data-act="delinv" data-v="${E}">${ii(IC.trash)+'Xóa đơn'}</button></span><button class="btn sm${ui.pf?' on':''}" data-act="pf" data-v="${E}" aria-label="Xem tiền lời">${io(ui.pf?IC.eyeOff:IC.eye)}</button></div>${ui.pf?pfDetail(i.lines):''}${ui.hs==='i:'+id?histHtml(i0.hist):''}
 <div class="mf">${dr&&invDiff(i0,dv(id)).length?`<button class="btn" data-act="close">Đóng</button><button class="btn" data-act="ddisc" data-v="${E}">Hủy thay đổi</button><button class="btn p main" data-act="dsave" data-v="${E}">Lưu thay đổi</button>`
  :`<button class="btn p" data-act="billask" data-v="${E}">${ii(IC.rcpt)}In bill</button><button class="btn main" data-act="close">Đóng</button>`}</div></div>`}
 A.inv=id=>{const h=invHtml(id);if(h)M(h,'i:'+id)};
 A.iedon=id=>{ui.ie=id;A.inv(id)};
-A.ddisc=id=>{ui.dr=null;ui.ie=null;ui.pe=null;A.inv(id)};
+A.dsavefc=id=>{ui.drB=null;A.dsaveok(id)};
+A.ddisc=id=>{ui.dr=null;ui.drB=null;ui.ie=null;ui.pe=null;A.inv(id)};
 A.pe=id=>{ui.pe=ui.pe===id?null:id;A.inv(id)};
 A.pf=id=>{ui.pf=!ui.pf;A.inv(id)};
 /* Đổi "Khách trả" → vào bản nháp, bấm Lưu thay đổi. Nhập lần đầu (đơn đang 0đ) thì khi lưu không hỏi, không ghi nhật ký */
 function setPaid(id,v){if(INV[id])setDr(id,{paid:Math.max(0,v)})}
 /* Gõ ô Khách trả: ghi ngay vào bản nháp, KHÔNG vẽ lại cả bảng (vẽ lại/blur mỗi phím làm bàn phím Android mất số: gõ 1.400.000 ra 140, có lúc không hiện nút Lưu).
    Chỉ thay ô số tiền, dòng Tổng nợ, nút trả nhanh và hàng nút dưới (Lưu thay đổi / Hủy thay đổi) */
-function payLive(id,v){const d=dv(id),mb=$('#modal .mb');if(!d||!mb)return;ui.dr={id,lines:d.lines,paid:Math.max(0,v),cust:d.cust};const x=document.createElement('div');x.innerHTML=invHtml(id);['.g3','.tbar','.pbs','.mf'].forEach(k=>{const o=mb.querySelector(k),n=x.querySelector(k);if(o&&n)o.replaceWith(n)})}
+function payLive(id,v){const d=dv(id),mb=$('#modal .mb');if(!d||!mb)return;drBase(id);ui.dr={id,lines:d.lines,paid:Math.max(0,v),cust:d.cust};const x=document.createElement('div');x.innerHTML=invHtml(id);['.g3','.tbar','.pbs','.mf'].forEach(k=>{const o=mb.querySelector(k),n=x.querySelector(k);if(o&&n)o.replaceWith(n)})}
 /* Nút "Trả đơn này" / "Trả hết nợ": hỏi xác nhận số tiền trước */
 const payAmt=(id,k)=>{const i=dv(id),b=INV[id];if(!i)return null;const od=debtBefore(i.cust,id,b.ts);return k==='all1'?i.total:i.total+Math.max(0,od)};
 A.psetcf=v=>{const [id,k]=v.split(','),a=payAmt(id,k),i=dv(id);if(a==null)return;
@@ -1382,7 +1428,9 @@ A.pstep=v=>{const [id,s]=v.split(','),i=dv(id);if(i)setPaid(id,i.paid+Number(s))
 const chLog=(b,d)=>invDiff(b,d).filter(c=>!((b.paid||0)===0&&c.startsWith('Khách trả:')));
 A.dsave=id=>{const d=dv(id),b=INV[id];if(!d)return;if(!invDiff(b,d).length){ui.dr=null;A.inv(id);return toast('Không có thay đổi')}const ch=chLog(b,d);if(!ch.length)return A.dsaveok(id);
  M(`<h3>Xác nhận lưu thay đổi?</h3><div class="mu">${esc(b.cust||'Khách lẻ')} · ${dt(b.ts)}</div>${chgList(ch)}<div class="ac"><button class="btn" data-act="inv" data-v="${esc(id)}">Quay lại sửa</button><button class="btn p" data-act="dsaveok" data-v="${esc(id)}">Xác nhận lưu</button></div>`)};
-A.dsaveok=id=>{const d=dv(id),b=INV[id];if(!d)return;const ch=chLog(b,d);ui.dr=null;ui.ie=null;updInv(id,{lines:d.lines,total:d.total,profit:d.profit,paid:d.paid,cust:d.cust},ch);A.inv(id);toast('Đã lưu thay đổi')};
+A.dsaveok=async id=>{if(ui.drB&&ui.drB.id===id){const bs=ui.drB.s;if(DB&&!DB.qlen())await refreshInv(id);
+  if(INV[id]&&invSig(INV[id])!==bs)return M(`<h3>Hóa đơn vừa được sửa ở máy khác</h3><p>Trong lúc bạn sửa, hóa đơn của <b>${esc(INV[id].cust||'Khách lẻ')}</b> đã được đổi ở máy khác. Thay đổi của bạn <b>chưa lưu</b>.</p><p class="mu">Tải lại đơn để xem bản mới rồi sửa tiếp (bỏ thay đổi vừa làm), hoặc vẫn lưu đè bản của bạn lên.</p><div class="ac"><button class="btn" data-act="dsavefc" data-v="${esc(id)}">Vẫn lưu đè</button><button class="btn p" data-act="ddisc" data-v="${esc(id)}">Tải lại đơn</button></div>`)}
+ const d=dv(id),b=INV[id];if(!d)return;const ch=chLog(b,d);ui.drB=null;ui.dr=null;ui.ie=null;updInv(id,{lines:d.lines,total:d.total,profit:d.profit,paid:d.paid,cust:d.cust},ch);A.inv(id);toast('Đã lưu thay đổi')};
 A.iedit=v=>{const [id,k]=v.split(','),i=ipd(id),l=i&&i.lines[+k];if(l)lineEdit(l,['iesave',v],['inv',id],id)};
 A.iesave=v=>{const [id,k]=v.split(','),{price,qty}=leVal();editInv(id,ls=>{ls[+k].price=price;ls[+k].qty=qty})};
 A.iq=v=>{const [id,k,d]=v.split(',');editInv(id,ls=>ls[+k].qty=Math.max(1,ls[+k].qty+Number(d)))};
@@ -1429,7 +1477,8 @@ A.sent=id=>{updInv(id,{status:'sent'},['Chuyển sang Đã gửi']);closeM();toa
 /* Nút ✔ Đã gửi trong màn hình In bill: hỏi xác nhận trước khi chuyển */
 A.tickcf=id=>{const i=INV[id];if(!i)return;M(`<h3>Xác nhận đã gửi</h3><p>Chuyển hóa đơn của <b>${esc(i.cust||'Khách lẻ')}</b> sang <b>Đã gửi</b>?</p><div class="ac"><button class="btn" data-act="bill" data-v="${esc(id)}">Quay lại</button><button class="btn p" data-act="tick" data-v="${esc(id)}">Xác nhận</button></div>`)};
 A.tick=id=>{const i=INV[id];if(!i||i.status!=='pending')return;ui.autoSend=false;updInv(id,{status:'sent'},['Chuyển sang Đã gửi']);closeM();toast('Đã chuyển sang đã gửi: '+(i.cust||'Khách lẻ'))};
-A.delinv=id=>{if(ui.cd!==id){ui.cd=id;return A.inv(id)}const b=INV[id];if(b)logAct({k:'inv',ref:id,name:b.cust||'Khách lẻ',del:1,ch:[`Xóa hóa đơn ${money(b.total)} (${dt(b.ts)})`],snap:b});rmInv(id);closeM()};
+/* Xóa hóa đơn = xóa quan trọng → hộp hỏi (17/12/2026, trước đây bấm 2 lần) */
+A.delinv=async id=>{const b0=INV[id];if(!b0)return;if(!await askOk('Xóa hóa đơn?',`${b0.cust||'Khách lẻ'} · ${money(b0.total)} · ${dt(b0.ts)}. Có thể khôi phục lại trong Nhật ký.`,'Xóa',IC.trash))return;const b=INV[id];if(b)logAct({k:'inv',ref:id,name:b.cust||'Khách lẻ',del:1,ch:[`Xóa hóa đơn ${money(b.total)} (${dt(b.ts)})`],snap:b});rmInv(id);closeM()};
 
 /* ---- Thu tiền công nợ ---- */
 A.pay=c=>{const t=Math.max(0,bal(c));M(`<h3>Thu tiền: ${esc(c)}</h3><div class="mu">Đang nợ ${money(t)}</div><label>Số tiền thu</label><input id="amt" inputmode="numeric" placeholder="Nhập số tiền"><div class="ac"><button class="btn" data-act="close">Hủy</button><button class="btn p" data-act="dopay" data-v="${esc(c)}">Xác nhận</button></div>`);setTimeout(()=>$('#amt')&&$('#amt').focus(),50)};
@@ -1659,11 +1708,6 @@ A.gdxup=async()=>{const f=$('#gx_f').files[0],del=$('#gx_del').checked,P=$('#gx_
  for(let i=0;i<all.length;i+=2000){const q=await sb.from('gia_de_xuat').upsert(all.slice(i,i+2000));if(q.error)return say('Lỗi tải lên: '+q.error.message);say(`Đang tải lên ${Math.min(i+2000,all.length).toLocaleString('vi-VN')} / ${all.length.toLocaleString('vi-VN')} mã…`)}
  if(del){say('Đang xóa giá đề xuất cũ…');const q=await sb.from('gia_de_xuat').delete().lt('updated_at',now);if(q.error)return say('Lỗi xóa giá đề xuất cũ: '+q.error.message)}
  GDX.clear();say(`Xong: ${all.length.toLocaleString('vi-VN')} mã đã được cập nhật.`);toast('Đã cập nhật bảng giá đề xuất')};
-A.seed=()=>{const D=[['NH-001','Nhớt Castrol Power1 10W40 0.8L',62000,85000],['BG-002','Bugi NGK CPR8EA',28000,45000],['LG-003','Lọc gió Wave Alpha',32000,55000],['MP-004','Má phanh trước Exciter 150',48000,80000],['XT-005','Xích tải DID 428 118 mắt',95000,150000],['LP-006','Lốp Michelin 80/90-17',280000,380000],['BD-007','Bóng đèn pha LED Winner',85000,140000],['AQ-008','Ắc quy GS GTZ5S',230000,320000],['NS-009','Bộ nhông sên dĩa Sirius',160000,240000],['DG-010','Dây ga Wave',18000,35000],['GK-011','Gương chiếu hậu Vision (cặp)',70000,120000],['CS-012','Cần số Exciter',55000,90000]].map(x=>({code:x[0],name:x[1],cost:x[2],price:x[3],sug:Math.round(x[2]*1.4/1000)*1000}));
- flush(D.map(setItem));const C=['Anh Hùng','Chị Lan','Tiệm sửa xe Bảy','Khách lẻ','Anh Tuấn'];
- for(let k=0;k<8;k++){const ts=Date.now()-k*7e7-k*36e5,lines=[];for(let j=0;j<2+k%3;j++){const it=D[(k*3+j*5)%D.length];lines.push({code:it.code,name:it.name,cost:it.cost,price:it.price+(k%2?2000:0),qty:1+(k+j)%3})}
-  const total=sum(lines,l=>l.price*l.qty),profit=sum(lines,lineProfit),no='HD'+dk(ts).replace(/-/g,'').slice(2)+'-D'+k;putInv({id:no,no,ts,cust:C[k%5],lines,total,profit,paid:k%3===1?Math.round(total/2/1000)*1000:total,status:k<2?'pending':'sent'})}
- toast('Đã nạp dữ liệu mẫu')};
 
 /* =========================================================
    6. IN BILL / BÁO GIÁ (ảnh PNG hoặc PDF để chia sẻ)
@@ -1686,7 +1730,7 @@ const loadQR=()=>loadScript(()=>window.QRGen,'qr.js');
 function drawB(x,i,title,W,P,dry){let y=P;const L=f=>{if(!dry)f()};x.fillStyle='#000';x.strokeStyle='#000';x.textBaseline='top';
  const FN=(sz,b)=>x.font=(b?'bold ':'')+sz+'px Roboto,Arial,sans-serif';
  const T=(t,sz,al,b)=>{FN(sz,b);x.textAlign=al;for(const s of wrapT(x,t,W-2*P)){L(()=>x.fillText(s,al==='center'?W/2:P,y));y+=Math.round(sz*1.25)}};
- const d0=new Date(i.ts),rows=(i.lines||[]).slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'vi',{sensitivity:'base'}));
+ const d0=vd(i.ts),rows=(i.lines||[]).slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'vi',{sensitivity:'base'}));
  const sh=S.cfg||{};if(sh.name)T(sh.name,30,'center',1);if(sh.addr)T(sh.addr,22,'center');if(sh.phone)T('ĐT: '+sh.phone,22,'center');if(sh.name||sh.addr||sh.phone)y+=4;
  T(title==='BÁO GIÁ'?'BÁO GIÁ':'HOÁ ĐƠN',50,'center',1);y+=2;
  const HL=d=>{y+=6;L(()=>{if(d){x.lineWidth=2;x.setLineDash([8,6]);x.beginPath();x.moveTo(P,y+1);x.lineTo(W-P,y+1);x.stroke();x.setLineDash([])}else x.fillRect(P,y,W-2*P,3)});y+=(d?2:3)+6};
@@ -1695,7 +1739,7 @@ function drawB(x,i,title,W,P,dry){let y=P;const L=f=>{if(!dry)f()};x.fillStyle='
  FN(30,1);const KX=P+Math.ceil(x.measureText('Khách hàng: ').width);
  const KV=(lb,v,b)=>{FN(30,b);wrapT(x,v,W-P-KX).forEach((s,k)=>{L(()=>{FN(30,b);x.textAlign='left';if(!k)x.fillText(lb,P,y);x.fillText(s,KX,y)});y+=38})};
  if(i.cust)KV('Khách hàng:',i.cust,1);
- KV('Ngày mua:',p2(d0.getDate())+'/'+p2(d0.getMonth()+1)+'/'+d0.getFullYear()+' '+p2(d0.getHours())+':'+p2(d0.getMinutes()),0);
+ KV('Ngày mua:',p2(d0.getUTCDate())+'/'+p2(d0.getUTCMonth()+1)+'/'+d0.getUTCFullYear()+' '+p2(d0.getUTCHours())+':'+p2(d0.getUTCMinutes()),0);
  if(invNote(i))String(invNote(i)).split('\n').forEach((s,k)=>T((k?'':'Ghi chú: ')+s,26,'left'));
  /* tên hàng tối đa 2 dòng */
  const nm2=t=>{FN(30,1);const a=wrapT(x,String(t),W-2*P);if(a.length<3)return a;let s=a.slice(1).join(' ');while(s&&x.measureText(s+'…').width>W-2*P)s=s.slice(0,-1);return [a[0],s.trimEnd()+'…']};
@@ -2102,7 +2146,7 @@ A.pesave=()=>{peGrab();const p={...ui.pe2},mk=p.mkdef;delete p.mkdef;if(!p.name)
  if(!p.id){p.id=uid();PS.printers.push(p)}else PS.printers[PS.printers.findIndex(x=>x.id===p.id)]=p;
  if(mk)PS.def[p.type]=p.id;for(const t of ['bill','label'])if(!prns(t).some(x=>x.id===PS.def[t]))PS.def[t]=(prns(t)[0]||{}).id||'';psSave();closeM();render();toast('Đã lưu máy in')};
 A.pedel=()=>{const p=ui.pe2;if(ui.cd!=='pedel'){ui.cd='pedel';return say('Bấm Xóa lần nữa để xóa máy in này',1)}PS.printers=PS.printers.filter(x=>x.id!==p.id);for(const t of ['bill','label'])if(!prns(t).some(x=>x.id===PS.def[t]))PS.def[t]=(prns(t)[0]||{}).id||'';psSave();closeM();render()};
-function testBillCv(p){const c=cvs(576,210),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,576,210);x.fillStyle='#000';x.textAlign='center';x.font='700 34px "Be Vietnam Pro"';x.fillText('IN THỬ MÁY IN BILL',288,55);x.font='24px "Be Vietnam Pro"';x.fillText(p.name+(p.conn==='bt'?'':' · '+p.host),288,105);x.fillText(new Date().toLocaleString('vi-VN'),288,145);x.fillRect(40,180,496,3);return c}
+function testBillCv(p){const c=cvs(576,210),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,576,210);x.fillStyle='#000';x.textAlign='center';x.font='700 34px "Be Vietnam Pro"';x.fillText('IN THỬ MÁY IN BILL',288,55);x.font='24px "Be Vietnam Pro"';x.fillText(p.name+(p.conn==='bt'?'':' · '+p.host),288,105);x.fillText(new Date().toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}),288,145);x.fillRect(40,180,496,3);return c}
 A.prtest=async id=>{const p=PS.printers.find(x=>x.id===id);if(!p||printing)return;printing=true;toast('Đang gửi lệnh in thử tới '+p.name+'…');
  try{if(p.type==='bill')await prnSend(p,escBill(testBillCv(p),+p.paper===58?384:576,p.cut!==false),'bill','thử');
   else{const pf=prof(PS.pBar);await printLabels(pf,Array.from({length:pf.cols},(_,i)=>({tpl:'text',text:'IN THỬ\nTem '+(i+1)})),p,'thử')}toast('Đã gửi lệnh in thử')}
@@ -2187,7 +2231,7 @@ A.scanback=()=>ui.sb&&ui.sb('');
    ========================================================= */
 /* Chỉ đóng bảng khi nhấn VÀ thả chuột đều ở nền ngoài (bôi đen chữ lỡ kéo ra ngoài không bị đóng) */
 let downOut=false;document.addEventListener('pointerdown',e=>{downOut=e.target.id==='modal'},true);
-document.addEventListener('click',e=>{if(e.target.id==='modal'){const o=downOut;downOut=false;if(o&&!$('#modal [data-act="addok"]')){if($('#le_p')||$('#modal [data-act="dsave"]')||$('#modal [data-act="saveitem"]'))return;A.close()}return}const t=e.target.closest('[data-act]');if(t&&A[t.dataset.act]){e.preventDefault();A[t.dataset.act](t.dataset.v,t)}});
+document.addEventListener('click',e=>{if(e.target.id==='modal'){const o=downOut;downOut=false;if(o&&!$('#modal [data-act="addok"]')){if($('#le_p')||$('#modal [data-act="dsave"],#modal [data-act="dsavefc"]')||$('#modal [data-act="saveitem"]'))return;A.close()}return}const t=e.target.closest('[data-act]');if(t&&A[t.dataset.act]){e.preventDefault();A[t.dataset.act](t.dataset.v,t)}});
 ['mousedown','pointerdown'].forEach(ev=>document.addEventListener(ev,e=>{if(e.target.closest&&e.target.closest('.cl'))e.preventDefault()}));
 let qt=0;
 document.addEventListener('input',e=>{const t=e.target,id=t.id;
@@ -2338,7 +2382,7 @@ function ncCommit(cid,es,inc){const c=S.ncc.find(x=>x.id===cid);if(!c)return;
  if(es){ui.ncE[cid]=es;ncPut(ncPaid(ncSum(cid,es)))}
  else if(inc){const n={...c,dues:[...(c.dues||[])]};if(inc.k==='lay'){n.lay=(n.lay||0)+inc.amt;if(inc.due)n.dues.push({e:inc.id,d:inc.due,c:n.lay})}else n.tra=(n.tra||0)+inc.amt;n.dues=n.dues.filter(x=>n.tra<x.c);ncPut(ncPaid(n))}}
 /* Đặt hạn trả cho cả công ty: chọn ngày hoặc bấm nhanh +2/+3/+5/+7/+10/+15/+30 ngày tính từ hôm nay */
-const ncAdd=n=>{const t=new Date();t.setDate(t.getDate()+n);return dk(t.getTime())};
+const ncAdd=n=>dk(Date.now()+n*864e5);
 A.ncdue=id=>{const c=S.ncc.find(x=>x.id===id);if(!c)return;ui.ncdId=id;
  M(`<h3>Hạn trả</h3><div class="mu">${esc(c.name)} · còn nợ ${money(Math.max(0,(c.lay||0)-(c.tra||0)))}</div>
 <label>Chọn nhanh <small>· tính từ hôm nay</small></label><div class="chips wrap">${[2,3,5,7,10,15,30].map(n=>`<button class="btn chip" data-act="ncdq" data-v="${n}">${n} ngày</button>`).join('')}</div>

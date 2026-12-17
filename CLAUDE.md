@@ -22,14 +22,18 @@ POS một file `index.html` trên GitHub Pages, dữ liệu Supabase (gói miễ
 - Bảng `docs` (`coll`, `id`, `data`, `ts`, `updated_at`). coll: `it` hàng, `inv` hóa đơn, `carts`, `log`, `cfg`, `ncc`, `nccg`, `nh`.
 - Lưu sẵn IndexedDB; mở app chỉ tải phần mới (`updated_at`, lùi 15 phút), tải toàn bộ tối đa 6 tiếng/lần; `carts`, `cfg` luôn tải đủ.
 - Đơn bị xóa/gộp ở máy khác nhận biết qua `log` (`logPrune`, chạy khi nạp nhật ký VÀ nạp hóa đơn; chỉ bỏ đơn có `invLastT` ≤ thời gian log). Xóa hàng loạt/khôi phục → `bumpEpoch()`.
-- Lệnh ghi qua hàng đợi `tt_wq` (tự gửi lại).
+- Lệnh ghi qua hàng đợi `tt_wq` (tự gửi lại). (17/12/2026) Lệnh bị máy chủ từ chối hẳn (`perm`: mã lỗi Postgres / 400,403,404,409,413,422) 3 lần → chuyển sang `tt_wqf`, không chặn lệnh sau; mất mạng/hết hạn đăng nhập thì vẫn chờ. Bấm dòng trạng thái → `A.wqf` (Gửi lại `DB.fretry` / Bỏ `DB.fdrop` + logAct).
+- (17/12/2026) Quay lại app < 20 giây mà kênh còn sống (`DB.allLive`) → KHÔNG tải lại (`back`), chỉ gửi hàng đợi; lâu hơn / mất kênh / online / pageshow → `resync` như cũ.
+- (17/12/2026) Ngày giờ LUÔN giờ VN: `vd(t)` (+7h, đọc `getUTC*`) trong `dk`/`dt`/`dd`/`hhmm`/`nhD`/bill/sao lưu; KHÔNG dùng `getHours`/`getDate` trực tiếp. Giờ máy lệch > 5 phút (so header `date` của GitHub trong `chkVer`) → dòng đỏ `#clk` (`clkChk`).
+- (17/12/2026) Mã hóa đơn `newNo` = HDyymmdd-xxxx + 2 ký tự ngẫu nhiên, trùng `INV` thì tạo lại. Sửa hóa đơn: `ui.drB` (`drBase`/`invSig`) ghi bản lúc bắt đầu sửa; `A.dsaveok` tải lại đơn, khác → hỏi Tải lại đơn / Vẫn lưu đè (`A.dsavefc`).
+- (17/12/2026) Sao lưu: file `.json` đầy đủ (dùng để khôi phục/kết sổ) + Excel để xem. Khôi phục (`restoreRun`) nạp trước, xong mới xóa dòng không có trong file (giữ `cfg`). Thư viện Supabase ở `lib/supabase-2.58.0.js` (không dùng CDN). Không có nút Nạp dữ liệu mẫu; `ui.ready` chỉ bật khi tải xong hàng.
 - Đếm egress ước tính: `egFetch`/`EgWS` → localStorage `tt_eg` → cfg `eg.<máy>`; mốc nhập tay cfg `egbase`. KHÔNG đưa chìa khóa quản trị Supabase vào trang.
 
 ## Tài khoản, phiên, giao diện
 
 - Ghi nhớ đăng nhập: localStorage `lg_e`, `lg_p` (base64, không bảo mật), `lg_r`; thoát không xóa.
 - Phiên: cfg `ses.<tt_dev>`; xóa máy phải gõ mật khẩu, `kick:true` + `signOut({scope:'others'})`. Hàm `A.ses*` phải đặt SAU khai báo `A` (đặt sớm → trắng trang).
-- Quản lý tài khoản (chỉ `OWN`): Edge Function `admin-users` (`supabase/functions/admin-users/index.ts`, dùng service role trên máy chủ, kiểm `OWNERS`). Thêm chủ: sửa cả `OWN` lẫn `OWNERS`.
+- Quản lý tài khoản (chỉ `OWN`): Edge Function (list/create/update/delete — (17/12/2026) `A.accdel` xóa hẳn tài khoản nhân viên + kick phiên; sửa hàm phải Deploy lại trên Supabase) `admin-users` (`supabase/functions/admin-users/index.ts`, dùng service role trên máy chủ, kiểm `OWNERS`). Thêm chủ: sửa cả `OWN` lẫn `OWNERS`.
 - Tab chính luôn vào tab con đầu tiên trong `GRP`. Tab bảo mật: `SET.lock`, mặc định `LOCK0`, mở theo nhóm (`privKey`).
 - iOS popup giật: `touchmove` trong `#modal` chỉ cho vuốt phần tử cuộn được. (17/12/2026) PC: `wheel` trong `#modal` cùng quy tắc (bảng ngắn lăn chuột không cuộn nền; Ctrl+lăn giữ nguyên).
 - (17/12/2026) Thông báo + ô chọn theo mẫu A chủ tiệm chọn: KHÔNG dùng `confirm`/`alert` của máy → `await askOk(tiêu đề, dòng phụ, chữ nút, icon)` (lớp `#pop`, trên `#modal`); `<select>` giữ trong trang nhưng chạm/bấm mở bảng giữa màn hình `selOpen` (tiêu đề = `<label>` ngay trước ô hoặc `aria-label`; dòng "tên · giờ · tiền đ" tự tách 2 dòng + tiền bên phải), chọn → phát `change`; `popClose`. Hộp hỏi `M()` tiêu đề có "?" mà không có ô nhập/danh sách tự thêm lớp `.mq` (giữa, nút to). Esc đóng, Enter đồng ý (trừ màn In tem), nút Quay lại đóng `#pop` trước.
@@ -51,6 +55,7 @@ POS một file `index.html` trên GitHub Pages, dữ liệu Supabase (gói miễ
 
 ## Hóa đơn, Gộp đơn
 
+- (17/12/2026) Lợi nhuận bỏ đơn không có sản phẩm (Nợ cũ chuyển sang, Trả tiền). Xóa hóa đơn hỏi bằng `askOk`.
 - Tiền lời (`A.pf`) → `pfDetail` 4 cột (tên | lời 1 cái | ×SL | tiền), không giá gốc = tạm 30%, lỗ đỏ.
 - (17/12/2026) Giá gốc tính lời `lineCost`: giá gốc lưu trên dòng lúc bán; dòng không có (hóa đơn cũ nhập JSON) → giá gốc hiện tại trong kho theo mã; vẫn không có → tạm 30%. KHÔNG ghi giá gốc vào hóa đơn cũ (chủ tiệm chốt).
 - Chi tiết hóa đơn: `.ihd` dính trên, `.ibot` dính dưới, cao tối đa 85%. Chân: "In bill" TRÁI, "Đóng" (`.main`, dài) PHẢI. Nút trả chỉ hiện khi bấm "Khách trả" (`ui.pe`). Phần dính dùng nền đặc.
