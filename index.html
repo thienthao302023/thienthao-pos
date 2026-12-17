@@ -2346,6 +2346,11 @@ document.addEventListener('touchmove',e=>{const m=document.getElementById('modal
  for(let el=e.target;el&&el!==m;el=el.parentElement){if(el.tagName==='INPUT'&&el.type==='range')return;const cs=getComputedStyle(el);
   if(/(auto|scroll)/.test(cs.overflowY)&&el.scrollHeight>el.clientHeight+1)return;if(/(auto|scroll)/.test(cs.overflowX)&&el.scrollWidth>el.clientWidth+1)return}
  if(e.cancelable)e.preventDefault()},{passive:false});
+/* PC (17/12/2026): lăn chuột trong bảng ngắn (không cuộn được) thì trình duyệt cuộn trang nền phía sau. Cùng quy tắc: chỉ cho lăn khi có phần thật sự cuộn được theo hướng lăn, còn lại chặn. Ctrl+lăn (phóng to) giữ nguyên. */
+document.addEventListener('wheel',e=>{if(e.ctrlKey)return;const m=document.getElementById('modal');if(!m||m.hidden||!m.contains(e.target))return;
+ for(let el=e.target;el&&el!==m;el=el.parentElement){const cs=getComputedStyle(el);
+  if(e.deltaY&&/(auto|scroll)/.test(cs.overflowY)&&el.scrollHeight>el.clientHeight+1)return;if(e.deltaX&&/(auto|scroll)/.test(cs.overflowX)&&el.scrollWidth>el.clientWidth+1)return}
+ if(e.cancelable)e.preventDefault()},{passive:false});
 
 render();
 </script>
