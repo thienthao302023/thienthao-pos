@@ -945,6 +945,13 @@ const M=(h,k)=>{const m=$('#modal'),ob=m.hidden?null:m.querySelector('.mb'),st=k
 function closeM(){ui.ie=null;const m=$('#modal');m.hidden=true;m.classList.remove('kb');m.style.top=m.style.height=m.style.bottom='';document.body.classList.remove('mo');ui.cd=null;ui.dr=null;ui.mv=null;ui.autoSend=false;ui.hs=null;ui.pf=false;ui.eye=false;/* ui.ny (bảng phụ giá niêm yết) nhớ đóng/mở trong phiên, không trả về */if(scn){const s=scn;scn=null;s.stop().then(()=>s.clear()).catch(()=>{})}}
 function fitVV(){const m=$('#modal'),v=window.visualViewport;if(!m||m.hidden||!v)return;const z=parseFloat(getComputedStyle(document.documentElement).zoom)||1;m.style.top=v.offsetTop/z+'px';m.style.height=v.height/z+'px';m.style.bottom='auto'}
 if(window.visualViewport){visualViewport.addEventListener('resize',fitVV);visualViewport.addEventListener('scroll',fitVV)}
+/* Ẩn bàn phím (nút ẩn phím / Quay lại) mà ô vẫn đang chọn → bỏ chọn ô để bảng về lại giữa (bỏ .kb), không nằm tụt dưới đáy (chủ tiệm báo 17/12/2026).
+   Nhận biết: vùng nhìn thấy cao lên > 100px và gần bằng chiều cao lớn nhất từng thấy (bàn phím đã đóng hẳn) */
+let vvH=0,vvMax=0;
+function kbOff(){const v=window.visualViewport;if(!v)return;const h=v.height;vvMax=Math.max(vvMax,h);
+ if(vvH&&h>vvH+100&&h>=vvMax*.9&&matchMedia('(pointer:coarse)').matches){const a=document.activeElement,m=$('#modal');if(a&&m&&!m.hidden&&m.contains(a)&&/INPUT|TEXTAREA/.test(a.tagName))a.blur()}
+ vvH=h}
+if(window.visualViewport)visualViewport.addEventListener('resize',kbOff);
 const pick=t=>t.parentNode.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===t));
 
 A.close=()=>{if(ui.dr&&INV[ui.dr.id]&&invDiff(INV[ui.dr.id],dv(ui.dr.id)).length){const id=ui.dr.id;return M(`<h3>Thoát mà không lưu?</h3><p>Các thay đổi sẽ không được thực hiện.</p><div class="ac"><button class="btn" data-act="inv" data-v="${esc(id)}">Tiếp tục sửa</button><button class="btn p" data-act="discard">Thoát</button></div>`)}ui.pe=null;ui.pf=false;closeM()};
