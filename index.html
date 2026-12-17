@@ -236,6 +236,8 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 /* Chi tiết hóa đơn: cao tối đa 85% màn hình, nằm giữa (chủ tiệm chọn 16/12/2026); khi mở bàn phím vẫn theo kiểu .kb */
 .mb[data-k^="i:"]{max-height:85%;margin-bottom:0}
 #modal.kb{align-items:flex-start}
+/* Đang gõ ô ở phần dính dưới (Khách trả): bảng sát mép trên bàn phím, phần dính dưới nằm ngay trên bàn phím */
+#modal.kbi{align-items:flex-end}#modal.kbi .mb{max-height:100%;margin-bottom:0;border-radius:14px 14px 0 0}
 #modal.kb .mb{max-height:100%;margin-bottom:0;border-radius:0 0 14px 14px;padding-bottom:65vh}
 
 /* Ô chọn khách hàng + danh sách gợi ý */
@@ -941,7 +943,7 @@ const A={};
 let scn=null;
 /* k: khóa của bảng; vẽ lại cùng một bảng (vd bấm +/− trong đơn) thì giữ nguyên vị trí cuộn, không nhảy lên đầu */
 const M=(h,k)=>{const m=$('#modal'),ob=m.hidden?null:m.querySelector('.mb'),st=k&&ob&&ob.dataset.k===k?ob.scrollTop:0;m.innerHTML=`<div class="mb"${k?` data-k="${esc(k)}"`:''}>${h}</div>`;m.hidden=false;ui.mv=null;document.body.classList.add('mo');fitVV();if(st)m.querySelector('.mb').scrollTop=st};
-function closeM(){ui.ie=null;const m=$('#modal');m.hidden=true;m.classList.remove('kb');m.style.top=m.style.height=m.style.bottom='';document.body.classList.remove('mo');ui.cd=null;ui.dr=null;ui.mv=null;ui.autoSend=false;ui.hs=null;ui.pf=false;ui.eye=false;/* ui.ny (bảng phụ giá niêm yết) nhớ đóng/mở trong phiên, không trả về */if(scn){const s=scn;scn=null;s.stop().then(()=>s.clear()).catch(()=>{})}}
+function closeM(){ui.ie=null;const m=$('#modal');m.hidden=true;m.classList.remove('kb','kbi');m.style.top=m.style.height=m.style.bottom='';document.body.classList.remove('mo');ui.cd=null;ui.dr=null;ui.mv=null;ui.autoSend=false;ui.hs=null;ui.pf=false;ui.eye=false;/* ui.ny (bảng phụ giá niêm yết) nhớ đóng/mở trong phiên, không trả về */if(scn){const s=scn;scn=null;s.stop().then(()=>s.clear()).catch(()=>{})}}
 function fitVV(){const m=$('#modal'),v=window.visualViewport;if(!m||m.hidden||!v)return;const z=parseFloat(getComputedStyle(document.documentElement).zoom)||1;m.style.top=v.offsetTop/z+'px';m.style.height=v.height/z+'px';m.style.bottom='auto'}
 if(window.visualViewport){visualViewport.addEventListener('resize',fitVV);visualViewport.addEventListener('scroll',fitVV)}
 const pick=t=>t.parentNode.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===t));
@@ -2068,9 +2070,9 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset||{},c=curCar
  else if(d.st){ui[d.st]=t.value;render()}});
 document.addEventListener('focusin',e=>{const t=e.target,m=$('#modal');
  if(isCI(t))showCl(t,true);
- if(!m.hidden&&m.contains(t)&&/INPUT|TEXTAREA/.test(t.tagName)&&matchMedia('(pointer:coarse)').matches){m.classList.add('kb');/* In tem: ô tìm nằm ở phần đầu dính, không cuộn cả bảng */if(!t.closest('.pqh'))setTimeout(()=>t.scrollIntoView({block:'start',behavior:'smooth'}),250)}});
+ if(!m.hidden&&m.contains(t)&&/INPUT|TEXTAREA/.test(t.tagName)&&matchMedia('(pointer:coarse)').matches){/* Ô ở phần dính dưới hóa đơn (Khách trả): chỉ đẩy bảng lên vừa trên bàn phím, không cuộn ô lên đầu (chủ tiệm yêu cầu 17/12/2026) */if(t.closest('.ibot')){m.classList.add('kbi');return}m.classList.add('kb');/* In tem: ô tìm nằm ở phần đầu dính, không cuộn cả bảng */if(!t.closest('.pqh'))setTimeout(()=>t.scrollIntoView({block:'start',behavior:'smooth'}),250)}});
 document.addEventListener('focusout',e=>{if(isCI(e.target)){const w=e.target.closest('.cw'),l=w&&w.querySelector('.cl');if(l)setTimeout(()=>{l.hidden=true},150)}
- setTimeout(()=>{const m=$('#modal'),a=document.activeElement;if(!(a&&m.contains(a)&&/INPUT|TEXTAREA/.test(a.tagName)))m.classList.remove('kb');if(dirty&&!a?.matches?.('input,select,textarea'))render()},200)});
+ setTimeout(()=>{const m=$('#modal'),a=document.activeElement;if(!(a&&m.contains(a)&&/INPUT|TEXTAREA/.test(a.tagName)))m.classList.remove('kb','kbi');if(dirty&&!a?.matches?.('input,select,textarea'))render()},200)});
 
 /* =========================================================
    9. VUỐT + NÚT QUAY LẠI
