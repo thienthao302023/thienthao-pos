@@ -421,14 +421,16 @@ const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
 /* Tiền lời 1 dòng hàng:
    - không có giá gốc (sản phẩm tạm…) → lời 30% giá bán
    - bán thấp hơn giá gốc → bỏ qua, không tính lời lỗ */
-const lineProfit=l=>{const c=Number(l.cost)||0,p=Number(l.price)||0,q=Number(l.qty)||0;if(!c)return Math.round(p*q*.3);return p<c?0:(p-c)*q};
+/* Giá gốc dùng tính lời: giá gốc lưu lúc bán; dòng không có (hóa đơn cũ nhập từ JSON) → lấy giá gốc hiện tại trong kho; vẫn không có → tạm 30% (chủ tiệm chốt 17/12/2026) */
+const CI={a:null,m:null},lineCost=l=>{const c=Number(l.cost)||0;if(c)return c;if(CI.a!==S.items){CI.a=S.items;CI.m=new Map(S.items.map(x=>[x.code,num(x.cost)]))}return CI.m.get(l.code)||0};
+const lineProfit=l=>{const c=lineCost(l),p=Number(l.price)||0,q=Number(l.qty)||0;if(!c)return Math.round(p*q*.3);return p<c?0:(p-c)*q};
 const invProfit=i=>sum(i.lines||[],lineProfit);
 /* Số loại hàng (số dòng) · tổng số lượng – ở giỏ và chi tiết hóa đơn (chủ tiệm yêu cầu 16/12/2026) */
 /* Ghi chú "Trả tiền" (đơn chỉ thu tiền) chỉ giữ khi đơn KHÔNG có sản phẩm; đơn có hàng (vd sau gộp) thì bỏ (chủ tiệm yêu cầu 16/12/2026) */
 const invNote=i=>(i.lines||[]).length?String(i.note||'').split(';').map(x=>x.trim()).filter(x=>x&&x!=='Trả tiền').join('; '):String(i.note||'');
 const lnCnt=ls=>`${(ls||[]).length} loại · ${sum(ls||[],l=>num(l.qty))} cái`;
 /* Chi tiết tiền lời từng sản phẩm trong hóa đơn (bấm con mắt; chủ tiệm yêu cầu 16/12/2026: bỏ chữ "Tiền lời", chỉ còn con mắt) */
-function pfDetail(ls){const r=(ls||[]).map(l=>{const c=num(l.cost),p=num(l.price),q=num(l.qty)||1,v=lineProfit(l),lo=c&&p<c;
+function pfDetail(ls){const r=(ls||[]).map(l=>{const c=lineCost(l),p=num(l.price),q=num(l.qty)||1,v=lineProfit(l),lo=c&&p<c;
   const t=!c?'tạm 30%':lo?`<span style="color:var(--bad)">−${money(c-p)}</span>`:money(p-c);
   const mid=q>1||!c||lo;return `<tr><td class="pfn"${mid?'':' colspan="3"'}><span class="pfnm">${esc(l.name)}</span></td>${mid?`<td class="pft">${t}</td><td class="pfq">${q>1&&c?'×'+q:''}</td>`:''}<td class="r" style="white-space:nowrap;color:${lo?'var(--bad)':'var(--ok)'}"><b>${money(lo?0:v)}</b></td></tr>`}).join('');
  return `<div class="pfd"><table>${r}<tr><td colspan="3"><b>Tổng</b></td><td class="r" style="color:var(--ok);white-space:nowrap"><b>${money(sum(ls||[],lineProfit))}</b></td></tr></table></div>`}
@@ -922,7 +924,7 @@ loi(){const m=ui.lm;let a;
  const rev=sum(a,i=>i.total),pf=sum(a,invProfit);
  const k=`<div class="k"><div><small>Doanh thu</small><b>${money(rev)}</b></div><div><small>Giá vốn</small><b>${money(rev-pf)}</b></div><div><small>Tiền lời</small><b style="color:var(--ok)">${money(pf)}</b></div><div><small>Số đơn</small><b>${a.length}</b></div></div>`;
  let t='';
- if(m==='inv'&&a[0])t=`<div class="card"><table>${a[0].lines.map(l=>`<tr><td>${esc(l.name)}<br><small>${l.qty} × ${money(l.price)} (gốc ${money(l.cost)})</small></td><td class="r">${money(lineProfit(l))}${!Number(l.cost)?'<br><small>tạm tính 30%</small>':l.price<l.cost?'<br><small>bán dưới giá gốc</small>':''}</td></tr>`).join('')}</table></div>`;
+ if(m==='inv'&&a[0])t=`<div class="card"><table>${a[0].lines.map(l=>`<tr><td>${esc(l.name)}<br><small>${l.qty} × ${money(l.price)} (gốc ${money(lineCost(l))})</small></td><td class="r">${money(lineProfit(l))}${!lineCost(l)?'<br><small>tạm tính 30%</small>':l.price<lineCost(l)?'<br><small>bán dưới giá gốc</small>':''}</td></tr>`).join('')}</table></div>`;
  else if(m==='day')t=a.length?a.map(i=>`<div class="row" data-act="inv" data-v="${esc(i.id)}"><div class="g"><b>${esc(i.cust)}</b><small>${dt(i.ts)} · ${i.lines.length} sản phẩm</small></div><div style="text-align:right"><div class="p">${money(i.total)}</div><small style="color:var(--ok)">Lời ${money(invProfit(i))}</small></div></div>`).join(''):empty('Không có hóa đơn trong ngày này');
  else if(m!=='inv'){const g={};a.forEach(i=>{const d=dk(i.ts);g[d]=g[d]||{n:0,r:0,p:0};g[d].n++;g[d].r+=i.total;g[d].p+=invProfit(i)});
   const e=Object.entries(g).sort((x,y)=>y[0].localeCompare(x[0]));

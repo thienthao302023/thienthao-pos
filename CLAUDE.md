@@ -50,6 +50,7 @@ POS một file `index.html` trên GitHub Pages, dữ liệu Supabase (gói miễ
 ## Hóa đơn, Gộp đơn
 
 - Tiền lời (`A.pf`) → `pfDetail` 4 cột (tên | lời 1 cái | ×SL | tiền), không giá gốc = tạm 30%, lỗ đỏ.
+- (17/12/2026) Giá gốc tính lời `lineCost`: giá gốc lưu trên dòng lúc bán; dòng không có (hóa đơn cũ nhập JSON) → giá gốc hiện tại trong kho theo mã; vẫn không có → tạm 30%. KHÔNG ghi giá gốc vào hóa đơn cũ (chủ tiệm chốt).
 - Chi tiết hóa đơn: `.ihd` dính trên, `.ibot` dính dưới, cao tối đa 85%. Chân: "In bill" TRÁI, "Đóng" (`.main`, dài) PHẢI. Nút trả chỉ hiện khi bấm "Khách trả" (`ui.pe`). Phần dính dùng nền đặc.
 - Đơn đã gửi: icon bút ở góc tiêu đề (`A.iedon`, `ui.ie`) mở chế độ sửa như đơn chờ (sửa dòng, thêm hàng, đổi tên khách) → "Lưu thay đổi"; không có Tách đơn. `ipd` cho phép sửa khi `ui.ie===id`; `closeM`/`ddisc`/`dsaveok` trả `ui.ie` về null. Trạng thái vẫn Đã gửi.
 - Bấm "Gửi" (danh sách) hoặc "In bill" (chi tiết) với đơn chờ gửi → hỏi "Chuyển sang đã gửi?" TRƯỚC (`A.billask`): Đã gửi (`A.billyes`, không `refreshInv` để khỏi đọc trạng thái cũ) / Chưa, chỉ in (`A.billno`, `ui.billNo` để `doneShare` không hỏi lại). Đơn đã gửi thì mở In bill luôn.
