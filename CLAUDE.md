@@ -15,6 +15,7 @@ POS một file `index.html` trên GitHub Pages, dữ liệu Supabase (gói miễ
 9. Xóa gì cũng phải xác nhận: xóa nhỏ = bấm 2 lần (`armDel`, 4 giây tự huỷ); xóa quan trọng = hộp thoại.
 10. Không gì nằm dưới thanh trạng thái: mép trên luôn dùng `var(--sat)`, không viết thẳng `env(safe-area-inset-top)`. APK cũ (UA `TTPOSApp` không có `TTIns`) → `--sat:40px`.
 11. **Tiết kiệm token**: `index.html` ~330 KB (~100.000 token) — KHÔNG đọc cả file. Dùng `grep -n` tìm tên hàm/mục (tên có trong file này) rồi chỉ đọc đoạn quanh đó (vài chục–vài trăm dòng). Sửa bằng thay đoạn nhỏ, không viết lại cả file. Trả lời ngắn, không giải thích dài nếu chủ tiệm không hỏi.
+12. (17/12/2026) Mọi sửa đổi phải kiểm tra trên CẢ 4 bản: web Android (Chrome), app Android (WebView `TTPOSApp`), app PC (Electron `TTPOSDesktop`), trình duyệt iOS (Safari). Chú ý khác biệt: iOS bấm nút KHÔNG làm ô nhập mất chọn (không có `change`), không tự mở bàn phím khi `focus()` ngoài thao tác bấm; Android dễ mất ký tự nếu vẽ lại ô đang gõ. Không thử thật được bản nào → báo rõ.
 
 ## Đồng bộ dữ liệu (đừng làm hỏng)
 
