@@ -1,4 +1,4 @@
-// Quản lý tài khoản (chủ tiệm yêu cầu 16/12/2026): xem danh sách, tạo tài khoản, đổi mật khẩu, đổi email (tên đăng nhập).
+// Quản lý tài khoản (chủ tiệm yêu cầu 16/12/2026): xem danh sách, tạo tài khoản, đổi mật khẩu, đổi email (tên đăng nhập), xóa tài khoản (17/12/2026).
 // Chạy trên máy chủ Supabase (Edge Function) nên dùng được chìa khóa quản trị SUPABASE_SERVICE_ROLE_KEY (Supabase tự cấp, KHÔNG nằm trong trang app).
 // Chỉ email trong OWNERS mới được dùng. Muốn thêm chủ: thêm email vào OWNERS rồi cài lại (Deploy) hàm này.
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -61,6 +61,17 @@ Deno.serve(async (req) => {
       }
       if (!Object.keys(attrs).length) return out({ error: "Không có gì để đổi" }, 400);
       const { error } = await admin.auth.admin.updateUserById(t.data.user.id, attrs);
+      if (error) throw error;
+      return out({ ok: true });
+    }
+
+    // Xóa tài khoản nhân viên (17/12/2026): xóa hẳn, sau này tạo lại cùng email vẫn được. Không xóa chủ tiệm và chính mình.
+    if (b.act === "delete") {
+      const t = await admin.auth.admin.getUserById(String(b.id || ""));
+      if (t.error || !t.data?.user) return out({ error: "Không tìm thấy tài khoản" }, 404);
+      if (isOwner(t.data.user.email)) return out({ error: "Không xóa được tài khoản chủ tiệm" }, 400);
+      if (t.data.user.id === me.user.id) return out({ error: "Không tự xóa tài khoản đang dùng" }, 400);
+      const { error } = await admin.auth.admin.deleteUser(t.data.user.id);
       if (error) throw error;
       return out({ ok: true });
     }
