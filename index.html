@@ -797,7 +797,11 @@ function ensureLogin(){return new Promise(async res=>{
  subInv();render();
  /* Quay lại app (mở từ nền), có mạng lại, hoặc kênh bị ngắt → đồng bộ lại, không cần tải lại trang */
  let lastRs=Date.now();resync=f=>{if(document.hidden||(f!==true&&Date.now()-lastRs<3000))return;lastRs=Date.now();DB.retry();chkVer();if(!DB.qlen()){st.textContent='Đang đồng bộ…';st.className='st'}try{sb.realtime&&sb.realtime.connect()}catch(e){}DB.resync()};
- document.addEventListener('visibilitychange',resync);addEventListener('online',resync);addEventListener('pageshow',resync);addEventListener('focus',resync);
+ /* (17/12/2026, tiết kiệm Egress) Quay lại app mà kênh thời gian thực vẫn chạy và app nằm nền < 20 giây (vd PC chuyển qua Zalo rồi về) thì KHÔNG tải lại
+    (dữ liệu máy khác vẫn tới ngay qua kênh); chỉ gửi thay đổi còn chờ. Nằm nền lâu hơn / kênh bị ngắt / có mạng lại → đồng bộ lại như cũ. */
+ let hidAt=document.hidden?Date.now():0;const back=e=>{if(document.hidden){hidAt=hidAt||Date.now();return}const away=hidAt?Date.now()-hidAt:0;hidAt=0;
+  if(away<20000&&DB.allLive()){DB.retry();return}resync()};
+ document.addEventListener('visibilitychange',back);addEventListener('focus',back);addEventListener('online',resync);addEventListener('pageshow',resync);
  setInterval(()=>{if(!document.hidden&&!DB.allLive())resync()},20000);
 })();
 
