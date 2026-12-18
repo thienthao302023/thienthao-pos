@@ -306,7 +306,7 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 .mf .btn{height:44px;font-size:13.5px;padding:0 10px;white-space:nowrap}
 .mf .main{flex:1}
 /* Màn In bill (18/12/2026): thanh dưới 2 hàng nút to — PDF | ảnh, rồi Quay lại | In */
-.mf.shf{flex-wrap:wrap}.mf.shf .btn{flex:1 1 40%;font-size:15px}.mf.shf .btn:not(.p){flex:0 0 auto;padding:0 16px}.mf.shf [data-act=shbill] svg{width:24px;height:24px;margin:0}.mf.shf .btn.arm{background:var(--wn);border-color:var(--wn);color:var(--bg)}.mf.shf .btn.arm svg{width:20px;height:20px;margin-right:4px}
+.mf.shf{flex-wrap:wrap}.mf.shf .btn{flex:1 1 40%;font-size:15px}.mf.shf .btn:not(.p){flex:0 0 auto;padding:0 16px}.mf.shf [data-act=shbill] svg{width:24px;height:24px;margin:0}.mf.shf .btn.arm svg{width:20px;height:20px;margin-right:4px}
 .mf .del{width:44px;padding:0;flex:none;display:flex;align-items:center;justify-content:center}
 .mf .del svg{width:20px;height:20px}
 .mf .del.on{width:auto;padding:0 12px;font-size:13px;background:var(--bad);color:#fff;border-color:var(--bad)}
@@ -2123,8 +2123,8 @@ A.pqnext=()=>pqStep();
 A.pqdone=()=>{PQ=[];pqSave();closeM();toast('Đã xóa danh sách in')};
 
 /* ---- In bill thẳng tới máy in bill ---- */
-/* Nút in màn In bill: chỉ icon máy in; bấm lần 1 → nút đổi thành "Bấm lần nữa để in" (4 giây tự huỷ), bấm lần 2 mới in, KHÔNG hộp hỏi (chủ tiệm chốt 18/12/2026) */
-const PBI=ico(IC.print),pbSet=(t,on)=>{if(!t||!t.isConnected)return;t.classList.toggle('arm',on);t.innerHTML=on?PBI+' Bấm lần nữa để in':PBI};
+/* Nút in màn In bill: chỉ icon máy in; bấm lần 1 → nút đổi chữ "Xác nhận?" (không đổi màu, 4 giây tự huỷ), bấm lần 2 mới in, KHÔNG hộp hỏi (chủ tiệm chốt 18/12/2026) */
+const PBI=ico(IC.print),pbSet=(t,on)=>{if(!t||!t.isConnected)return;t.classList.toggle('arm',on);t.innerHTML=on?PBI+' Xác nhận?':PBI};
 A.shbill=async(v,t)=>{const pr=prnOf('bill');if(!pr)return toast('Chưa cài máy in bill (Hệ thống → Máy in)');if(printing)return;
  if(ui.cd!=='pb'){ui.cd='pb';pbSet(t,true);clearTimeout(ui.cdT);ui.cdT=setTimeout(()=>{if(ui.cd==='pb'){ui.cd=null;pbSet(t,false)}},4000);return}
  ui.cd=null;clearTimeout(ui.cdT);pbSet(t,false);printing=true;toast('Đang gửi lệnh in tới '+pr.name+'…');
