@@ -306,7 +306,7 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 .mf .btn{height:44px;font-size:13.5px;padding:0 10px;white-space:nowrap}
 .mf .main{flex:1}
 /* Màn In bill (18/12/2026): thanh dưới 2 hàng nút to — PDF | ảnh, rồi Quay lại | In */
-.mf.shf{flex-wrap:wrap}.mf.shf .btn{flex:1 1 40%;font-size:15px}.mf.shf .btn:not(.p){flex:0 0 auto;padding:0 16px}
+.mf.shf{flex-wrap:wrap}.mf.shf .btn{flex:1 1 40%;font-size:15px}.mf.shf .btn:not(.p){flex:0 0 auto;padding:0 16px}.mf.shf [data-act=shbill] svg{width:24px;height:24px;margin:0}.mf.shf .btn.arm{background:var(--wn);border-color:var(--wn);color:var(--bg)}.mf.shf .btn.arm svg{width:20px;height:20px;margin-right:4px}
 .mf .del{width:44px;padding:0;flex:none;display:flex;align-items:center;justify-content:center}
 .mf .del svg{width:20px;height:20px}
 .mf .del.on{width:auto;padding:0 12px;font-size:13px;background:var(--bad);color:#fff;border-color:var(--bad)}
@@ -1796,7 +1796,7 @@ async function shareFiles(fs){try{if(navigator.share){await navigator.share({fil
 function doneShare(ok){const i=ui.cur;if(!(ok&&i&&i.id&&i.status==='pending'))return;if(ui.billNo===i.id)return;if(ui.autoSend){ui.autoSend=false;A.sent(i.id);return}M(`<h3>Đã in bill?</h3><p>Chuyển hóa đơn của <b>${esc(i.cust)}</b> sang <b>Đã gửi</b>?</p><div class="ac"><button class="btn" data-act="close">Chưa</button><button class="btn p" data-act="sent" data-v="${esc(i.id)}">${ii(IC.check)}Đã gửi</button></div>`)}
 function shareModal(i,title,auto){ui.cur=i;ui.ct=title;ui.bank='';
  const bks=BANKS.map(([o,a])=>`<div style="margin-top:6px"><small><b>${o}</b></small><div class="chips wrap" style="margin:3px 0 0">${a.map(b=>`<button class="btn chip${ui.bank===b[0]?' on':''}" data-act="bank" data-v="${b[0]}">${b[1]}</button>`).join('')}</div></div>`).join('');
- M(`<div class="mh"><h3>${i.id?'In bill':'In báo giá'}</h3>${!i.id?'':tickBtn(i)}</div><label>Mã QR chuyển khoản <small>· bấm lại để bỏ</small></label>${bks}<div id="pv" style="text-align:center;margin:8px 0 6px"></div><div class="mf shf"><button class="btn p" data-act="shpdf">${PCW?'Tải PDF':'Chia sẻ PDF'}</button><button class="btn p" data-act="shimg">${PCW?'Sao chép ảnh':'Chia sẻ hình ảnh'}</button><button class="btn" data-act="${i.id&&!auto?'inv':'close'}" data-v="${esc(i.id||'')}">Quay lại</button><button class="btn p main" data-act="${PRN?'shbill':'shpc'}">${ico(IC.print)} ${PRN?'In máy in':'In PC'}</button></div>`);pvBill()}
+ M(`<div class="mh"><h3>${i.id?'In bill':'In báo giá'}</h3>${!i.id?'':tickBtn(i)}</div><label>Mã QR chuyển khoản <small>· bấm lại để bỏ</small></label>${bks}<div id="pv" style="text-align:center;margin:8px 0 6px"></div><div class="mf shf"><button class="btn p" data-act="shpdf">${PCW?'Tải PDF':'Chia sẻ PDF'}</button><button class="btn p" data-act="shimg">${PCW?'Sao chép ảnh':'Chia sẻ hình ảnh'}</button><button class="btn" data-act="${i.id&&!auto?'inv':'close'}" data-v="${esc(i.id||'')}">Quay lại</button>${PRN?`<button class="btn p main" data-act="shbill" aria-label="In máy in">${ico(IC.print)}</button>`:`<button class="btn p main" data-act="shpc">${ico(IC.print)} In PC</button>`}</div>`);pvBill()}
 async function pvBill(){if(ui.bank)try{await loadQR()}catch(e){toast('Không tải được bộ tạo mã QR')}const pv=$('#pv');if(!pv||!ui.cur)return;const c=billCanvas(ui.cur,ui.ct);preBill(c);c.style.cssText='width:100%;max-width:300px;border:1px dashed #999';pv.innerHTML='';pv.appendChild(c)}
 /* Làm sẵn file ảnh/PDF ngay khi mở bảng In bill (16/12/2026): bấm Chia sẻ là mở Zalo/app khác ngay, không phải chờ vẽ + mã hoá ảnh (trước bị khựng 1 nhịp).
    Đơn đổi trên máy (đồng bộ thời gian thực) hoặc đổi mã QR thì làm lại. PCW = máy tính dùng trình duyệt/app PC: ảnh chép vào bộ nhớ tạm để dán (Ctrl+V) vào Zalo PC, PDF tải về. */
@@ -1937,10 +1937,11 @@ async function prepTem(cells){const t=cells.filter(Boolean);if(t.some(c=>c.tpl!=
  if(t.some(c=>c.tpl==='text'))await tFont(PS.fText,t.map(c=>c.text||'').join(''))}
 
 /* ---- Gửi lệnh tới máy in (kiểm tra đúng loại máy trước khi gửi) ---- */
-async function prnSend(pr,bytes,type,what){if(!PRN)throw new Error('Chỉ in được trong app Android hoặc app máy tính (trình duyệt không kết nối được máy in)');
+async function prnSend(pr,bytes,type,what,nc){if(!PRN)throw new Error('Chỉ in được trong app Android hoặc app máy tính (trình duyệt không kết nối được máy in)');
  if(!pr)throw new Error('Chưa cài máy in (Hệ thống → Máy in)');if(pr.type!==type)throw new Error('Sai loại máy in');
- /* Chủ tiệm yêu cầu 16/12/2026: in bất cứ thứ gì (bill, tem, tên, in thử) đều phải hỏi xác nhận trước */
- if(!await askOk('In '+(what||(type==='bill'?'bill':'tem'))+'?','Gửi tới '+(pr.name||'máy in'),'In',IC.print))throw new Error('Đã huỷ in');
+ /* Chủ tiệm yêu cầu 16/12/2026: in bất cứ thứ gì (bill, tem, tên, in thử) đều phải hỏi xác nhận trước.
+    Riêng nút in ở màn In bill (18/12/2026): bấm 2 lần thay cho hộp hỏi → gọi với nc=true */
+ if(!nc&&!await askOk('In '+(what||(type==='bill'?'bill':'tem'))+'?','Gửi tới '+(pr.name||'máy in'),'In',IC.print))throw new Error('Đã huỷ in');
  if(pr.conn==='bt'){if(DESK)throw new Error('App máy tính chỉ in qua mạng LAN. Sửa máy in sang kết nối Mạng LAN (IP)');if(!pr.addr)throw new Error('Máy in Bluetooth chưa chọn thiết bị');return natv('send',{conn:'bt',address:pr.addr,data:b64(bytes)})}
  const h=(pr.host||'').trim();if(!h)throw new Error('Máy in chưa có địa chỉ IP');
  if(PS.printers.some(o=>o!==pr&&o.type!==pr.type&&o.conn!=='bt'&&(o.host||'').trim()===h))throw new Error('IP '+h+' đang được đặt cho cả máy bill và máy tem. Sửa lại trong Hệ thống → Máy in');
@@ -2122,8 +2123,12 @@ A.pqnext=()=>pqStep();
 A.pqdone=()=>{PQ=[];pqSave();closeM();toast('Đã xóa danh sách in')};
 
 /* ---- In bill thẳng tới máy in bill ---- */
-A.shbill=async()=>{const pr=prnOf('bill');if(!pr)return toast('Chưa cài máy in bill (Hệ thống → Máy in)');if(printing)return;printing=true;toast('Đang gửi lệnh in tới '+pr.name+'…');
- try{await freshCur();if(ui.bank)await loadQR().catch(()=>{});await prnSend(pr,escBill(billCanvas(ui.cur,ui.ct),+pr.paper===58?384:576,pr.cut!==false),'bill');toast('Đã gửi bill tới '+pr.name);doneShare(true)}
+/* Nút in màn In bill: chỉ icon máy in; bấm lần 1 → nút đổi thành "Bấm lần nữa để in" (4 giây tự huỷ), bấm lần 2 mới in, KHÔNG hộp hỏi (chủ tiệm chốt 18/12/2026) */
+const PBI=ico(IC.print),pbSet=(t,on)=>{if(!t||!t.isConnected)return;t.classList.toggle('arm',on);t.innerHTML=on?PBI+' Bấm lần nữa để in':PBI};
+A.shbill=async(v,t)=>{const pr=prnOf('bill');if(!pr)return toast('Chưa cài máy in bill (Hệ thống → Máy in)');if(printing)return;
+ if(ui.cd!=='pb'){ui.cd='pb';pbSet(t,true);clearTimeout(ui.cdT);ui.cdT=setTimeout(()=>{if(ui.cd==='pb'){ui.cd=null;pbSet(t,false)}},4000);return}
+ ui.cd=null;clearTimeout(ui.cdT);pbSet(t,false);printing=true;toast('Đang gửi lệnh in tới '+pr.name+'…');
+ try{await freshCur();if(ui.bank)await loadQR().catch(()=>{});await prnSend(pr,escBill(billCanvas(ui.cur,ui.ct),+pr.paper===58?384:576,pr.cut!==false),'bill',0,true);toast('Đã gửi bill tới '+pr.name);doneShare(true)}
  catch(e){toast(errMsg(e))}finally{printing=false}};
 
 /* ---- Trang Hệ thống → Máy in ---- */
