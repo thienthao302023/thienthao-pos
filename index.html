@@ -1548,8 +1548,8 @@ A.xm=(v,t)=>{if(v!==ui.xm){const c=num($('#f_cost').value),p=num($('#f_price').v
 /* Gõ giá bán → tự suy ra +% hoặc +tiền so với giá gốc */
 A.pcalc=()=>{setTimeout(A.fdirty,0);const c=num($('#f_cost').value),p=num($('#f_price').value),d=p-c;$('#f_ex').value=!p?'':ui.xm==='pct'?(c?r2(d/c*100):''):d;psumSet()};
 A.xcalc=()=>{setTimeout(A.fdirty,0);const ev=String($('#f_ex').value).trim();if(!ev){$('#f_price').value='';psumSet();return}/* chưa nhập phần cộng thêm → để trống giá bán */const c=num($('#f_cost').value),e=parseFloat(ev.replace(',','.'))||0,np=Math.max(0,ui.xm==='pct'?Math.round(c*(1+e/100)/500)*500:Math.round(c+e));$('#f_price').value=np?fmt(np):'';psumSet()};
-/* Mã tự sinh: 13 số ngẫu nhiên (tem in bằng CODE128) */
-const genCode=()=>{let c;do{c=String(1+Math.floor(Math.random()*9));for(let k=0;k<12;k++)c+=Math.floor(Math.random()*10)}while(IDX.has(slug(c)));return c};
+/* Mã tự sinh: 13 số, bắt đầu bằng 2 (đầu số 20–29 dành cho cửa hàng, hàng hãng EAN-13 không dùng → không trùng; chủ tiệm chốt 18/12/2026), tem in bằng CODE128 */
+const genCode=()=>{let c;do{c='2';for(let k=0;k<12;k++)c+=Math.floor(Math.random()*10)}while(IDX.has(slug(c)));return c};
 /* 3 lần bán gần nhất cùng 1 giá, khác giá bán mặc định → gợi ý cập nhật (dùng hóa đơn đã có trên máy, không tốn Supabase) */
 /* Gợi ý đổi giá bán theo 3 lần bán gần nhất. Bấm "Bỏ qua" → lưu i.cpx = thời gian lần bán mới nhất; chỉ hiện lại khi có lần bán mới hơn (chủ tiệm yêu cầu 16/12/2026) */
 /* Bảng tra 3 lần bán gần nhất theo mã (mỗi đơn 1 giá, đơn mới trước), dựng lại khi S.inv đổi — để tab Cần sửa xét cả kho mà không quét hóa đơn cho từng món */
@@ -2221,8 +2221,8 @@ A.pftest=async()=>{pfGrab();const p=ui.pf2;if(!pfOk(p))return say('Thông số c
 /* =========================================================
    7. QUÉT MÃ (camera, nếu bị chặn thì chọn ảnh)
    ========================================================= */
-/* Chỉ đọc mã tiệm cần (chủ tiệm chốt 17/12/2026): QR, tem 35×22 (CODE128, cả tem cũ in Bartender), tem hãng (Honda/Yamaha CODE39, SYM CODE128, Suzuki). Loại khác bỏ vì hay đọc nhầm */
-const scanCfg=()=>{const F=window.Html5QrcodeSupportedFormats;return{formatsToSupport:F?[F.QR_CODE,F.CODE_128,F.CODE_39]:undefined,experimentalFeatures:{useBarCodeDetectorIfSupported:true},verbose:false}};
+/* Chỉ đọc mã tiệm cần (chủ tiệm chốt 17/12/2026): QR, tem 35×22 (CODE128, cả tem cũ in Bartender), tem hãng (Honda/Yamaha CODE39, SYM CODE128, Suzuki), EAN-13 trên hàng hãng (bật lại 18/12/2026). Loại khác bỏ vì hay đọc nhầm */
+const scanCfg=()=>{const F=window.Html5QrcodeSupportedFormats;return{formatsToSupport:F?[F.QR_CODE,F.CODE_128,F.CODE_39,F.EAN_13]:undefined,experimentalFeatures:{useBarCodeDetectorIfSupported:true},verbose:false}};
 /* Mã vạch (QR nhận ngay) phải đọc ra cùng 1 kết quả nhiều lần liên tiếp, mỗi lần cách nhau < 1,5 giây:
    mã có trong kho 2 lần; mã lạ hoặc CODE39 (không có số kiểm tra) 3 lần; mã lạ ngắn < 4 ký tự bỏ qua (thường là đọc sót) */
 function scanFilter(onCode){let last='',n=0,t=0,done=false;return(txt,res)=>{if(done)return;const f=(res&&res.result&&res.result.format&&res.result.format.formatName)||'';txt=String(txt||'').trim();if(!txt)return;
