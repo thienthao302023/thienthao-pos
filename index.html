@@ -299,11 +299,14 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 #ptr span{transition:transform .15s}#ptr.go span{transform:rotate(180deg)}
 #ptr.spin span{animation:ptrs .7s linear infinite}@keyframes ptrs{to{transform:rotate(360deg)}}
 .ckb{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:13px;padding:5px 10px}
-.ckb .bx{width:18px;height:18px;border:2px solid var(--mu);border-radius:4px;display:inline-block}
+.ckb .bx{width:18px;height:18px;border:2px solid var(--mu);border-radius:4px;display:inline-flex;align-items:center;justify-content:center}
+.ckb.on{color:var(--ok);border-color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,transparent)}.ckb.on .bx{border-color:var(--ok);background:var(--ok);color:#fff}.ckb .bx svg{width:14px;height:14px;margin:0}
 .sentb{color:var(--ok);font-weight:700;font-size:13px;background:color-mix(in srgb,var(--ok) 16%,transparent);padding:5px 10px;border-radius:8px}
 .mf{position:sticky;bottom:-10px;z-index:2;display:flex;gap:6px;align-items:center;background:var(--card);border-top:1px solid var(--bd);margin:10px -12px -10px;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px))}
 .mf .btn{height:44px;font-size:13.5px;padding:0 10px;white-space:nowrap}
 .mf .main{flex:1}
+/* Màn In bill (18/12/2026): thanh dưới 2 hàng nút to — PDF | ảnh, rồi Quay lại | In */
+.mf.shf{flex-wrap:wrap}.mf.shf .btn{flex:1 1 40%;font-size:15px}.mf.shf .btn:not(.p){flex:0 0 auto;padding:0 16px}.mf.shf [data-act=shbill] svg{width:24px;height:24px;margin:0}.mf.shf .btn.arm svg{width:20px;height:20px;margin-right:4px}
 .mf .del{width:44px;padding:0;flex:none;display:flex;align-items:center;justify-content:center}
 .mf .del svg{width:20px;height:20px}
 .mf .del.on{width:auto;padding:0 12px;font-size:13px;background:var(--bad);color:#fff;border-color:var(--bad)}
@@ -916,8 +919,8 @@ const privKey=k=>locks().includes(k)?(SUB.some(x=>x[0]===k)?tabOf(k):k):null;
 ui.unl={};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&Object.keys(ui.unl).length){ui.unl={};render()}});
 function render(){
- $('#nav').innerHTML=NAV.map(([k,ic,n])=>`<button class="${ui.tab===k?'on':''}" data-act="tab" data-v="${k}"><span>${ic}</span>${n}${k==='gio'&&S.carts.length?`<i>${cartCount()}</i>`:k==='don'&&S.inv.some(i=>i.status==='pending')?`<i>${S.inv.filter(i=>i.status==='pending').length}</i>`:k==='bao'&&nccOver()?`<i style="background:var(--bad)">${nccOver()}</i>`:''}</button>`).join('');
- const pc=S.inv.filter(i=>i.status==='pending').length,bd=k=>k==='cho'&&pc?`<i>${pc}</i>`:k==='ncc'&&nccOver()?`<i style="background:var(--bad)">${nccOver()}</i>`:'',pills=g=>`<div class="pl">${g[2].map(([k,n])=>`<button class="tab ${ui.sub===k?'on':''}" data-act="sub" data-v="${k}">${n}${bd(k)}</button>`).join('')}</div>`;
+ $('#nav').innerHTML=NAV.map(([k,ic,n])=>`<button class="${ui.tab===k?'on':''}" data-act="tab" data-v="${k}"><span>${ic}</span>${n}${k==='gio'&&S.carts.length?`<i>${cartCount()}</i>`:k==='don'&&S.inv.some(i=>i.status==='pending')?`<i>${S.inv.filter(i=>i.status==='pending').length}</i>`:k==='bao'&&nccOver()?`<i style="background:var(--bad)">${nccOver()}</i>`:k==='cfg'&&gbCnt()?`<i>${gbCnt()}</i>`:''}</button>`).join('');
+ const pc=S.inv.filter(i=>i.status==='pending').length,bd=k=>k==='cho'&&pc?`<i>${pc}</i>`:k==='ncc'&&nccOver()?`<i style="background:var(--bad)">${nccOver()}</i>`:k==='thieu'&&gbCnt()?`<i>${gbCnt()}</i>`:'',pills=g=>`<div class="pl">${g[2].map(([k,n])=>`<button class="tab ${ui.sub===k?'on':''}" data-act="sub" data-v="${k}">${n}${bd(k)}</button>`).join('')}</div>`;
  $('#sub').innerHTML=inSub()?(ui.tab==='cfg'?`<div class="ctl">${ico(IC.gear)} Hệ thống</div>`:'')+pills(GRP.find(g=>g[0]===ui.tab)):'';
  const gb=$('#gear');if(gb)gb.classList.toggle('on',ui.tab==='cfg');
  const vk=inSub()?ui.sub:ui.tab,pk=privKey(vk);if(pk!==ui.curLock){ui.unl={};ui.curLock=pk}
@@ -962,15 +965,17 @@ ${rp.length?`<label>Giá bán gần đây <small>· bấm để chọn</small></
 const leVal=()=>({price:num($('#le_p').value),qty:Math.max(1,num($('#le_q').value)||1)});
 
 /* Hàng chưa hoàn chỉnh: thiếu mã/tên/giá gốc/giá bán, bán lỗ, bán bằng giá gốc */
-const ISS=[['all','Tất cả'],['ma','Thiếu mã'],['ten','Thiếu tên'],['goc','Thiếu giá gốc'],['ban','Thiếu giá bán'],['lo','Bán lỗ'],['hoa','Bán = giá gốc'],['gc','Có ghi chú']];
-function issues(i){const c=num(i.cost),p=num(i.price),r=[];if(!String(i.code||'').trim())r.push('ma');if(!String(i.name||'').trim())r.push('ten');if(!c)r.push('goc');if(!p)r.push('ban');if(c&&p&&p<c)r.push('lo');if(c&&p&&p===c)r.push('hoa');if(String(i.note||'').trim())r.push('gc');return r}
+const ISS=[['all','Tất cả'],['ma','Thiếu mã'],['ten','Thiếu tên'],['goc','Thiếu giá gốc'],['ban','Thiếu giá bán'],['lo','Bán lỗ'],['hoa','Bán = giá gốc'],['gb','Giá bán đổi'],['gc','Có ghi chú']];
+function issues(i){const c=num(i.cost),p=num(i.price),r=[];if(!String(i.code||'').trim())r.push('ma');if(!String(i.name||'').trim())r.push('ten');if(!c)r.push('goc');if(!p)r.push('ban');if(c&&p&&p<c)r.push('lo');if(c&&p&&p===c)r.push('hoa');if(i.code&&sold3(i,1))r.push('gb');if(String(i.note||'').trim())r.push('gc');return r}
+/* Số món có 3 lần bán gần nhất cùng giá khác giá bán mặc định (chưa Bỏ qua) → số trên tab Hệ thống / Cần sửa */
+const gbCnt=()=>{let n=0;for(const i of S.items)if(i.code&&sold3(i,1))n++;return n};
 const issName=k=>(ISS.find(x=>x[0]===k)||[,''])[1];
 function thieuRows(){if(!S.items.length)return ui.ready?empty('Chưa có hàng'):empty('Đang tải…');
  const f=ui.iss||'all',tk=phr(ui.q),all=[],cnt={all:0};for(const i of S.items){const r=issues(i);if(!r.length||!hit(NS.get(i.id)||'',tk))continue;cnt.all++;r.forEach(k=>cnt[k]=(cnt[k]||0)+1);if(f==='all'||r.includes(f))all.push([i,r])}
  const chips=`<div class="chips wrap">${ISS.map(([k,n])=>`<button class="btn sm chip${f===k?' on':''}" data-act="iss" data-v="${k}">${n} (${cnt[k]||0})</button>`).join('')}</div>`;
  if(!all.length)return chips+empty(cnt.all||f!=='all'?'Không có hàng nào trong mục này':ii(IC.ok)+'Tất cả hàng đã đủ thông tin');
  const out=all.slice(0,ui.lim);
- return chips+`<div class="mu" style="margin:0 2px 4px">${all.length.toLocaleString('vi-VN')} mặt hàng cần sửa · bấm để sửa</div><div class="khh"><span>Mặt hàng</span><span>Giá gốc</span><span>Giá bán</span></div>`+out.map(([i,r])=>`<div class="row kh" data-act="edit" data-v="${esc(i.id)}"><div class="g"><b>${i.name?esc(i.name):'<i class="mu">(chưa có tên)</i>'}</b><small>${esc(i.code||'')}</small><small class="iss">${r.map(k=>`<span>${issName(k)}</span>`).join('')}</small>${r.includes('gc')?`<small class="ntx ncn">${ii(IC.note)}${esc(i.note)}</small>`:''}</div><span class="kq kc" data-act="kq" data-v="${esc(i.id)},cost">${i.cost?fmt(i.cost):'—'}</span><span class="kq kb">${i.price?fmt(i.price):'—'}${mkTag(i)}</span></div>`).join('')+(all.length>out.length?moreBtn:'')}
+ return chips+`<div class="mu" style="margin:0 2px 4px">${all.length.toLocaleString('vi-VN')} mặt hàng cần sửa · bấm để sửa</div><div class="khh"><span>Mặt hàng</span><span>Giá gốc</span><span>Giá bán</span></div>`+out.map(([i,r])=>`<div class="row kh" data-act="edit" data-v="${esc(i.id)}"><div class="g"><b>${i.name?esc(i.name):'<i class="mu">(chưa có tên)</i>'}</b><small>${esc(i.code||'')}</small><small class="iss">${r.map(k=>`<span>${k==='gb'?'Bán gần đây '+fmt(sold3(i,1)):issName(k)}</span>`).join('')}</small>${r.includes('gc')?`<small class="ntx ncn">${ii(IC.note)}${esc(i.note)}</small>`:''}</div><span class="kq kc" data-act="kq" data-v="${esc(i.id)},cost">${i.cost?fmt(i.cost):'—'}</span><span class="kq kb">${i.price?fmt(i.price):'—'}${mkTag(i)}</span></div>`).join('')+(all.length>out.length?moreBtn:'')}
 const L={hang:()=>itemRows(0),kho:()=>itemRows(1),thieu:thieuRows,
  log(){const q=phr(ui.q),a=S.log.filter(e=>hit(nrm(e.name+' '+(e.ch||[]).join(' ')).replace(/\s+/g,' '),q)),r=a.slice(0,ui.lim),ic={inv:ii(IC.rcpt),it:ii(IC.pkg),imp:ii(IC.up),ncc:ii(IC.truck),cfg:ii(IC.gear)};
   return (r.length?r.map(e=>`<div class="card log${e.del?' del':''}"><div style="display:flex;gap:8px;align-items:flex-start"><div class="g"><b>${ic[e.k]||'• '}${e.del?'Đã xóa · ':''}${esc(e.name||'')}</b><small>${dt(e.ts)}${e.by?' · '+esc(e.by):''}</small></div>${e.mrg?(e.restored?'<small>'+ii(IC.check)+'Đã hoàn lại</small>':`<button class="btn sm p" data-act="logundo" data-v="${e.id}">${ui.cd==='u'+e.id?'Xác nhận hoàn lại?':ii(IC.undo)+'Hoàn lại gộp'}</button>`):e.del?(e.restored?'<small>'+ii(IC.check)+'Đã khôi phục</small>':`<button class="btn sm p" data-act="logrs" data-v="${e.id}">Khôi phục</button>`):(e.ref&&(e.k==='inv'?INV[e.ref]:e.k==='ncc'?S.ncc.find(c=>c.id===e.ref):IDX.get(e.ref))?`<button class="btn sm" data-act="logopen" data-v="${e.id}">Xem</button>`:'')}</div>${e.mrg&&e.snaps?mrgHtml(e):`<ul>${(e.ch||[]).slice(0,6).map(c=>`<li>${esc(c)}</li>`).join('')}${(e.ch||[]).length>6?`<li>… ${e.ch.length-6} thay đổi khác</li>`:''}</ul>`}</div>`).join(''):empty(ui.ready?'Chưa có thay đổi nào được ghi lại':'Đang tải…'))+(a.length>r.length?moreBtn:'')},
@@ -1337,11 +1342,7 @@ A.addok=()=>{const a=ui.ad,it=IDX.get(a.id);if(!it)return;
   closeM();return toast('Đã thêm vào đơn '+(b.cust||'Khách lẻ'))}
  const c=a.cart==='new'?newCart():S.carts.find(x=>x.id===a.cart)||newCart(),price=num($('#ap').value)||it.price,q=Math.max(1,num($('#aq').value)),lines=c.lines.map(x=>({...x})),l=lines.find(x=>x.code===it.code&&x.price===price);
  if(l)l.qty+=q;else lines.push({code:it.code,name:it.name,cost:it.cost,price,qty:q});
- upCart(c,{lines});ui.cart=c.id;closeM();toast('Đã thêm vào '+c.name);
- /* 2 lần bán gần nhất cùng 1 giá khác giá mặc định → gợi ý đổi giá mặc định */
- const ls=[];for(const v of S.inv){const x=(v.lines||[]).find(y=>y.code===it.code);if(x){ls.push(x.price);if(ls.length>=2)break}}
- const np=ls.length>=2&&ls[0]===ls[1]&&ls[0]!==it.price&&price===ls[0]?ls[0]:0;
- if(np){ui.sk[a.id]=np;M(`<h3>Đổi giá bán mặc định?</h3><p><b>${esc(it.name)}</b><br>Giá gốc: <b>${money(it.cost)}</b><br>Giá bán mặc định: <b>${money(it.price)}</b> (${mk(it,it.price)}) → <b>${money(np)}</b> (${mk(it,np)})<br>Đổi giá bán mặc định thành ${money(np)}?</p><div class="ac"><button class="btn" data-act="close">Để sau</button><button class="btn p" data-act="cpok" data-v="${esc(a.id)}">Đổi giá bán</button></div>`)}};
+ upCart(c,{lines});ui.cart=c.id;closeM();toast('Đã thêm vào '+c.name);}; /* hộp "Đổi giá bán mặc định?" sau khi thêm vào giỏ đã bỏ (18/12/2026): xem ở Cần sửa → Giá bán đổi */
 
 /* ---- Giỏ hàng ---- */
 const custNames=()=>[...new Set(S.inv.map(i=>i.cust).concat(S.carts.map(c=>c.cust),['Khách lẻ']).map(tcName).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'vi'));
@@ -1501,10 +1502,10 @@ A.irs=()=>{const q=$('#iq'),r=$('#ir');if(!q||!r)return;const tk=phr(q.value),o=
 A.ipick=v=>{const it=IDX.get(v);if(!it)return;editInv(ui.ia,ls=>{const l=ls.find(x=>x.code===it.code&&x.price===it.price);if(l)l.qty++;else ls.push({code:it.code,name:it.name,cost:it.cost,price:it.price,qty:1})})};
 A.itmp=id=>{const n=$('#iq').value.trim(),p=num($('#tp_').value);if(!n||!p)return toast('Cần tên và giá bán');editInv(id,ls=>ls.push({code:'TẠM',name:n,cost:0,price:p,qty:1}))};
 A.sent=id=>{updInv(id,{status:'sent'},['Chuyển sang Đã gửi']);closeM();toast('Đã chuyển sang đã gửi')};
-/* Bấm ✔ Đã gửi trong màn hình In bill: chuyển thẳng sang Đã gửi, không cần chia sẻ bill */
-/* Nút ✔ Đã gửi trong màn hình In bill: hỏi xác nhận trước khi chuyển */
-A.tickcf=id=>{const i=INV[id];if(!i)return;M(`<h3>Xác nhận đã gửi</h3><p>Chuyển hóa đơn của <b>${esc(i.cust||'Khách lẻ')}</b> sang <b>Đã gửi</b>?</p><div class="ac"><button class="btn" data-act="bill" data-v="${esc(id)}">Quay lại</button><button class="btn p" data-act="tick" data-v="${esc(id)}">Xác nhận</button></div>`)};
-A.tick=id=>{const i=INV[id];if(!i||i.status!=='pending')return;ui.autoSend=false;updInv(id,{status:'sent'},['Chuyển sang Đã gửi']);closeM();toast('Đã chuyển sang đã gửi: '+(i.cust||'Khách lẻ'))};
+/* Ô tick Đã gửi trong màn hình In bill: bấm là đổi luôn Chờ gửi ↔ Đã gửi, KHÔNG hỏi lại, vẫn ở màn In bill (chủ tiệm chốt 18/12/2026) */
+const tickBtn=i=>`<button class="btn sm ckb${i.status==='pending'?'':' on'}" data-act="tick" data-v="${esc(i.id)}" aria-pressed="${i.status!=='pending'}"><span class="bx">${i.status==='pending'?'':ii(IC.check)}</span>Đã gửi</button>`;
+A.tick=(id,t)=>{const i=INV[id];if(!i)return;const on=i.status==='pending';ui.autoSend=false;ui.billNo=id;updInv(id,{status:on?'sent':'pending'},[on?'Chuyển sang Đã gửi':'Chuyển lại Chờ gửi']);if(ui.cur&&ui.cur.id===id)ui.cur=INV[id];
+ if(t&&t.isConnected)t.outerHTML=tickBtn(INV[id]);toast((on?'Đã chuyển sang đã gửi: ':'Đã chuyển lại chờ gửi: ')+(i.cust||'Khách lẻ'))};
 /* Xóa hóa đơn = xóa quan trọng → hộp hỏi (17/12/2026, trước đây bấm 2 lần) */
 A.delinv=async id=>{const b0=INV[id];if(!b0)return;if(!await askOk('Xóa hóa đơn?',`${b0.cust||'Khách lẻ'} · ${money(b0.total)} · ${dt(b0.ts)}. Có thể khôi phục lại trong Nhật ký.`,'Xóa',IC.trash))return;const b=INV[id];if(b)logAct({k:'inv',ref:id,name:b.cust||'Khách lẻ',del:1,ch:[`Xóa hóa đơn ${money(b.total)} (${dt(b.ts)})`],snap:b});rmInv(id);closeM()};
 
@@ -1534,8 +1535,10 @@ A.xcalc=()=>{setTimeout(A.fdirty,0);const ev=String($('#f_ex').value).trim();if(
 const genCode=()=>{let c;do{c=String(1+Math.floor(Math.random()*9));for(let k=0;k<12;k++)c+=Math.floor(Math.random()*10)}while(IDX.has(slug(c)));return c};
 /* 3 lần bán gần nhất cùng 1 giá, khác giá bán mặc định → gợi ý cập nhật (dùng hóa đơn đã có trên máy, không tốn Supabase) */
 /* Gợi ý đổi giá bán theo 3 lần bán gần nhất. Bấm "Bỏ qua" → lưu i.cpx = thời gian lần bán mới nhất; chỉ hiện lại khi có lần bán mới hơn (chủ tiệm yêu cầu 16/12/2026) */
-function sold3(i){const ls=[];let t0=0;for(const v of S.inv){const x=(v.lines||[]).find(y=>y.code===i.code);if(x){if(!ls.length)t0=v.ts||0;ls.push(num(x.price));if(ls.length>=3)break}}
- if(i.cpx&&t0<=i.cpx)return 0;ui.skT=t0;
+/* Bảng tra 3 lần bán gần nhất theo mã (mỗi đơn 1 giá, đơn mới trước), dựng lại khi S.inv đổi — để tab Cần sửa xét cả kho mà không quét hóa đơn cho từng món */
+function s3Map(){const C=s3Map;if(C.a===S.inv)return C.m;const m=new Map();for(const v of S.inv){const seen=new Set();for(const x of (v.lines||[])){const c=x.code;if(seen.has(c))continue;seen.add(c);let e=m.get(c);if(!e)m.set(c,e={t0:v.ts||0,ps:[]});if(e.ps.length<3)e.ps.push(num(x.price))}}C.a=S.inv;C.m=m;return m}
+function sold3(i,q){const e=s3Map().get(i.code),ls=e?e.ps:[],t0=e?e.t0:0;
+ if(i.cpx&&t0<=i.cpx)return 0;if(!q)ui.skT=t0;/* q: chỉ xem (Cần sửa), không đổi ui.skT của bảng Sửa hàng đang mở */
  return ls.length>=3&&ls[0]&&ls.every(p=>p===ls[0])&&ls[0]!==num(i.price)?ls[0]:0}
 A.cpx=id=>{const i=IDX.get(id);if(!i)return;putItem({...i,cpx:ui.skT||Date.now()},i.id);const b=$('#cpbox');if(b)b.remove();toast('Đã bỏ qua · sẽ nhắc lại khi bán lần mới')};
 A.kcp=id=>{A.cpok(id);setTimeout(()=>A.edit(id),60)};
@@ -1799,7 +1802,7 @@ async function shareFiles(fs){try{if(navigator.share){await navigator.share({fil
 function doneShare(ok){const i=ui.cur;if(!(ok&&i&&i.id&&i.status==='pending'))return;if(ui.billNo===i.id)return;if(ui.autoSend){ui.autoSend=false;A.sent(i.id);return}M(`<h3>Đã in bill?</h3><p>Chuyển hóa đơn của <b>${esc(i.cust)}</b> sang <b>Đã gửi</b>?</p><div class="ac"><button class="btn" data-act="close">Chưa</button><button class="btn p" data-act="sent" data-v="${esc(i.id)}">${ii(IC.check)}Đã gửi</button></div>`)}
 function shareModal(i,title,auto){ui.cur=i;ui.ct=title;ui.bank='';
  const bks=BANKS.map(([o,a])=>`<div style="margin-top:6px"><small><b>${o}</b></small><div class="chips wrap" style="margin:3px 0 0">${a.map(b=>`<button class="btn chip${ui.bank===b[0]?' on':''}" data-act="bank" data-v="${b[0]}">${b[1]}</button>`).join('')}</div></div>`).join('');
- M(`<div class="mh"><h3>${i.id?'In bill':'In báo giá'}</h3>${!i.id?'':i.status==='pending'?`<button class="btn sm ckb" data-act="tickcf" data-v="${esc(i.id)}"><span class="bx"></span>Đã gửi</button>`:'<span class="sentb">'+ii(IC.check)+'Đã gửi</span>'}</div><label>Mã QR chuyển khoản <small>· bấm lại để bỏ</small></label>${bks}<div id="pv" style="text-align:center;margin:8px 0 6px"></div><div class="ac"><button class="btn p" data-act="shimg">${PCW?'Sao chép ảnh':'Chia sẻ hình ảnh'}</button><button class="btn p" data-act="shpdf">${PCW?'Tải PDF':'Chia sẻ PDF'}</button>${PRN?'':`<button class="btn p" data-act="shpc">${ii(IC.print)}In PC</button>`}</div>${PRN?`<div class="ac"><button class="btn p main" data-act="shbill">${ii(IC.print)}Máy in</button></div>`:''}<div class="ac"><button class="btn" data-act="${i.id&&!auto?'inv':'close'}" data-v="${esc(i.id||'')}">Quay lại</button></div>`);pvBill()}
+ M(`<div class="mh"><h3>${i.id?'In bill':'In báo giá'}</h3>${!i.id?'':tickBtn(i)}</div><label>Mã QR chuyển khoản <small>· bấm lại để bỏ</small></label>${bks}<div id="pv" style="text-align:center;margin:8px 0 6px"></div><div class="mf shf"><button class="btn p" data-act="shpdf">${PCW?'Tải PDF':'Chia sẻ PDF'}</button><button class="btn p" data-act="shimg">${PCW?'Sao chép ảnh':'Chia sẻ hình ảnh'}</button><button class="btn" data-act="${i.id&&!auto?'inv':'close'}" data-v="${esc(i.id||'')}">Quay lại</button>${PRN?`<button class="btn p main" data-act="shbill" aria-label="In máy in">${ico(IC.print)}</button>`:`<button class="btn p main" data-act="shpc">${ico(IC.print)} In PC</button>`}</div>`);pvBill()}
 async function pvBill(){if(ui.bank)try{await loadQR()}catch(e){toast('Không tải được bộ tạo mã QR')}const pv=$('#pv');if(!pv||!ui.cur)return;const c=billCanvas(ui.cur,ui.ct);preBill(c);c.style.cssText='width:100%;max-width:300px;border:1px dashed #999';pv.innerHTML='';pv.appendChild(c)}
 /* Làm sẵn file ảnh/PDF ngay khi mở bảng In bill (16/12/2026): bấm Chia sẻ là mở Zalo/app khác ngay, không phải chờ vẽ + mã hoá ảnh (trước bị khựng 1 nhịp).
    Đơn đổi trên máy (đồng bộ thời gian thực) hoặc đổi mã QR thì làm lại. PCW = máy tính dùng trình duyệt/app PC: ảnh chép vào bộ nhớ tạm để dán (Ctrl+V) vào Zalo PC, PDF tải về. */
@@ -1940,10 +1943,11 @@ async function prepTem(cells){const t=cells.filter(Boolean);if(t.some(c=>c.tpl!=
  if(t.some(c=>c.tpl==='text'))await tFont(PS.fText,t.map(c=>c.text||'').join(''))}
 
 /* ---- Gửi lệnh tới máy in (kiểm tra đúng loại máy trước khi gửi) ---- */
-async function prnSend(pr,bytes,type,what){if(!PRN)throw new Error('Chỉ in được trong app Android hoặc app máy tính (trình duyệt không kết nối được máy in)');
+async function prnSend(pr,bytes,type,what,nc){if(!PRN)throw new Error('Chỉ in được trong app Android hoặc app máy tính (trình duyệt không kết nối được máy in)');
  if(!pr)throw new Error('Chưa cài máy in (Hệ thống → Máy in)');if(pr.type!==type)throw new Error('Sai loại máy in');
- /* Chủ tiệm yêu cầu 16/12/2026: in bất cứ thứ gì (bill, tem, tên, in thử) đều phải hỏi xác nhận trước */
- if(!await askOk('In '+(what||(type==='bill'?'bill':'tem'))+'?','Gửi tới '+(pr.name||'máy in'),'In',IC.print))throw new Error('Đã huỷ in');
+ /* Chủ tiệm yêu cầu 16/12/2026: in bất cứ thứ gì (bill, tem, tên, in thử) đều phải hỏi xác nhận trước.
+    Riêng nút in ở màn In bill (18/12/2026): bấm 2 lần thay cho hộp hỏi → gọi với nc=true */
+ if(!nc&&!await askOk('In '+(what||(type==='bill'?'bill':'tem'))+'?','Gửi tới '+(pr.name||'máy in'),'In',IC.print))throw new Error('Đã huỷ in');
  if(pr.conn==='bt'){if(DESK)throw new Error('App máy tính chỉ in qua mạng LAN. Sửa máy in sang kết nối Mạng LAN (IP)');if(!pr.addr)throw new Error('Máy in Bluetooth chưa chọn thiết bị');return natv('send',{conn:'bt',address:pr.addr,data:b64(bytes)})}
  const h=(pr.host||'').trim();if(!h)throw new Error('Máy in chưa có địa chỉ IP');
  if(PS.printers.some(o=>o!==pr&&o.type!==pr.type&&o.conn!=='bt'&&(o.host||'').trim()===h))throw new Error('IP '+h+' đang được đặt cho cả máy bill và máy tem. Sửa lại trong Hệ thống → Máy in');
@@ -2125,8 +2129,12 @@ A.pqnext=()=>pqStep();
 A.pqdone=()=>{PQ=[];pqSave();closeM();toast('Đã xóa danh sách in')};
 
 /* ---- In bill thẳng tới máy in bill ---- */
-A.shbill=async()=>{const pr=prnOf('bill');if(!pr)return toast('Chưa cài máy in bill (Hệ thống → Máy in)');if(printing)return;printing=true;toast('Đang gửi lệnh in tới '+pr.name+'…');
- try{await freshCur();if(ui.bank)await loadQR().catch(()=>{});await prnSend(pr,escBill(billCanvas(ui.cur,ui.ct),+pr.paper===58?384:576,pr.cut!==false),'bill');toast('Đã gửi bill tới '+pr.name);doneShare(true)}
+/* Nút in màn In bill: chỉ icon máy in; bấm lần 1 → nút đổi chữ "Xác nhận?" (không đổi màu, 4 giây tự huỷ), bấm lần 2 mới in, KHÔNG hộp hỏi (chủ tiệm chốt 18/12/2026) */
+const PBI=ico(IC.print),pbSet=(t,on)=>{if(!t||!t.isConnected)return;t.classList.toggle('arm',on);t.innerHTML=on?PBI+' Xác nhận?':PBI};
+A.shbill=async(v,t)=>{const pr=prnOf('bill');if(!pr)return toast('Chưa cài máy in bill (Hệ thống → Máy in)');if(printing)return;
+ if(ui.cd!=='pb'){ui.cd='pb';pbSet(t,true);clearTimeout(ui.cdT);ui.cdT=setTimeout(()=>{if(ui.cd==='pb'){ui.cd=null;pbSet(t,false)}},4000);return}
+ ui.cd=null;clearTimeout(ui.cdT);pbSet(t,false);printing=true;toast('Đang gửi lệnh in tới '+pr.name+'…');
+ try{await freshCur();if(ui.bank)await loadQR().catch(()=>{});await prnSend(pr,escBill(billCanvas(ui.cur,ui.ct),+pr.paper===58?384:576,pr.cut!==false),'bill',0,true);toast('Đã gửi bill tới '+pr.name);doneShare(true)}
  catch(e){toast(errMsg(e))}finally{printing=false}};
 
 /* ---- Trang Hệ thống → Máy in ---- */
