@@ -716,7 +716,7 @@ function mkDB(){
   limit:n=>coll(name,{...cfg,lim:n}),
   small:()=>coll(name,{...cfg,small:true}),
   onSnapshot(cb,err,ok){
-   const cache=new Map();let alive=true,subd=false;
+   const cache=new Map();let alive=true,subd=false,bad=false,lding=false;
    if(!caches.has(name))caches.set(name,new Set());caches.get(name).add(cache);
    const emit=ch=>{if(!alive)return;if(typeof persist==='function')persist();cb({docChanges:()=>ch.map(c=>({type:c.type,doc:{id:c.id,data:()=>c.data}})),docs:[...cache].map(([id,data])=>({id,data:()=>data}))})};
    const busy=id=>pend.get(name+'/'+id)>Date.now();
@@ -726,7 +726,7 @@ function mkDB(){
    const persist=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{if(alive)IDB.set(ck,{since,lastFull,rows:[...cache]})},2000)};
    const upd=x=>{const t=Date.parse(x.updated_at);if(t>since)since=t};
    async function load(full){
-    try{
+    lding=true;try{
      if(cfg.small||(full!==true&&(!since||Date.now()-lastFull>6*3600e3)))full=true;
      const PG=1000,lim=cfg.lim||1e9,seen=new Set(),gt=full?null:new Date(since-15*60e3).toISOString();let from=0,got=0;
      while(alive&&got<lim){
@@ -740,14 +740,14 @@ function mkDB(){
      }
      persist();if(full){lastFull=Date.now();if(alive&&seen.size<lim){const gone=[];for(const id of [...cache.keys()])if(!seen.has(id)&&!busy(id)){cache.delete(id);gone.push({type:'removed',id})}if(gone.length)emit(gone)}}
      if(ok)ok();
-    }catch(e){if(err)err(e)}
+    }catch(e){if(err)err(e)}finally{lding=false}
    }
    function apply(n){const id=n.id;if(n.updated_at)upd(n);if(busy(id))return;const had=cache.has(id);cache.set(id,n.data);emit([{type:had?'modified':'added',id,data:n.data}])}
    const mkCh=()=>{const c=sb.channel('c-'+name+'-'+Math.random().toString(36).slice(2))
     .on('postgres_changes',{event:'INSERT',schema:'public',table:T,filter:'coll=eq.'+name},p=>apply(p.new))
     .on('postgres_changes',{event:'UPDATE',schema:'public',table:T,filter:'coll=eq.'+name},p=>apply(p.new))
     .on('postgres_changes',{event:'DELETE',schema:'public',table:T},p=>{const o=p.old||{};if((o.coll&&o.coll!==name)||!o.id||busy(o.id))return;if(cache.delete(o.id))emit([{type:'removed',id:o.id}])})
-    .subscribe((s,e)=>{if(!alive||c!==ch)return;if(s==='SUBSCRIBED'){if(subd)load();subd=true}else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT'||s==='CLOSED'){if(err)err({message:'Realtime '+s+(e&&e.message?' '+e.message:'')})}});return c};
+    .subscribe((s,e)=>{if(!alive||c!==ch)return;if(s==='SUBSCRIBED'){/* (18/12/2026) Lần đầu vào kênh bị TIMED_OUT rồi thư viện tự vào lại được → tải phần mới + gọi ok để xóa dòng "Mất kết nối" (trước đây kẹt mãi) */if(subd||(bad&&!lding))load();subd=true;bad=false}else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT'||s==='CLOSED'){bad=true;if(err)err({message:'Realtime '+s+(e&&e.message?' '+e.message:'')})}});return c};
    let ch=mkCh();
    /* Đồng bộ lại: kênh thời gian thực bị ngắt (app chạy nền, mất mạng…) thì tạo lại kênh, rồi tải lại toàn bộ dữ liệu */
    const sub={now:()=>load(),full(){lastFull=0;load(true)},live:()=>ch.state==='joined'||ch.state==='joining',resync(){if(!alive)return;if(!sub.live()){try{sb.removeChannel(ch)}catch(e){}subd=true;ch=mkCh()}else load()}};
