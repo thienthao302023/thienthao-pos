@@ -252,13 +252,12 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 
 /* Giỏ hàng */
 .cbox label{display:block;margin:2px 0 4px}
-/* Giữ cố định khi cuộn (chủ tiệm yêu cầu 16/12/2026): ô khách hàng trong giỏ; đầu và phần tiền/nút của chi tiết hóa đơn */
-.cbox.ccust{position:sticky;top:calc(var(--sat) + var(--toph,0px));z-index:6;margin-bottom:6px;box-shadow:0 6px 10px -8px rgba(0,0,0,.45)}.cbox.ccust .cw{margin-bottom:2px}
+/* Giữ cố định khi cuộn (chủ tiệm yêu cầu 16/12/2026): đầu và phần tiền/nút của chi tiết hóa đơn */
 .ihd{position:sticky;top:-10px;z-index:4;background:var(--card);margin:-10px -12px 4px;padding:10px 12px 0;border-bottom:1px solid var(--bd)}.ihd>.mu{margin-bottom:8px!important}.ihd .mh h3{flex:1;text-align:center;margin:2px 0}
 .ibot{position:sticky;bottom:-10px;z-index:3;background:var(--card);margin:8px -12px -10px;padding:0 12px;border-top:1px solid var(--bd);box-shadow:0 -8px 12px -10px rgba(0,0,0,.5)}
 .ibot .mf{position:static;margin:10px -12px 0}.ibot .pfd{max-height:32vh;overflow:auto}
 /* Phần đứng yên phải có nền đặc (kiểu giao diện kính/tối có màu khung trong suốt → hàng bên dưới lộ ra) */
-.cbox.ccust,.ihd,.ibot{background:linear-gradient(var(--card),var(--card)),var(--bg)}
+.ihd,.ibot{background:linear-gradient(var(--card),var(--card)),var(--bg)}
 :root[data-glass] .ihd,:root[data-glass] .ibot{background:rgb(24,26,34)}:root[data-glass] .ibot .mf{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
 .cbox .nte{width:100%;min-height:40px;font-size:15px;margin-bottom:2px}
 /* Ô ghi chú nhiều dòng (chủ tiệm yêu cầu 16/12/2026: mọi ghi chú Shift+Enter xuống dòng) */.nt{display:block;width:100%;resize:none;min-height:40px;max-height:30vh;line-height:1.4;field-sizing:content;font:inherit;font-size:16px}.ntx,.pnote,.pqnt{white-space:pre-line}.ncn{color:var(--wn)!important}
@@ -270,7 +269,9 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 .ln .q input{height:38px;font-size:15px}
 .ln .q span{min-width:30px;font-size:16px}
 .cbar{position:sticky;bottom:calc(50px + env(safe-area-inset-bottom,0px));z-index:5;display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:8px 10px;margin-top:10px;box-shadow:0 -4px 16px rgba(0,0,0,.18)}
-.cbar>div{flex:1;min-width:0}
+.cbar>div:first-child{flex:none}
+/* Ô khách hàng nằm giữa thanh tổng (chủ tiệm yêu cầu 18/12/2026); danh sách gợi ý mở lên trên */
+.cbar .cw{flex:1;min-width:0}.cbar .cw input{height:46px}.cbar .cl{top:auto;bottom:100%;margin:0 0 4px}
 .cbar b{display:block;font-size:20px;color:var(--ac);white-space:nowrap}
 .cbar .btn{height:46px;padding:0 14px;font-size:14px}
 .cbar .btn.p{padding:0 22px;font-size:16px}
@@ -381,7 +382,6 @@ html.ptr-on,html.ptr-on body{overscroll-behavior-y:contain}
 :root[data-glass]:not([data-skin="dm"]) #modal::before{background:rgba(4,6,16,.42);-webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%)}
 :root[data-glass]:not([data-skin="dm"]) .mb{background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.02) 45%),color-mix(in srgb,var(--bg) 62%,transparent);border:1px solid var(--glb);border-radius:22px;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 24px 60px rgba(0,0,0,.45);-webkit-backdrop-filter:none;backdrop-filter:none}
 :root[data-glass]:not([data-skin="dm"]) .ihd,:root[data-glass]:not([data-skin="dm"]) .ibot{background:color-mix(in srgb,var(--bg) 70%,transparent)}
-:root[data-glass]:not([data-skin="dm"]) .cbox.ccust{background:var(--glt);-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%)}
 :root[data-glass]:not([data-skin="dm"]) .ihd{border-radius:22px 22px 0 0;border-bottom-color:var(--glb)}:root[data-glass]:not([data-skin="dm"]) .ibot{border-radius:0 0 22px 22px;border-top-color:var(--glb)}
 :root[data-glass]:not([data-skin="dm"]) .mf{background:transparent}
 :root[data-glass]:not([data-skin="dm"]) .g3>div{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1)}
@@ -1020,12 +1020,11 @@ gio(){const c=curCart();
  if(!c)return chips+empty('Chưa có giỏ hàng. Vào tab <b>Hàng</b> và bấm “+ Giỏ”.');
  const tot=sum(c.lines,l=>l.price*l.qty);
  const LN=c.lines.length?c.lines.map((l,i)=>lineCard(l,{a:['rmline','cpp','qty'],v:i,e:'cedit'})).join(''):empty('Giỏ trống. Vào tab <b>Hàng</b> và bấm <b>+</b> để thêm sản phẩm.');
- return chips+`<div class="card cbox ccust">
-<label class="mu">Khách hàng</label><div class="cw"><input data-cf="cust" type="search" autocomplete="off" value="${esc(c.cust)}" placeholder="Chọn hoặc gõ tên khách"><div class="cl" hidden></div></div></div><div class="card cbox">
+ return chips+`<div class="card cbox">
 <label class="mu">Ghi chú đơn</label><textarea class="nte nt" data-cf="note" rows="1" placeholder="Ghi chú (in trên bill)">${esc(c.note||'')}</textarea></div>
 <div class="sec"><span>Sản phẩm</span><span style="display:flex;align-items:center;gap:8px"><small>${lnCnt(c.lines)}</small>${c.lines.length?`<button class="btn sm" data-act="csplit">${ii(IC.cut)}Tách giỏ</button>`:''}</span></div>`+LN+
 `<button class="delc" data-act="delcart">${ui.cd===c.id?'Bấm lần nữa để xóa giỏ này':'Xóa giỏ này'}</button>
-<div class="cbar"><div><small>Tổng cộng</small><b>${money(tot)}</b></div><button class="btn p" data-act="order">Lưu</button></div>`},
+<div class="cbar"><div><small>Tổng cộng</small><b>${money(tot)}</b></div><div class="cw"><input data-cf="cust" type="search" autocomplete="off" value="${esc(c.cust)}" placeholder="Khách hàng" aria-label="Khách hàng"><div class="cl" hidden></div></div><button class="btn p" data-act="order">Lưu</button></div>`},
 no(){if(ui.nc){const c=ui.nc,a=S.inv.filter(i=>i.cust===c),d=bal(c);
   return `<div class="bar"><button class="btn" data-act="ncust" data-v="">${ii(IC.back)}Tất cả khách nợ</button></div><div class="row" style="cursor:default"><div class="g"><b style="font-size:16px">${esc(c)}</b><small>${a.length} hóa đơn</small></div><div class="r2" style="text-align:right"><small>Đang nợ</small><div class="p" style="color:${d>0?'var(--bad)':'var(--ok)'}">${money(d)}</div></div><button class="btn sm p" data-act="pay" data-v="${esc(c)}">Thu tiền</button></div>`+(a.length?a.map(invRow).join(''):empty('Không có hóa đơn'))}
  const m={};S.inv.forEach(i=>{(m[i.cust]=m[i.cust]||{d:0,n:[]});m[i.cust].d+=i.total-i.paid;if(i.total>i.paid)m[i.cust].n.push(i.no)});
@@ -1342,7 +1341,8 @@ A.addok=()=>{const a=ui.ad,it=IDX.get(a.id);if(!it)return;
 const custNames=()=>[...new Set(S.inv.map(i=>i.cust).concat(S.carts.map(c=>c.cust),['Khách lẻ']).map(tcName).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'vi'));
 const isCI=t=>t&&t.dataset&&(t.dataset.cf==='cust'||t.dataset.ic);
 function showCl(inp,all){const w=inp&&inp.closest('.cw'),l=w&&w.querySelector('.cl');if(!l)return;const t=all?'':phr(inp.value),a=custNames().filter(n=>hit(nrm(n).replace(/\s+/g,' '),t)).slice(0,60);
- l.innerHTML=a.map(n=>`<div class="clr" data-act="cpick" data-v="${esc(n)}">${esc(n)}</div>`).join('');l.hidden=!a.length}
+ l.innerHTML=a.map(n=>`<div class="clr" data-act="cpick" data-v="${esc(n)}">${esc(n)}</div>`).join('');l.hidden=!a.length;
+ if(w.closest('.cbar')){const v=window.visualViewport,z=parseFloat(getComputedStyle(document.documentElement).zoom)||1;l.style.maxHeight=Math.max(120,(inp.getBoundingClientRect().top-(v?v.offsetTop:0))/z-12)+'px'}}
 /* Chọn khách từ danh sách gợi ý: ghi luôn tên vào ô nhập để khi ô mất focus không bị ghi đè bằng chữ đang gõ dở */
 A.cpick=(v,t)=>{const w=t&&t.closest('.cw'),inp=w&&w.querySelector('input'),l=w&&w.querySelector('.cl');if(inp)inp.value=v;if(l)l.hidden=true;
  if(inp&&inp.dataset.ic)setCust(inp.dataset.ic,v);else{const c=curCart();if(c)upCart(c,{cust:v})}
