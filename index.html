@@ -1244,14 +1244,17 @@ A.lday=d=>{ui.lm='day';ui.d1=d;render();scrollTo(0,0)};
 /* (18/12/2026) Chi tiết sản phẩm CHỈ hiện thông tin, không có nút (chủ tiệm chốt): giá gốc/lời, giá đề xuất, nhập hàng, đã bán cho ai, lịch sử sửa, ghi chú.
    Chức năng nằm ở bảng thả xuống ⋯ (A.more). Lịch sử nhập tải 30 dòng coll nh mỗi lần mở (~vài KB). */
 const soldOf=i=>{const r=[];for(const v of S.inv){for(const l of v.lines||[])if(l.code===i.code&&l.qty)r.push({t:v.ts,c:v.cust||'Khách lẻ',q:l.qty,p:l.price});if(r.length>=30)break}return r};
-A.view=id=>{const i=IDX.get(id);if(!i)return;const rp=recent(i.code),sl=soldOf(i),c=num(i.cost),d=num(i.price)-c,cr=itCre(i),kv=(k,v)=>`<tr><td>${k}</td><td class="r">${v}</td></tr>`;
- M(`<h3>${esc(i.name)}</h3><div class="mu">Mã: ${esc(i.code)}</div><div class="p" style="font-size:22px;margin:4px 0">${money(i.price)}${isNewP(i,rp)?GNW:''}</div>
-<table class="vkv">${kv('Giá gốc',c?`<b>${money(c)}</b>`:'chưa có')}${c?kv('Tiền lời',`<b style="color:${d<0?'var(--bad)':'var(--ok)'}">${d<0?'−':''}${money(Math.abs(d))}</b> (${Math.round(d/c*100)}%)`):''}${kv('Giá đề xuất','<span id="gdx">…</span>')}${i.ln?kv('Nhập gần nhất',`<b>${money(i.ln.p)}</b> · ${nhD(i.ln.ts)}`):''}${cr?kv('Tạo lúc',dt(cr)):''}</table>
+A.view=(id,keep)=>{if(keep!==true)ui.eye=false;const i=IDX.get(id);if(!i)return;const rp=recent(i.code),sl=soldOf(i),c=num(i.cost),d=num(i.price)-c,cr=itCre(i),kv=(k,v)=>`<tr><td>${k}</td><td class="r">${v}</td></tr>`,E=ui.eye,
+  hs=E?i.hist:(i.hist||[]).map(e=>({...e,ch:(e.ch||[]).filter(x=>!/^(Giá gốc|Giá nhập|Nhập hàng)/i.test(x))})).filter(e=>e.ch.length);
+ M(`<div class="mh"><h3>${esc(i.name)}</h3><span class="adb"><button class="btn sm${E?' on':''}" data-act="veye" data-v="${esc(id)}" aria-label="${E?'Ẩn giá gốc':'Hiện giá gốc'}">${io(E?IC.eyeOff:IC.eye)}</button></span></div><div class="mu">Mã: ${esc(i.code)}</div><div class="p" style="font-size:22px;margin:4px 0">${money(i.price)}${isNewP(i,rp)?GNW:''}</div>
+<table class="vkv">${E?kv('Giá gốc',c?`<b>${money(c)}</b>`:'chưa có'):''}${E&&c?kv('Tiền lời',`<b style="color:${d<0?'var(--bad)':'var(--ok)'}">${d<0?'−':''}${money(Math.abs(d))}</b> (${Math.round(d/c*100)}%)`):''}${kv('Giá đề xuất','<span id="gdx">…</span>')}${E&&i.ln?kv('Nhập gần nhất',`<b>${money(i.ln.p)}</b> · ${nhD(i.ln.ts)}`):''}${cr?kv('Tạo lúc',dt(cr)):''}</table>
 ${i.note?`<div class="pnote"><small>${ii(IC.note)}Ghi chú</small>${esc(i.note)}</div>`:''}
 <label>Đã bán${sl.length?` (${sl.length>=30?'30 lần gần nhất':sl.length+' lần'})`:''}</label>${sl.length?`<table>${sl.map(r=>`<tr><td>${esc(r.c)}<br><small>${dt(r.t)}</small></td><td class="r"><b>${money(r.p)}</b> × ${fmt(r.q)}</td></tr>`).join('')}</table>`:'<div class="mu">Chưa bán lần nào</div>'}
-<label>Lịch sử nhập</label><div id="nh_h" class="mu">Đang tải…</div>
-<label>Lịch sử sửa</label>${histHtml(i.hist)}`);
- ui.mv=id;gdxShow(i.code,id);nhHist(id)};
+${E?'<label>Lịch sử nhập</label><div id="nh_h" class="mu">Đang tải…</div>':''}
+<label>Lịch sử sửa</label>${histHtml(hs)}`,'v:'+id);
+ ui.mv=id;gdxShow(i.code,id);if(E)nhHist(id)};
+/* Con mắt trong Chi tiết: hiện/ẩn giá gốc, tiền lời, giá nhập, lịch sử nhập (mặc định ẩn – quy tắc 6; lịch sử nhập chỉ tải khi hiện) */
+A.veye=id=>{ui.eye=!ui.eye;A.view(id,true)};
 /* (18/12/2026) Nút ⋯ ở tab Hàng: bảng thả xuống nhỏ ngay dưới nút (In tem, Nhập hàng, Chi tiết sản phẩm – thứ tự chủ tiệm chốt; Chi tiết hỏi askOk trước vì lộ giá gốc), dùng lớp #pop */
 A.more=(id,t)=>{const i=IDX.get(id);if(!i)return;popClose(false);const P=$('#pop'),E=esc(id),r=(a,ic,tx)=>`<button type="button" data-act="mgo" data-v="${a}:${E}">${ico(ic)}<span>${tx}</span></button>`;
  P.className='pmn';P.innerHTML=`<div class="pmb" role="menu">${r('pt',IC.print,'In tem')}${r('nh',IC.nhap,'Nhập hàng')}${r('vask',IC.book,'Chi tiết sản phẩm')}</div>`;P.hidden=false;
