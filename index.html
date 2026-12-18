@@ -1404,7 +1404,9 @@ A.csplitok=()=>{const c=csSrc();if(!c){closeM();return toast('Giỏ vừa thay �
 /* ---- Hóa đơn ---- */
 function dv(id){const b=INV[id];if(!b)return null;const dr=ui.dr&&ui.dr.id===id?ui.dr:null,lines=dr?dr.lines:(b.lines||[]);return {...b,lines,cust:dr&&dr.cust!=null?dr.cust:(b.cust||'Khách lẻ'),paid:dr?dr.paid:(b.paid||0),total:sum(lines,l=>l.price*l.qty),profit:sum(lines,lineProfit)}}
 /* (17/12/2026) Ghi lại hóa đơn lúc bắt đầu sửa (ui.drB) để khi lưu biết máy khác có sửa chen vào không (A.dsaveok) */
-const invSig=i=>i?JSON.stringify([i.lines||[],i.paid||0,i.cust||'']):'',drBase=id=>{if(!ui.dr||ui.dr.id!==id)ui.drB={id,s:invSig(INV[id])}};
+/* (18/12/2026) Máy chủ (jsonb) trả các mục trong dòng hàng theo thứ tự khác máy → so theo khóa đã sắp xếp, nếu không thì lần lưu nào cũng báo nhầm "sửa ở máy khác" */
+const sigV=o=>Array.isArray(o)?o.map(sigV):o&&typeof o==='object'?Object.keys(o).sort().filter(k=>o[k]!==undefined).map(k=>[k,sigV(o[k])]):o,
+ invSig=i=>i?JSON.stringify(sigV([i.lines||[],i.paid||0,i.cust||''])):'',drBase=id=>{if(!ui.dr||ui.dr.id!==id)ui.drB={id,s:invSig(INV[id])}};
 function setDr(id,p){const d=dv(id);if(!d)return;drBase(id);ui.dr={id,lines:d.lines,paid:d.paid,cust:d.cust,...p};A.inv(id)}
 const setCust=(id,v)=>{const i=ipd(id),n=tcName(v)||'Khách lẻ';if(!i||i.cust===n)return;setDr(id,{cust:n})};
 /* Sửa được: đơn chờ gửi, hoặc đơn đã gửi khi đã bấm icon bút (ui.ie, chủ tiệm yêu cầu 16/12/2026) */
