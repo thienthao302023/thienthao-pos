@@ -750,12 +750,12 @@ function mkDB(){
     .subscribe((s,e)=>{if(!alive||c!==ch)return;if(s==='SUBSCRIBED'){/* (18/12/2026) Lần đầu vào kênh bị TIMED_OUT rồi thư viện tự vào lại được → tải phần mới + gọi ok để xóa dòng "Mất kết nối" (trước đây kẹt mãi) */if(subd||(bad&&!lding))load();subd=true;bad=false}else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT'||s==='CLOSED'){bad=true;if(err)err({message:'Realtime '+s+(e&&e.message?' '+e.message:'')})}});return c};
    let ch=mkCh();
    /* Đồng bộ lại: kênh thời gian thực bị ngắt (app chạy nền, mất mạng…) thì tạo lại kênh, rồi tải lại toàn bộ dữ liệu */
-   const sub={now:()=>load(),full(){lastFull=0;load(true)},live:()=>ch.state==='joined'||ch.state==='joining',resync(){if(!alive)return;if(!sub.live()){try{sb.removeChannel(ch)}catch(e){}subd=true;ch=mkCh()}else load()}};
+   const sub={now:()=>load(),full(){lastFull=0;load(true)},live:()=>ch.state==='joined'||ch.state==='joining',resync(o){if(!alive)return;if(!sub.live()){try{sb.removeChannel(ch)}catch(e){}subd=true;ch=mkCh()}else if(!o)load()}};
    subs.add(sub);IDB.get(ck).then(v=>{if(!alive)return;if(v&&v.rows&&v.rows.length){for(const [id,d] of v.rows)if(!cache.has(id))cache.set(id,d);since=v.since||0;lastFull=v.lastFull||0;emit(v.rows.map(([id,data])=>({type:'added',id,data})));if(ok)ok()}load()});
    return()=>{alive=false;subs.delete(sub);const cs=caches.get(name);if(cs)cs.delete(cache);sb.removeChannel(ch)};
   }
  }}
- const api={now:()=>Promise.all([...subs].map(x=>x.now())),qlen:()=>WQ.length,qfail:()=>WF,fdrop:i=>{const o=WF.splice(i,1)[0];fSave();qNote();return o},fretry:i=>{const o=WF.splice(i,1)[0];fSave();if(o){delete o.nf;delete o.er;delete o.ft;enq(o).catch(()=>{})}return o},qerr:()=>qErr,qbusy:()=>qBusy,retry:()=>flush().catch(()=>{}),full:()=>subs.forEach(x=>x.full()),resync:()=>subs.forEach(x=>x.resync()),allLive:()=>[...subs].every(x=>x.live()),collection:n=>coll(n),bulk:async(name,docs)=>{chk(await sb.from(T).upsert(docs.map(d=>row(name,d))))}};
+ const api={now:()=>Promise.all([...subs].map(x=>x.now())),qlen:()=>WQ.length,qfail:()=>WF,fdrop:i=>{const o=WF.splice(i,1)[0];fSave();qNote();return o},fretry:i=>{const o=WF.splice(i,1)[0];fSave();if(o){delete o.nf;delete o.er;delete o.ft;enq(o).catch(()=>{})}return o},qerr:()=>qErr,qbusy:()=>qBusy,retry:()=>flush().catch(()=>{}),full:()=>subs.forEach(x=>x.full()),resync:o=>subs.forEach(x=>x.resync(o)),allLive:()=>[...subs].every(x=>x.live()),collection:n=>coll(n),bulk:async(name,docs)=>{chk(await sb.from(T).upsert(docs.map(d=>row(name,d))))}};
  return api;
 }
 function ensureLogin(){return new Promise(async res=>{
@@ -775,7 +775,7 @@ function ensureLogin(){return new Promise(async res=>{
 });}
 (async()=>{
  const st=$('#st');
- try{sb=supabase.createClient(SB_URL,SB_KEY,{global:{fetch:egFetch},realtime:{transport:EgWS}})}catch(e){st.textContent='Lỗi tải thư viện';render();return}
+ try{sb=supabase.createClient(SB_URL,SB_KEY,{global:{fetch:egFetch},realtime:{transport:EgWS,timeout:30000}})}catch(e){st.textContent='Lỗi tải thư viện';render();return}
  const ses=await ensureLogin();ui.email=(ses&&ses.user&&ses.user.email)||'';ui.me=ui.email.split('@')[0];
  DB=mkDB();st.textContent='Đang đồng bộ…';
  $('.hd').insertAdjacentHTML('beforeend',`<span style="display:flex;align-items:center"><input type="file" id="rs_f" accept=".json,.xlsx" hidden><button class="btn sm gear" id="pqb" data-act="pq" title="Danh sách in tem" aria-label="Danh sách in tem">${ico(IC.print)}<i id="pqn"></i></button><button class="btn sm gear" id="gear" data-act="tab" data-v="cfg" title="Hệ thống" aria-label="Hệ thống">${ico(IC.gear)}</button><button class="btn sm" id="lo">Thoát</button></span>`);pqBadge();
@@ -806,7 +806,9 @@ function ensureLogin(){return new Promise(async res=>{
  let hidAt=document.hidden?Date.now():0;const back=e=>{if(document.hidden){hidAt=hidAt||Date.now();return}const away=hidAt?Date.now()-hidAt:0;hidAt=0;
   if(away<20000&&DB.allLive()){DB.retry();return}resync()};
  document.addEventListener('visibilitychange',back);addEventListener('focus',back);addEventListener('online',resync);addEventListener('pageshow',resync);
- setInterval(()=>{if(!document.hidden&&!DB.allLive())resync()},20000);
+ /* (18/12/2026) Kênh hỏng: mỗi 20 giây chỉ tạo lại đúng kênh hỏng (kênh đó tự tải phần mới khi vào lại), KHÔNG tải lại các kênh đang chạy tốt
+    (trước đây tải lại tất cả mỗi 20 giây → dòng trạng thái nhảy Đã đồng bộ/Mất kết nối liên tục + tốn egress). Chờ vào kênh tối đa 30 giây (mặc định 10 giây dễ TIMED_OUT khi mạng chậm). */
+ setInterval(()=>{if(!document.hidden&&!DB.allLive()){try{sb.realtime&&sb.realtime.connect()}catch(e){}DB.resync(1)}},20000);
 })();
 
 /* ---- Sao lưu / khôi phục ---- */
