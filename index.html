@@ -1076,7 +1076,7 @@ const A={};
 let scn=null;
 /* k: khóa của bảng; vẽ lại cùng một bảng (vd bấm +/− trong đơn) thì giữ nguyên vị trí cuộn, không nhảy lên đầu */
 const M=(h,k)=>{const m=$('#modal'),ob=m.hidden?null:m.querySelector('.mb'),st=k&&ob&&ob.dataset.k===k?ob.scrollTop:0;m.innerHTML=`<div class="mb"${k?` data-k="${esc(k)}"`:''}>${h}</div>`;{const b=m.firstElementChild,t=b.querySelector('h3');if(t&&/\?\s*$/.test(t.textContent)&&b.lastElementChild.matches('.ac')&&!b.querySelector('input,select,textarea,label,table,ul,.chg')&&b.textContent.length<320)b.classList.add('mq')}m.hidden=false;ui.mv=null;document.body.classList.add('mo');fitVV();if(st)m.querySelector('.mb').scrollTop=st};
-function closeM(){popClose(false);ui.ie=null;const m=$('#modal');m.hidden=true;m.classList.remove('kb');m.style.top=m.style.height=m.style.bottom='';document.body.classList.remove('mo');ui.cd=null;ui.dr=null;ui.mv=null;ui.autoSend=false;ui.hs=null;ui.pf=false;ui.eye=false;/* ui.ny (bảng phụ giá niêm yết) nhớ đóng/mở trong phiên, không trả về */if(scn){const s=scn;scn=null;s.stop().then(()=>s.clear()).catch(()=>{})}}
+function closeM(){popClose(false);ui.ie=null;ui.pPrev=null;const m=$('#modal');m.hidden=true;m.classList.remove('kb');m.style.top=m.style.height=m.style.bottom='';document.body.classList.remove('mo');ui.cd=null;ui.dr=null;ui.mv=null;ui.autoSend=false;ui.hs=null;ui.pf=false;ui.eye=false;/* ui.ny (bảng phụ giá niêm yết) nhớ đóng/mở trong phiên, không trả về */if(scn){const s=scn;scn=null;s.stop().then(()=>s.clear()).catch(()=>{})}}
 function fitVV(){const m=$('#modal'),v=window.visualViewport;if(!m||m.hidden||!v)return;mbMark();const z=parseFloat(getComputedStyle(document.documentElement).zoom)||1;m.style.top=v.offsetTop/z+'px';m.style.height=v.height/z+'px';m.style.bottom='auto'}
 if(window.visualViewport){visualViewport.addEventListener('resize',fitVV);visualViewport.addEventListener('scroll',fitVV)}
 /* Ẩn bàn phím (nút ẩn phím / Quay lại) mà ô vẫn đang chọn → bỏ chọn ô để bảng về lại giữa (bỏ .kb), không nằm tụt dưới đáy (chủ tiệm báo 17/12/2026).
@@ -1432,13 +1432,13 @@ ${ed?'':`<table style="margin-top:6px">${i.lines.map(l=>`<tr><td>${esc(l.name)}<
 <div class="tbar${tn<=0?' ok':''}"><span><b>${tn<0?'Khách dư':'Tổng nợ'}</b><small>đến đơn này</small></span><span class="big">${money(Math.abs(tn))}</span></div>
 ${ui.pe===id?(()=>{const p1=i.paid===i.total,p2=!p1&&od>0&&i.paid===i.total+od;return `<div class="pbs"><button class="btn${p1?' on':''}" data-act="psetcf" data-v="${E},all1">${p1?ii(IC.check):''}Trả đơn này</button><button class="btn${p2?' on':''}" data-act="psetcf" data-v="${E},all2">${p2?ii(IC.check):''}Trả hết nợ</button></div>`})()+payEdit:''}
 ${invNote(i)?`<div class="ntx" style="margin-top:6px"><small>Ghi chú</small><br>${esc(invNote(i))}</div>`:''}
-<div class="ift"><span style="display:flex;gap:6px;align-items:center">${histBtn('i:'+id,i0.hist)}<button class="btn sm xdel${ui.cd===id?' on':''}" data-act="delinv" data-v="${E}">${ii(IC.trash)+'Xóa đơn'}</button></span><button class="btn sm${ui.pf?' on':''}" data-act="pf" data-v="${E}" aria-label="Xem tiền lời">${io(ui.pf?IC.eyeOff:IC.eye)}</button></div>${ui.pf?pfDetail(i.lines):''}${ui.hs==='i:'+id?histHtml(i0.hist):''}
+<div class="ift"><span style="display:flex;gap:6px;align-items:center">${histBtn('i:'+id,i0.hist)}<button class="btn sm xdel${ui.cd===id?' on':''}" data-act="delinv" data-v="${E}">${ii(IC.trash)+'Xóa đơn'}</button>${num(i.paid)?`<button class="btn sm xdel" data-act="paid0" data-v="${E}">${ii(IC.trash)}Xóa khách trả</button>`:''}</span><button class="btn sm${ui.pf?' on':''}" data-act="pf" data-v="${E}" aria-label="Xem tiền lời">${io(ui.pf?IC.eyeOff:IC.eye)}</button></div>${ui.pf?pfDetail(i.lines):''}${ui.hs==='i:'+id?histHtml(i0.hist):''}
 <div class="mf">${dr&&invDiff(i0,dv(id)).length?`<button class="btn" data-act="close">Đóng</button><button class="btn" data-act="ddisc" data-v="${E}">Hủy thay đổi</button><button class="btn p main" data-act="dsave" data-v="${E}">Lưu thay đổi</button>`
  :`<button class="btn p" data-act="billask" data-v="${E}">${ii(IC.rcpt)}In bill</button><button class="btn main" data-act="close">Đóng</button>`}</div></div>`}
 A.inv=id=>{const h=invHtml(id);if(h)M(h,'i:'+id)};
 A.iedon=id=>{ui.ie=id;A.inv(id)};
 A.dsavefc=id=>{ui.drB=null;A.dsaveok(id)};
-A.ddisc=id=>{ui.dr=null;ui.drB=null;ui.ie=null;ui.pe=null;A.inv(id)};
+A.ddisc=id=>{ui.dr=null;ui.drB=null;ui.ie=null;ui.pe=null;ui.pPrev=null;A.inv(id)};
 A.pe=id=>{ui.pe=ui.pe===id?null:id;A.inv(id)};
 A.pf=id=>{ui.pf=!ui.pf;A.inv(id)};
 /* Đổi "Khách trả" → vào bản nháp, bấm Lưu thay đổi. Nhập lần đầu (đơn đang 0đ) thì khi lưu không hỏi, không ghi nhật ký */
@@ -1446,11 +1446,12 @@ function setPaid(id,v){if(INV[id])setDr(id,{paid:Math.max(0,v)})}
 /* Gõ ô Khách trả: ghi ngay vào bản nháp, KHÔNG vẽ lại cả bảng (vẽ lại/blur mỗi phím làm bàn phím Android mất số: gõ 1.400.000 ra 140, có lúc không hiện nút Lưu).
    Chỉ thay ô số tiền, dòng Tổng nợ, nút trả nhanh và hàng nút dưới (Lưu thay đổi / Hủy thay đổi) */
 function payLive(id,v){const d=dv(id),mb=$('#modal .mb');if(!d||!mb)return;drBase(id);ui.dr={id,lines:d.lines,paid:Math.max(0,v),cust:d.cust};const x=document.createElement('div');x.innerHTML=invHtml(id);['.g3','.tbar','.pbs','.mf'].forEach(k=>{const o=mb.querySelector(k),n=x.querySelector(k);if(o&&n)o.replaceWith(n)})}
-/* Nút "Trả đơn này" / "Trả hết nợ": ghi luôn, KHÔNG hỏi xác nhận (chủ tiệm chốt 18/12/2026) */
+/* Nút "Trả đơn này" / "Trả hết nợ" (chủ tiệm chốt 18/12/2026): chỉ điền số vào bản nháp (KHÔNG tự lưu, hiện Lưu thay đổi); bấm lần nữa → về số trước (ui.pPrev) */
 const payAmt=(id,k)=>{const i=dv(id),b=INV[id];if(!i)return null;const od=debtBefore(i.cust,id,b.ts);return k==='all1'?i.total:i.total+Math.max(0,od)};
-A.psetcf=v=>{const [id,k]=v.split(','),a=payAmt(id,k),i=dv(id);if(a==null)return;
- if(num(i.paid)===a)return toast('Khách đã trả đúng '+money(a)+' rồi');A.psetok(v)};
-A.psetok=v=>{const [id,k]=v.split(','),a=payAmt(id,k),b=INV[id];if(a==null)return;const other=ui.dr&&ui.dr.id===id&&invDiff(b,{...dv(id),paid:b.paid||0}).length>0;setPaid(id,a);if(!other)A.dsaveok(id);else toast('Đã ghi số tiền — bấm Lưu thay đổi để lưu cùng các thay đổi khác')};
+A.psetcf=v=>{const [id,k]=v.split(','),a=payAmt(id,k),i=dv(id);if(a==null)return;const cur=num(i.paid),pv=ui.pPrev&&ui.pPrev.id===id?ui.pPrev.v:null;
+ if(cur===a){if(pv!=null&&pv!==a){ui.pPrev=null;setPaid(id,pv)}return}ui.pPrev={id,v:cur};setPaid(id,a)};
+/* Xóa khách trả: đưa số Khách trả về 0 trong bản nháp, bấm Lưu thay đổi mới lưu */
+A.paid0=id=>{const i=dv(id);if(!i||!num(i.paid))return;ui.pPrev={id,v:num(i.paid)};setPaid(id,0)};
 A.pstep=v=>{const [id,s]=v.split(','),i=dv(id);if(i)setPaid(id,i.paid+Number(s))};
 const chLog=(b,d)=>invDiff(b,d).filter(c=>!((b.paid||0)===0&&c.startsWith('Khách trả:')));
 A.dsave=id=>{const d=dv(id),b=INV[id];if(!d)return;if(!invDiff(b,d).length){ui.dr=null;A.inv(id);return toast('Không có thay đổi')}A.dsaveok(id)};/* lưu luôn, KHÔNG hỏi "Xác nhận lưu thay đổi?" (chủ tiệm chốt 18/12/2026); dsaveok vẫn báo khi đơn bị máy khác sửa */
