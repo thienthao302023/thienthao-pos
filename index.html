@@ -1252,11 +1252,12 @@ ${i.note?`<div class="pnote"><small>${ii(IC.note)}Ghi chú</small>${esc(i.note)}
 <label>Lịch sử nhập</label><div id="nh_h" class="mu">Đang tải…</div>
 <label>Lịch sử sửa</label>${histHtml(i.hist)}`);
  ui.mv=id;gdxShow(i.code,id);nhHist(id)};
-/* (18/12/2026) Nút ⋯ ở tab Hàng: bảng thả xuống nhỏ ngay dưới nút (In tem, Chi tiết sản phẩm, Nhập hàng – thứ tự chủ tiệm chốt), dùng lớp #pop */
+/* (18/12/2026) Nút ⋯ ở tab Hàng: bảng thả xuống nhỏ ngay dưới nút (In tem, Nhập hàng, Chi tiết sản phẩm – thứ tự chủ tiệm chốt; Chi tiết hỏi askOk trước vì lộ giá gốc), dùng lớp #pop */
 A.more=(id,t)=>{const i=IDX.get(id);if(!i)return;popClose(false);const P=$('#pop'),E=esc(id),r=(a,ic,tx)=>`<button type="button" data-act="mgo" data-v="${a}:${E}">${ico(ic)}<span>${tx}</span></button>`;
- P.className='pmn';P.innerHTML=`<div class="pmb" role="menu">${r('pt',IC.print,'In tem')}${r('view',IC.book,'Chi tiết sản phẩm')}${r('nh',IC.nhap,'Nhập hàng')}</div>`;P.hidden=false;
+ P.className='pmn';P.innerHTML=`<div class="pmb" role="menu">${r('pt',IC.print,'In tem')}${r('nh',IC.nhap,'Nhập hàng')}${r('vask',IC.book,'Chi tiết sản phẩm')}</div>`;P.hidden=false;
  const b=P.firstChild,rc=t.getBoundingClientRect(),h=b.offsetHeight,w=b.offsetWidth,nv=$('#nav'),lim=(nv?nv.getBoundingClientRect().top:innerHeight)-8;
  b.style.left=Math.max(8,Math.min(rc.right-w,innerWidth-w-8))+'px';b.style.top=(rc.bottom+4+h>lim?Math.max(8,rc.top-4-h):rc.bottom+4)+'px'};
+A.vask=async id=>{const i=IDX.get(id);if(i&&await askOk('Xem chi tiết sản phẩm?',i.name,'Xem',IC.book))A.view(id)};
 A.mgo=v=>{popClose(false);const k=v.indexOf(':'),f=A[v.slice(0,k)];if(f)f(v.slice(k+1))};
 /* ---- Nhập hàng: ghi giá nhập + tự tính giá gốc theo quy tắc của chủ tiệm ----
    - Giá nhập >= giá gốc (hoặc chưa có giá gốc): đổi giá gốc thành giá nhập ngay.
@@ -1320,23 +1321,20 @@ A.cpok=async id=>{const i=IDX.get(id),p=ui.sk[id];if(!i||!p)return toast('Không
  if(DB&&pr){try{await pr;const s=await DB.collection('it').doc(id).get(),sv=(s.data()||{}).price;if(sv!==p)setTimeout(()=>toast('Lỗi: máy chủ vẫn giữ giá '+money(sv)),2400)}catch(e){setTimeout(()=>toast('Lỗi lưu giá: '+(e&&(e.code||e.message)||'?')),2400)}}};
 
 /* ---- Thêm vào giỏ ---- */
-/* (18/12/2026) Tab Hàng: bấm dòng hàng = thêm luôn 1 cái giá mặc định vào giỏ đang chọn (không có giỏ → giỏ mới); nút ⋯ mở bảng tùy chọn (A.add) */
+/* (18/12/2026) Tab Hàng: bấm dòng hàng = thêm luôn 1 cái giá mặc định vào giỏ đang chọn (không có giỏ → giỏ mới); nút ⋯ mở bảng thả xuống (A.more). Bảng + Giỏ cũ (chọn giá/giỏ/đơn chưa gửi) đã bỏ */
 A.qadd=id=>{const it=IDX.get(id);if(!it)return;const c=curCart()||newCart(),lines=c.lines.map(x=>({...x})),l=lines.find(x=>x.code===it.code&&x.price===it.price);
  if(l)l.qty++;else lines.push({code:it.code,name:it.name,cost:it.cost,price:it.price,qty:1});upCart(c,{lines});ui.cart=c.id;
  const q=(l||lines[lines.length-1]).qty;toast('Đã thêm vào '+c.name+(q>1?' · SL '+q:''))};
-/* Bảng thêm hàng: ia = id hóa đơn đang sửa (Thêm sản phẩm trong hóa đơn) → không có chọn giỏ/đơn, Thêm vào đơn đang sửa; giá đề xuất dưới tên (gdx, mỗi mã tra 1 lần/phiên) */
-A.add=id=>adOpen(id);
-function adOpen(id,ia){const it=IDX.get(id);if(!it)return;const rp=recent(it.code),cc=curCart();ui.ad=ia?{id,cart:'i:'+ia,ia}:{id,cart:cc?cc.id:'new'};
- const pinv=ia?[]:S.inv.filter(v=>v.status==='pending').sort((a,b)=>(b.ts||0)-(a.ts||0)),pn={};pinv.forEach(v=>{const k=v.cust||'Khách lẻ';pn[k]=(pn[k]||0)+1});
+/* Bảng thêm 1 món vào hóa đơn đang sửa (ia = id hóa đơn, mở từ Thêm sản phẩm): giá, số lượng, giá gần đây, giá gốc (con mắt), giá đề xuất dưới tên (gdx, mỗi mã tra 1 lần/phiên) */
+function adOpen(id,ia){const it=IDX.get(id);if(!it)return;const rp=recent(it.code);ui.ad={id,ia};
  const stp=(act,v,s)=>`<button class="btn" style="width:36px;height:38px;padding:0;flex:none" data-act="${act}" data-v="${v}">${s}</button>`;
  M(`<div class="mh"><h3>${esc(it.name)}</h3><span class="adb">${rp.length?`<button class="btn sm" data-act="adrp">${ii(IC.hist)}Giá gần đây</button>`:''}<button class="btn sm" data-act="adcost" aria-label="Xem giá gốc" title="Giá gốc">${io(IC.eye)}</button></span></div><div id="ad_g" class="mu adg">Giá đề xuất: …</div><div id="ad_c" class="mu" hidden style="margin:4px 0;font-size:14px"></div>${rp.length?`<div id="ad_rp" hidden><label>Giá bán gần đây</label><table><tr data-act="adpick" data-v="${it.price}" style="cursor:pointer"><td>${isNewP(it,rp)?GNW:'Mặc định'}</td><td class="r"><b>${money(it.price)}</b></td></tr>${rp.slice(0,10).map(r=>`<tr data-act="adpick" data-v="${r.p}" style="cursor:pointer"><td>${esc(r.c)} (${dd(r.t)})</td><td class="r"><b>${money(r.p)}</b></td></tr>`).join('')}</table></div>`:''}
 <div style="display:flex;gap:10px;align-items:flex-start"><div style="flex:1;min-width:0"><label>Giá bán<span id="ap_w" class="lw" title="Giá bán thấp hơn giá gốc"${num(it.cost)&&num(it.price)<num(it.cost)?'':' hidden'}>${io(IC.warn)}</span></label><div class="q">${stp('apd',-1000,'−')}<input id="ap" inputmode="numeric" value="${fmt(it.price)}" style="flex:1;min-width:0;height:38px;text-align:center">${stp('apd',1000,'+')}</div></div><div style="flex:none"><label>Số lượng</label><div class="q">${stp('aqd',-1,'−')}<input id="aq" inputmode="numeric" value="1" style="width:48px;height:38px;text-align:center">${stp('aqd',1,'+')}</div></div></div>
-${ia?'':`<label>Thêm vào giỏ</label><div class="chips wrap">${sortedCarts().map(c=>`<button class="btn chip ${cc&&c.id===cc.id?'on':''}" data-act="ac" data-v="${c.id}">${esc(c.name)}</button>`).join('')}<button class="btn chip ${cc?'':'on'}" data-act="ac" data-v="new">+ Giỏ mới</button></div>${pinv.length?`<label>Hoặc thêm vào đơn chưa gửi</label><div class="chips wrap">${pinv.map(v=>`<button class="btn chip" data-act="ac" data-v="i:${esc(v.id)}">${esc(v.cust||'Khách lẻ')}${pn[v.cust||'Khách lẻ']>1?` <small>${dd(v.ts)}</small>`:''}</button>`).join('')}</div>`:''}`}
-<div class="ac">${ia?`<button class="btn" data-act="iadd" data-v="${esc(ia)}">Quay lại</button>`:'<button class="btn" data-act="close">Hủy</button>'}<button class="btn p" id="ad_ok" data-act="addok">${ia?'Thêm vào đơn':'Thêm vào giỏ'}</button></div>`);
+<div class="ac"><button class="btn" data-act="iadd" data-v="${esc(ia)}">Quay lại</button><button class="btn p" id="ad_ok" data-act="addok">Thêm vào đơn</button></div>`);
  gdx(it.code).then(r=>{const e=$('#ad_g');if(e&&ui.ad&&ui.ad.id===id)e.innerHTML=r&&r.gia?'Giá đề xuất: <b>'+money(r.gia)+'</b>':'Giá đề xuất: không có'})}
 /* Bảng + Giỏ: nút "Giá gần đây" ẩn/hiện danh sách giá bán gần đây (thay cho ô chọn kiểu xổ xuống – chủ tiệm yêu cầu 16/12/2026), bấm 1 dòng để lấy giá */
 A.adrp=(v,t)=>{const b=$('#ad_rp');if(!b)return;b.hidden=!b.hidden;t.innerHTML=ii(b.hidden?IC.hist:IC.eyeOff)+(b.hidden?'Giá gần đây':'Ẩn giá gần đây');t.classList.toggle('on',!b.hidden)};
-/* Bấm 1 giá gần đây → thêm luôn với giá đó (vào giỏ / đơn đang chọn, số lượng đang gõ) – chủ tiệm yêu cầu 16/12/2026 */
+/* Bấm 1 giá gần đây → thêm luôn với giá đó (vào đơn, số lượng đang gõ) – chủ tiệm yêu cầu 16/12/2026 */
 A.adpick=v=>{const e=$('#ap');if(!e)return;e.value=fmt(v);adCostShow();A.addok()};
 A.aqd=v=>{const e=$('#aq');e.value=Math.max(1,(num(e.value)||1)+Number(v))};
 A.apd=v=>{const e=$('#ap');e.value=fmt(Math.max(0,num(e.value)+Number(v)));adCostShow()};
@@ -1345,17 +1343,8 @@ A.apd=v=>{const e=$('#ap');e.value=fmt(Math.max(0,num(e.value)+Number(v)));adCos
 function apWarn(){const w=$('#ap_w'),e=$('#ap'),it=ui.ad&&IDX.get(ui.ad.id);if(!w||!e||!it)return;const c=num(it.cost),p=num(e.value);w.hidden=!(c&&p&&p<c)}
 function adCostShow(){apWarn();const b=$('#ad_c'),e=$('#ap'),it=ui.ad&&IDX.get(ui.ad.id);if(!b||!e||!it||b.hidden)return;const c=Number(it.cost)||0,d=num(e.value)-c;b.innerHTML=c?`Giá gốc <b style="color:var(--tx)">${money(c)}</b> <span style="color:${d<0?'var(--bad)':'var(--ok)'}">(${d<0?'−':'+'}${fmt(Math.abs(d))})</span>`:'Chưa có giá gốc'}
 A.adcost=(v,t)=>{const b=$('#ad_c');if(!b)return;b.hidden=!b.hidden;t.innerHTML=io(b.hidden?IC.eye:IC.eyeOff);t.classList.toggle('on',!b.hidden);adCostShow()};
-A.ac=(v,t)=>{ui.ad.cart=v;document.querySelectorAll('[data-act="ac"].on').forEach(b=>b.classList.remove('on'));t.classList.add('on');const b=$('#ad_ok');if(b)b.textContent=v.startsWith('i:')?'Thêm vào đơn':'Thêm vào giỏ'};
-A.addok=()=>{const a=ui.ad,it=IDX.get(a.id);if(!it)return;
- if(a.ia){const price=num($('#ap').value)||it.price,q=Math.max(1,num($('#aq').value));return editInv(a.ia,ls=>{const l=ls.find(x=>x.code===it.code&&x.price===price);if(l)l.qty+=q;else ls.push({code:it.code,name:it.name,cost:it.cost,price,qty:q})})}
- if(a.cart.startsWith('i:')){const vid=a.cart.slice(2),b=INV[vid];if(!b||b.status!=='pending')return toast('Đơn này không còn ở trạng thái chờ gửi');if(ui.dr&&ui.dr.id===vid)return toast('Đơn này đang sửa dở — mở đơn và bấm Lưu thay đổi trước');
-  const price=num($('#ap').value)||it.price,q=Math.max(1,num($('#aq').value)),now=Date.now(),lines=(b.lines||[]).map(x=>({...x,at:x.at||b.ts})),l=lines.find(x=>x.code===it.code&&x.price===price);
-  if(l){l.qty+=q;l.at=now}else lines.push({code:it.code,name:it.name,cost:it.cost,price,qty:q,at:now});
-  const tot=sum(lines,x=>x.price*x.qty);updInv(vid,{lines,total:tot,profit:sum(lines,lineProfit)},[`Thêm ${it.name} (${q} × ${money(price)})`,`Tổng tiền: ${money(b.total||0)} → ${money(tot)}`]);
-  closeM();return toast('Đã thêm vào đơn '+(b.cust||'Khách lẻ'))}
- const c=a.cart==='new'?newCart():S.carts.find(x=>x.id===a.cart)||newCart(),price=num($('#ap').value)||it.price,q=Math.max(1,num($('#aq').value)),lines=c.lines.map(x=>({...x})),l=lines.find(x=>x.code===it.code&&x.price===price);
- if(l)l.qty+=q;else lines.push({code:it.code,name:it.name,cost:it.cost,price,qty:q});
- upCart(c,{lines});ui.cart=c.id;closeM();toast('Đã thêm vào '+c.name);}; /* hộp "Đổi giá bán mặc định?" sau khi thêm vào giỏ đã bỏ (18/12/2026): xem ở Cần sửa → Giá bán đổi */
+A.addok=()=>{const a=ui.ad,it=a&&IDX.get(a.id);if(!it)return;const price=num($('#ap').value)||it.price,q=Math.max(1,num($('#aq').value));
+ editInv(a.ia,ls=>{const l=ls.find(x=>x.code===it.code&&x.price===price);if(l)l.qty+=q;else ls.push({code:it.code,name:it.name,cost:it.cost,price,qty:q})})};
 
 /* ---- Giỏ hàng ---- */
 const custNames=()=>[...new Set(S.inv.map(i=>i.cust).concat(S.carts.map(c=>c.cust),['Khách lẻ']).map(tcName).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'vi'));
