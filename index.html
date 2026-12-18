@@ -1507,7 +1507,7 @@ const tickBtn=i=>`<button class="btn sm ckb${i.status==='pending'?'':' on'}" dat
 A.tick=(id,t)=>{const i=INV[id];if(!i)return;const on=i.status==='pending';ui.autoSend=false;ui.billNo=id;updInv(id,{status:on?'sent':'pending'},[on?'Chuyển sang Đã gửi':'Chuyển lại Chờ gửi']);if(ui.cur&&ui.cur.id===id)ui.cur=INV[id];
  if(t&&t.isConnected)t.outerHTML=tickBtn(INV[id]);toast((on?'Đã chuyển sang đã gửi: ':'Đã chuyển lại chờ gửi: ')+(i.cust||'Khách lẻ'))};
 /* Xóa hóa đơn = xóa quan trọng → hộp hỏi (17/12/2026, trước đây bấm 2 lần) */
-A.delinv=async id=>{const b0=INV[id];if(!b0)return;if(!await askOk('Xóa hóa đơn?',`${b0.cust||'Khách lẻ'} · ${money(b0.total)} · ${dt(b0.ts)}. Có thể khôi phục lại trong Nhật ký.`,'Xóa',IC.trash))return;const b=INV[id];if(b)logAct({k:'inv',ref:id,name:b.cust||'Khách lẻ',del:1,ch:[`Xóa hóa đơn ${money(b.total)} (${dt(b.ts)})`],snap:b});rmInv(id);closeM()};
+A.delinv=async id=>{const b0=INV[id];if(!b0)return;if(!await askOk('Xóa hóa đơn?',`${b0.cust||'Khách lẻ'} · ${money(b0.total)} · ${dt(b0.ts)}`,'Xóa',IC.trash))return;const b=INV[id];if(b)logAct({k:'inv',ref:id,name:b.cust||'Khách lẻ',del:1,ch:[`Xóa hóa đơn ${money(b.total)} (${dt(b.ts)})`],snap:b});rmInv(id);closeM()};
 
 /* ---- Thu tiền công nợ ---- */
 A.pay=c=>{const t=Math.max(0,bal(c));M(`<h3>Thu tiền: ${esc(c)}</h3><div class="mu">Đang nợ ${money(t)}</div><label>Số tiền thu</label><input id="amt" inputmode="numeric" placeholder="Nhập số tiền"><div class="ac"><button class="btn" data-act="close">Hủy</button><button class="btn p" data-act="dopay" data-v="${esc(c)}">Xác nhận</button></div>`);setTimeout(()=>$('#amt')&&$('#amt').focus(),50)};
@@ -1622,7 +1622,7 @@ A.kmk=(id,t)=>{const it=IDX.get(id);if(!it||t.querySelector('input'))return;cons
 A.kqok=()=>{const p=ui.kqp;if(!p)return;const o=IDX.get(p.id);ui.kqp=null;closeM();if(!o)return;p.nd.hist=addHist(o,p.ch);putItem(p.nd);logAct({k:'it',ref:p.id,name:o.name,ch:p.ch});toast('Đã lưu')};
 A.edit=id=>{const i=IDX.get(id);if(i){ui.nyP='';ui.frp=false;ui.frpAll=false;ui.fhs=false;form(i,id)}};
 /* Xóa hàng: hỏi xác nhận trước */
-A.delitem=id=>{const o=IDX.get(id);if(!o)return;M(`<h3>Xóa sản phẩm?</h3><p><b>${esc(o.name)}</b><br><span class="mu">Mã ${esc(o.code)} · Giá bán ${money(o.price)}</span></p><p class="mu">Sản phẩm sẽ bị xóa khỏi kho. Có thể khôi phục lại trong <b>Báo cáo → Nhật ký</b>.</p><div class="ac"><button class="btn" data-act="edit" data-v="${esc(id)}">Hủy</button><button class="btn d" style="background:var(--bad);color:#fff;border-color:var(--bad)" data-act="delitemok" data-v="${esc(id)}">Xóa sản phẩm</button></div>`)};
+A.delitem=id=>{const o=IDX.get(id);if(!o)return;M(`<h3>Xóa sản phẩm?</h3><p><b>${esc(o.name)}</b><br><span class="mu">Mã ${esc(o.code)} · Giá bán ${money(o.price)}</span></p><div class="ac"><button class="btn" data-act="edit" data-v="${esc(id)}">Hủy</button><button class="btn d" style="background:var(--bad);color:#fff;border-color:var(--bad)" data-act="delitemok" data-v="${esc(id)}">Xóa sản phẩm</button></div>`)};
 A.delitemok=id=>{const o=IDX.get(id);if(o)logAct({k:'it',ref:id,name:o.name,del:1,ch:[`Xóa hàng ${o.code} · ${money(o.price)}`],snap:o});OV[id]={id,code:id,name:'',del:true};wOv(id);rebuildItems();closeM()};
 A.saveitem=old=>{const g=k=>$('#f_'+k).value.trim(),code=g('code');if(!code||!g('name'))return toast('Cần có mã và tên hàng');const nn=nrm(g('name')),me=old||slug(code);
  if(slug(code)!==old&&IDX.has(slug(code)))return toast('Mã hàng này đã có');
