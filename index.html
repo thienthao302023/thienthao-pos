@@ -780,7 +780,7 @@ function ensureLogin(){return new Promise(async res=>{
  try{sb=supabase.createClient(SB_URL,SB_KEY,{global:{fetch:egFetch},realtime:{transport:EgWS,timeout:30000}})}catch(e){st.textContent='Lỗi tải thư viện';render();return}
  const ses=await ensureLogin();ui.email=(ses&&ses.user&&ses.user.email)||'';ui.me=ui.email.split('@')[0];
  DB=mkDB();st.textContent='Đang đồng bộ…';
- $('.hd').insertAdjacentHTML('beforeend',`<span style="display:flex;align-items:center"><input type="file" id="rs_f" accept=".json,.xlsx" hidden><button class="btn sm gear" id="pqb" data-act="pq" title="Danh sách in tem" aria-label="Danh sách in tem">${ico(IC.print)}<i id="pqn"></i></button><button class="btn sm gear" id="gear" data-act="tab" data-v="cfg" title="Hệ thống" aria-label="Hệ thống">${ico(IC.gear)}</button><button class="btn sm" id="lo">Thoát</button></span>`);pqBadge();
+ $('.hd').insertAdjacentHTML('beforeend',`<span style="display:flex;align-items:center"><input type="file" id="rs_f" accept=".zip,.json,.xlsx" hidden><button class="btn sm gear" id="pqb" data-act="pq" title="Danh sách in tem" aria-label="Danh sách in tem">${ico(IC.print)}<i id="pqn"></i></button><button class="btn sm gear" id="gear" data-act="tab" data-v="cfg" title="Hệ thống" aria-label="Hệ thống">${ico(IC.gear)}</button><button class="btn sm" id="lo">Thoát</button></span>`);pqBadge();
  $('#rs_f').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)restoreFile(f)};
  $('#lo').onclick=()=>{const n=DB?DB.qlen():0;M(`<h3>Thoát tài khoản?</h3><p>Lần sau phải đăng nhập lại, và máy sẽ tải lại toàn bộ dữ liệu.</p>${n?`<p style="color:var(--bad)">Còn ${n} thay đổi chưa lưu lên máy chủ. Thay đổi vẫn được giữ trong máy và sẽ gửi lên khi đăng nhập lại.</p>`:''}<div class="ac"><button class="btn" data-act="close">Ở lại</button><button class="btn d" data-act="logout">Thoát</button></div>`)};
  /* Dòng trạng thái: ưu tiên báo thay đổi chưa lưu lên máy chủ */
@@ -847,23 +847,38 @@ async function backupAll(){toast('Đang sao lưu…');let ok=false;try{
  const N=Object.values(m).sort((a,b)=>b['Công nợ']-a['Công nợ']),
   R=all.map(x=>({'Bảng':x.coll,'Mã':x.id,'Dữ liệu gốc (JSON)':JSON.stringify(x.data).slice(0,32000)})),
   nm='sao-luu-'+d.getUTCFullYear()+'-'+p2(d.getUTCMonth()+1)+'-'+p2(d.getUTCDate())+'-'+p2(d.getUTCHours())+p2(d.getUTCMinutes());
- /* (17/12/2026) File .json đầy đủ (Excel cắt mỗi ô ở 32.000 ký tự → bản ghi dài bị hỏng). Khôi phục / kết sổ dùng file này; Excel để xem */
- saveFile(nm+'.json',new Blob([JSON.stringify({app:'ttpos',at:Date.now(),rows:all})],{type:'application/json'}));ok=nm+'.json';
+ /* (17/12/2026) File .json đầy đủ (Excel cắt mỗi ô ở 32.000 ký tự → bản ghi dài bị hỏng). Khôi phục / kết sổ dùng file này; Excel để xem.
+    (18/12/2026) Gộp .json + .xlsx vào 1 file .zip (XLSX.CFB, có sẵn trong thư viện Excel). Không tải được thư viện Excel → .json + .csv như cũ */
+ const js=enc8(JSON.stringify({app:'ttpos',at:Date.now(),rows:all}));
  try{await loadXlsx();const wb=XLSX.utils.book_new(),add=(n,r,w)=>{const ws=XLSX.utils.json_to_sheet(r);ws['!cols']=w.map(x=>({wch:x}));XLSX.utils.book_append_sheet(wb,ws,n)};
   add('Công nợ',N,[26,8,14,14,14]);add('Hóa đơn',I,[18,17,24,14,14,14,14,11,28]);add('Chi tiết hóa đơn',D,[18,17,24,14,36,9,13,13,14]);add('Hàng',H,[14,40,13,13,13,24]);
   {const nc=all.filter(x=>x.coll==='ncc'&&x.data&&!x.data.del).map(x=>x.data),nm2=Object.fromEntries(nc.map(c=>[c.id,c.name])),dd=v=>v?String(v).split('-').reverse().join('/'):'';
    if(nc.length){add('Nợ NCC',nc.map(c=>({'Công ty':c.name,'Điện thoại':c.phone||'','Tổng lấy hàng':c.lay||0,'Tổng đã trả':c.tra||0,'Còn nợ':(c.lay||0)-(c.tra||0),'Hạn trả':dd(c.due),'Ghi chú hạn trả':c.dueNote||''})),[28,14,15,15,15,11,30]);
     add('Ghi chép NCC',all.filter(x=>x.coll==='nccg'&&x.data).map(x=>x.data).sort((a,b)=>a.d<b.d?-1:1).map(e=>({'Công ty':nm2[e.ncc]||e.ncc,'Ngày':dd(e.d),'Loại':e.k==='lay'?'Lấy hàng':'Trả tiền','Số tiền':e.amt||0,'Ghi chú':e.note||''})),[28,11,10,15,40])}}
   add('Dữ liệu gốc',R,[10,22,80]);
-  saveFile(nm+'.xlsx',new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))
- }catch(e){const csv=rows=>{if(!rows.length)return '';const k=Object.keys(rows[0]);return k.join(',')+'\n'+rows.map(r=>k.map(c=>'"'+String(r[c]).replace(/"/g,'""')+'"').join(',')).join('\n')};saveFile(nm+'-congno.csv',new Blob(['﻿'+csv(N)],{type:'text/csv'}));saveFile(nm+'-hoadon.csv',new Blob(['﻿'+csv(I)],{type:'text/csv'}))}
+  const z=XLSX.CFB.utils.cfb_new(),mt={mt:new Date()};XLSX.CFB.utils.cfb_add(z,'/'+nm+'.json',js,mt);XLSX.CFB.utils.cfb_add(z,'/'+nm+'.xlsx',new Uint8Array(XLSX.write(wb,{bookType:'xlsx',type:'array'})),mt);
+  saveFile(nm+'.zip',new Blob([XLSX.CFB.write(z,{fileType:'zip',type:'array',compression:true})],{type:'application/zip'}));ok=nm+'.zip'
+ }catch(e){saveFile(nm+'.json',new Blob([js],{type:'application/json'}));ok=nm+'.json';const csv=rows=>{if(!rows.length)return '';const k=Object.keys(rows[0]);return k.join(',')+'\n'+rows.map(r=>k.map(c=>'"'+String(r[c]).replace(/"/g,'""')+'"').join(',')).join('\n')};saveFile(nm+'-congno.csv',new Blob(['﻿'+csv(N)],{type:'text/csv'}));saveFile(nm+'-hoadon.csv',new Blob(['﻿'+csv(I)],{type:'text/csv'}))}
  toast('Đã sao lưu '+all.length.toLocaleString('vi-VN')+' bản ghi')}catch(e){toast('Lỗi sao lưu: '+(e&&e.message||'?'))}return ok}
-async function restoreFile(file){try{let rows;
- if(/\.json$/i.test(file.name)){const j=JSON.parse(await file.text());rows=(j.rows||[]).map(r=>({coll:r.coll,id:String(r.id),data:r.data,ts:r.ts==null?null:r.ts}))}
- else{await loadXlsx();const wb=XLSX.read(await file.arrayBuffer(),{type:'array'}),ws=wb.Sheets['Dữ liệu gốc'];if(!ws)throw new Error('không thấy trang "Dữ liệu gốc"');rows=XLSX.utils.sheet_to_json(ws).map(r=>{let d;try{d=JSON.parse(r['Dữ liệu gốc (JSON)'])}catch(e){throw new Error('dữ liệu trong file Excel bị cắt, hãy chọn file .json cùng tên')}return{coll:r['Bảng'],id:String(r['Mã']),data:d,ts:typeof d.ts==='number'?d.ts:null}})}
+/* (18/12/2026) Nhận .zip (sao lưu mới: .json + .xlsx), .json, .xlsx. Zip có cả 2 → dữ liệu lấy từ .json (đầy đủ), đối chiếu với trang "Dữ liệu gốc" của Excel (khớp bảng+mã, nội dung các ô không bị cắt) */
+const rsJson=t=>(JSON.parse(t).rows||[]).map(r=>({coll:r.coll,id:String(r.id),data:r.data,ts:r.ts==null?null:r.ts}));
+const rsXlsx=buf=>{const ws=XLSX.read(buf,{type:'array'}).Sheets['Dữ liệu gốc'];if(!ws)throw new Error('không thấy trang "Dữ liệu gốc"');return XLSX.utils.sheet_to_json(ws).map(r=>{let d=null;try{d=JSON.parse(r['Dữ liệu gốc (JSON)'])}catch(e){}return{coll:r['Bảng'],id:String(r['Mã']),data:d,ts:d&&typeof d.ts==='number'?d.ts:null,cut:!d}})};
+const rsCmp=(a,b)=>{const ok=r=>r.coll&&r.id&&r.data&&!r.data.del,m=new Map(b.filter(r=>r.cut||ok(r)).map(r=>[r.coll+'\u0001'+r.id,r]));let miss=0,diff=0;
+ a.filter(ok).forEach(r=>{const k=r.coll+'\u0001'+r.id,x=m.get(k);if(!x)miss++;else{if(!x.cut&&JSON.stringify(x.data)!==JSON.stringify(r.data))diff++;m.delete(k)}});return{miss,diff,extra:m.size}};
+async function restoreFile(file){try{let rows,chk='';
+ if(/\.json$/i.test(file.name))rows=rsJson(await file.text());
+ else{await loadXlsx();const buf=new Uint8Array(await file.arrayBuffer());
+  const z=buf[0]===0x50&&buf[1]===0x4b?XLSX.CFB.read(buf,{type:'array'}):null,f=x=>z&&z.FileIndex.find((e,i)=>e.type===2&&x.test(z.FullPaths[i])),fj=f(/\.json$/i),fx=f(/\.xlsx$/i);
+  if(/\.zip$/i.test(file.name)&&!fj&&!fx)throw new Error('trong file zip không có file .json hoặc .xlsx');
+  if(fj||fx){
+   if(fj)rows=rsJson(new TextDecoder().decode(new Uint8Array(fj.content)));
+   if(fx){const xr=rsXlsx(new Uint8Array(fx.content));
+    if(!fj){if(xr.some(r=>r.cut))throw new Error('dữ liệu trong file Excel bị cắt, thiếu file .json');rows=xr}
+    else{const c=rsCmp(rows,xr);chk=c.miss||c.diff||c.extra?`<p style="color:var(--bad)"><b>Đối chiếu Excel: KHÔNG khớp</b> (${[c.miss&&c.miss+' dòng thiếu trong Excel',c.diff&&c.diff+' dòng khác nội dung',c.extra&&c.extra+' dòng thừa trong Excel'].filter(Boolean).join(', ')}). File có thể đã bị sửa, kiểm tra lại trước khi nạp.</p>`:'<p class="mu">Đã đối chiếu file .json với file Excel trong zip: khớp.</p>'}}}
+  else{rows=rsXlsx(buf);if(rows.some(r=>r.cut))throw new Error('dữ liệu trong file Excel bị cắt, hãy chọn file .zip hoặc .json')}}
  rows=rows.filter(r=>r.coll&&r.id&&r.data&&!r.data.del);if(!rows.length)throw new Error('file không có dữ liệu');
  window.__rs=rows;const n=c=>rows.filter(r=>r.coll===c).length;
- M(`<h3>Khôi phục dữ liệu</h3><p>File có <b>${n('it').toLocaleString('vi-VN')}</b> mặt hàng và <b>${n('inv').toLocaleString('vi-VN')}</b> hóa đơn.</p><p style="color:var(--bad)"><b>Toàn bộ dữ liệu đang có trong app sẽ bị xóa</b> rồi thay bằng dữ liệu trong file này.</p><div class="ac"><button class="btn" data-act="close">Hủy</button><button class="btn d" id="rs_ok">Xóa và nạp</button></div>`);
+ M(`<h3>Khôi phục dữ liệu</h3><p>File có <b>${n('it').toLocaleString('vi-VN')}</b> mặt hàng và <b>${n('inv').toLocaleString('vi-VN')}</b> hóa đơn.</p>${chk}<p style="color:var(--bad)"><b>Toàn bộ dữ liệu đang có trong app sẽ bị xóa</b> rồi thay bằng dữ liệu trong file này.</p><div class="ac"><button class="btn" data-act="close">Hủy</button><button class="btn d" id="rs_ok">Xóa và nạp</button></div>`);
  $('#rs_ok').onclick=restoreRun}catch(e){toast('File không hợp lệ: '+(e&&e.message||''))}}
 /* (17/12/2026) Khôi phục an toàn: NẠP dữ liệu trong file trước, xong hết mới xóa các dòng không có trong file (trước đây xóa sạch trước → đứt mạng giữa chừng là mất dữ liệu).
    Giữ cài đặt (cfg) đang có mà file không có (phiên đăng nhập, mốc egress…). Đọc danh sách dòng hiện có chỉ lấy coll,id (không lấy nội dung). */
@@ -992,7 +1007,7 @@ cd(){const ch=(k,v,t)=>`<button class="btn chip ${String(SET[k])===String(v)?'on
 <div class="ac"><a class="btn" href="https://supabase.com/dashboard/org/_/usage" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">Mở trang Supabase</a><button class="btn p" data-act="egsave">Lưu số này</button></div></div>`})()
  +`<div class="mu" style="margin:8px 2px">Giao diện, phông chữ, cỡ chữ, tab mở app và tab cần bảo mật chỉ áp dụng cho máy này.</div>`},
 du(){const k=ksPlan(),y=vd().getUTCFullYear();
- return `<div class="card" style="padding:12px"><b style="font-size:15px">${ii(IC.save)}Sao lưu</b><div class="mu" style="margin:4px 0 8px">Tải toàn bộ dữ liệu (hàng, hóa đơn, công nợ, nợ NCC) về máy: file <b>.json</b> (đầy đủ, dùng để khôi phục) và file <b>Excel</b> (để xem). Khôi phục nên chọn file .json.</div><div class="ac" style="margin:0"><button class="btn p" data-act="bkup">Sao lưu</button><button class="btn" data-act="rsup">${ii(IC.up)}Khôi phục từ file</button></div></div>
+ return `<div class="card" style="padding:12px"><b style="font-size:15px">${ii(IC.save)}Sao lưu</b><div class="mu" style="margin:4px 0 8px">Tải toàn bộ dữ liệu (hàng, hóa đơn, công nợ, nợ NCC) về máy: 1 file <b>.zip</b> gồm file <b>.json</b> (đầy đủ, dùng để khôi phục) và file <b>Excel</b> (để xem). Khôi phục: chọn file .zip (app tự đối chiếu 2 file), file .json cũ vẫn dùng được.</div><div class="ac" style="margin:0"><button class="btn p" data-act="bkup">Sao lưu</button><button class="btn" data-act="rsup">${ii(IC.up)}Khôi phục từ file</button></div></div>
 <div class="card" style="padding:12px;margin-top:8px"><b style="font-size:15px">${ii(IC.book)}Kết sổ cuối năm</b><div class="mu" style="margin:4px 0 6px">Xóa các hóa đơn <b>đã gửi</b> để bắt đầu năm mới. Khách còn nợ sẽ có 1 hóa đơn <b>"Nợ cũ chuyển sang"</b> ghi đúng số tiền còn thiếu. Hóa đơn <b>chờ xử lý</b>, danh sách hàng và giá giữ nguyên.<br><b>Nợ NCC</b>: xóa lịch sử lấy hàng / trả tiền, công ty còn nợ có 1 dòng <b>"Nợ cũ chuyển sang"</b>; hạn trả và ghi chú giữ nguyên.</div>
 <div class="k" style="margin:6px 0"><div><small>Hóa đơn sẽ xóa</small><b>${k.del.length.toLocaleString('vi-VN')}</b></div><div><small>Khách còn nợ</small><b>${k.carry.length}</b></div><div><small>Tổng nợ chuyển sang</small><b>${money(sum(k.carry,x=>x[1]))}</b></div></div>
 ${k.carry.length?`<table>${k.carry.map(([c,d])=>`<tr><td>${esc(c)}</td><td class="r" style="color:${d<0?'var(--ok)':'var(--bad)'}">${money(d)}</td></tr>`).join('')}</table>`:''}

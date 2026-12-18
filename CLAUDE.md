@@ -27,7 +27,7 @@ POS một file `index.html` trên GitHub Pages, dữ liệu Supabase (gói miễ
 - (17/12/2026) Quay lại app < 20 giây mà kênh còn sống (`DB.allLive`) → KHÔNG tải lại (`back`), chỉ gửi hàng đợi; lâu hơn / mất kênh / online / pageshow → `resync` như cũ.
 - (17/12/2026) Ngày giờ LUÔN giờ VN: `vd(t)` (+7h, đọc `getUTC*`) trong `dk`/`dt`/`dd`/`hhmm`/`nhD`/bill/sao lưu; KHÔNG dùng `getHours`/`getDate` trực tiếp. Giờ máy lệch > 5 phút (so header `date` của GitHub trong `chkVer`) → dòng đỏ `#clk` (`clkChk`).
 - (17/12/2026) Mã hóa đơn `newNo` = HDyymmdd-xxxx + 2 ký tự ngẫu nhiên, trùng `INV` thì tạo lại. Sửa hóa đơn: `ui.drB` (`drBase`/`invSig`) ghi bản lúc bắt đầu sửa; `A.dsaveok` tải lại đơn, khác → hỏi Tải lại đơn / Vẫn lưu đè (`A.dsavefc`).
-- (17/12/2026) Sao lưu: file `.json` đầy đủ (dùng để khôi phục/kết sổ) + Excel để xem. Khôi phục (`restoreRun`) nạp trước, xong mới xóa dòng không có trong file (giữ `cfg`). Thư viện Supabase ở `lib/supabase-2.58.0.js` (không dùng CDN). Không có nút Nạp dữ liệu mẫu; `ui.ready` chỉ bật khi tải xong hàng.
+- (17/12/2026) Sao lưu: file `.json` đầy đủ (dùng để khôi phục/kết sổ) + Excel để xem; (18/12/2026) gộp cả 2 vào 1 file `.zip` (`XLSX.CFB`, không thêm thư viện), khôi phục nhận .zip/.json/.xlsx, zip thì lấy dữ liệu từ .json và đối chiếu trang "Dữ liệu gốc" của Excel (`rsCmp`), lệch → chữ đỏ cảnh báo. Khôi phục (`restoreRun`) nạp trước, xong mới xóa dòng không có trong file (giữ `cfg`). Thư viện Supabase ở `lib/supabase-2.58.0.js` (không dùng CDN). Không có nút Nạp dữ liệu mẫu; `ui.ready` chỉ bật khi tải xong hàng.
 - Đếm egress ước tính: `egFetch`/`EgWS` → localStorage `tt_eg` → cfg `eg.<máy>`; mốc nhập tay cfg `egbase`. KHÔNG đưa chìa khóa quản trị Supabase vào trang.
 
 ## Tài khoản, phiên, giao diện
