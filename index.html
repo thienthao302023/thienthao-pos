@@ -1395,8 +1395,7 @@ A.csq=v=>{const [k,d]=v.split(',').map(Number),e=$(`[data-csq="${k}"]`);if(!e)re
 A.csplitcf=()=>{const c=csSrc();if(!c){closeM();return toast('Giỏ vừa thay đổi, hãy chọn lại')}ui.csTo=($('#cs_to')||{}).value||'';const a=csSel(c);if(!a.length)return toast('Chọn ít nhất 1 sản phẩm');
  const all=a.length===c.lines.length&&a.every(x=>x.q===x.l.qty),d=csDest();if(all&&!d.c&&!d.i)return toast('Phải chừa lại ít nhất 1 sản phẩm khi tách sang giỏ mới');
  if(ui.csTo&&!d.c&&!(d.i&&d.i.status==='pending'))return toast('Nơi nhận không còn, hãy chọn lại');
- const v=sum(a,x=>x.l.price*x.q),cu=tcName(c.cust)||'Khách lẻ';
- M(`<h3>Xác nhận tách giỏ?</h3><p>Chuyển <b>${a.length} sản phẩm · ${money(v)}</b> từ <b>${esc(c.name)}</b> (${esc(cu)}) ${d.c?`vào <b>${esc(d.c.name)}</b> (${esc(tcName(d.c.cust)||'Khách lẻ')})`:d.i?`vào hóa đơn chờ gửi của <b>${esc(d.i.cust||'Khách lẻ')}</b> (${dt(d.i.ts)}): ${money(d.i.total)} → ${money(d.i.total+v)}`:'sang <b>giỏ mới</b>'}.</p><div class="mu" style="margin:-4px 0 8px">${a.map(x=>esc(x.l.name)+' ('+x.q+' × '+money(x.l.price)+')').join('<br>')}</div><p class="mu">${all?`${esc(c.name)} sẽ trống và được xóa.`:`${esc(c.name)} còn ${money(sum(c.lines,l=>l.price*l.qty)-v)}.`}</p><div class="ac"><button class="btn" data-act="csplit" data-v="1">Quay lại</button><button class="btn p" data-act="csplitok">${ii(IC.cut)}Tách</button></div>`)};
+ A.csplitok()};/* tách luôn, KHÔNG hỏi "Xác nhận tách giỏ?" (chủ tiệm chốt 18/12/2026) */
 A.csplitok=()=>{const c=csSrc();if(!c){closeM();return toast('Giỏ vừa thay đổi, hãy chọn lại')}const a=csSel(c),d=csDest();if(!a.length)return;
  if(ui.csTo&&!d.c&&!(d.i&&d.i.status==='pending')){closeM();return toast('Nơi nhận không còn, hãy chọn lại')}
  if(d.i&&ui.dr&&ui.dr.id===d.i.id)return toast('Hóa đơn nhận đang sửa dở, hãy lưu trước');
@@ -1447,16 +1446,14 @@ function setPaid(id,v){if(INV[id])setDr(id,{paid:Math.max(0,v)})}
 /* Gõ ô Khách trả: ghi ngay vào bản nháp, KHÔNG vẽ lại cả bảng (vẽ lại/blur mỗi phím làm bàn phím Android mất số: gõ 1.400.000 ra 140, có lúc không hiện nút Lưu).
    Chỉ thay ô số tiền, dòng Tổng nợ, nút trả nhanh và hàng nút dưới (Lưu thay đổi / Hủy thay đổi) */
 function payLive(id,v){const d=dv(id),mb=$('#modal .mb');if(!d||!mb)return;drBase(id);ui.dr={id,lines:d.lines,paid:Math.max(0,v),cust:d.cust};const x=document.createElement('div');x.innerHTML=invHtml(id);['.g3','.tbar','.pbs','.mf'].forEach(k=>{const o=mb.querySelector(k),n=x.querySelector(k);if(o&&n)o.replaceWith(n)})}
-/* Nút "Trả đơn này" / "Trả hết nợ": hỏi xác nhận số tiền trước */
+/* Nút "Trả đơn này" / "Trả hết nợ": ghi luôn, KHÔNG hỏi xác nhận (chủ tiệm chốt 18/12/2026) */
 const payAmt=(id,k)=>{const i=dv(id),b=INV[id];if(!i)return null;const od=debtBefore(i.cust,id,b.ts);return k==='all1'?i.total:i.total+Math.max(0,od)};
 A.psetcf=v=>{const [id,k]=v.split(','),a=payAmt(id,k),i=dv(id);if(a==null)return;
- if(num(i.paid)===a)return toast('Khách đã trả đúng '+money(a)+' rồi');/* đã đúng số này → không hỏi lại */
- M(`<h3>Xác nhận khách trả?</h3><p>${esc(i.cust)} trả <b style="color:var(--ok);font-size:18px">${money(a)}</b><br><span class="mu">${k==='all1'?'Trả đủ tiền đơn này':'Trả hết nợ (nợ cũ + đơn này)'}</span></p><div class="ac"><button class="btn" data-act="inv" data-v="${esc(id)}">Hủy</button><button class="btn p" data-act="psetok" data-v="${esc(v)}">Xác nhận</button></div>`)};
+ if(num(i.paid)===a)return toast('Khách đã trả đúng '+money(a)+' rồi');A.psetok(v)};
 A.psetok=v=>{const [id,k]=v.split(','),a=payAmt(id,k),b=INV[id];if(a==null)return;const other=ui.dr&&ui.dr.id===id&&invDiff(b,{...dv(id),paid:b.paid||0}).length>0;setPaid(id,a);if(!other)A.dsaveok(id);else toast('Đã ghi số tiền — bấm Lưu thay đổi để lưu cùng các thay đổi khác')};
 A.pstep=v=>{const [id,s]=v.split(','),i=dv(id);if(i)setPaid(id,i.paid+Number(s))};
 const chLog=(b,d)=>invDiff(b,d).filter(c=>!((b.paid||0)===0&&c.startsWith('Khách trả:')));
-A.dsave=id=>{const d=dv(id),b=INV[id];if(!d)return;if(!invDiff(b,d).length){ui.dr=null;A.inv(id);return toast('Không có thay đổi')}const ch=chLog(b,d);if(!ch.length)return A.dsaveok(id);
- M(`<h3>Xác nhận lưu thay đổi?</h3><div class="mu">${esc(b.cust||'Khách lẻ')} · ${dt(b.ts)}</div>${chgList(ch)}<div class="ac"><button class="btn" data-act="inv" data-v="${esc(id)}">Quay lại sửa</button><button class="btn p" data-act="dsaveok" data-v="${esc(id)}">Xác nhận lưu</button></div>`)};
+A.dsave=id=>{const d=dv(id),b=INV[id];if(!d)return;if(!invDiff(b,d).length){ui.dr=null;A.inv(id);return toast('Không có thay đổi')}A.dsaveok(id)};/* lưu luôn, KHÔNG hỏi "Xác nhận lưu thay đổi?" (chủ tiệm chốt 18/12/2026); dsaveok vẫn báo khi đơn bị máy khác sửa */
 A.dsaveok=async id=>{if(ui.drB&&ui.drB.id===id){const bs=ui.drB.s;if(DB&&!DB.qlen())await refreshInv(id);
   const cs=INV[id]&&invSig(INV[id]);if(cs&&cs!==bs&&cs!==invSig(dv(id)))return M(`<h3>Hóa đơn vừa được sửa ở máy khác</h3><p>Trong lúc bạn sửa, hóa đơn của <b>${esc(INV[id].cust||'Khách lẻ')}</b> đã được đổi ở máy khác. Thay đổi của bạn <b>chưa lưu</b>.</p><p class="mu">Tải lại đơn để xem bản mới rồi sửa tiếp (bỏ thay đổi vừa làm), hoặc vẫn lưu đè bản của bạn lên.</p><div class="ac"><button class="btn" data-act="dsavefc" data-v="${esc(id)}">Vẫn lưu đè</button><button class="btn p" data-act="ddisc" data-v="${esc(id)}">Tải lại đơn</button></div>`)}
  const d=dv(id),b=INV[id];if(!d)return;const ch=chLog(b,d);ui.drB=null;ui.dr=null;ui.ie=null;updInv(id,{lines:d.lines,total:d.total,profit:d.profit,paid:d.paid,cust:d.cust},ch);A.inv(id);toast('Đã lưu thay đổi')};
@@ -1473,11 +1470,9 @@ A.isplit=(id,bk)=>{const b=INV[id];if(!b||b.status!=='pending')return;if(ui.dr&&
  M(`<h3>Tách đơn</h3><div class="mu" style="margin-bottom:6px">${esc(c)}</div>${(b.lines||[]).map((l,k)=>`<label class="row spl" style="display:flex;cursor:pointer;gap:10px;margin:0 0 4px;color:var(--tx);font-size:13.5px"><input type="checkbox" data-sp="${k}"${ui.sp.has(k)?' checked':''} style="width:22px;height:22px;flex:none"><div class="g"><b>${esc(l.name)}</b><small>${l.qty} × ${money(l.price)}</small></div><div class="p">${money(l.price*l.qty)}</div></label>`).join('')}
 <label style="margin-top:8px">Tách vào</label><select id="sp_to" onchange="spSum('${esc(id)}')" style="width:100%"><option value="">Đơn mới (${esc(c)})</option>${same.length?`<optgroup label="Đơn chờ gửi của ${esc(c)}">${same.map(op).join('')}</optgroup>`:''}${oth.length?`<optgroup label="Đơn chờ gửi của khách khác">${oth.map(op).join('')}</optgroup>`:''}</select>
 <div class="mu" id="sp_s" style="margin-top:6px">Chưa chọn sản phẩm nào</div><div class="ac"><button class="btn" data-act="inv" data-v="${esc(id)}">Quay lại</button><button class="btn p" data-act="isplitcf" data-v="${esc(id)}">${ii(IC.cut)}Tách</button></div>`);if(ui.sp.size)spSum(id)};
-A.isplitbk=id=>A.isplit(id,1);
 /* Hỏi xác nhận trước khi tách (chủ tiệm yêu cầu 16/12/2026) */
 A.isplitcf=id=>{const b=INV[id];if(!b||!ui.sp)return;const sel=[...ui.sp];if(!sel.length)return toast('Chọn ít nhất 1 sản phẩm');if(sel.length>=b.lines.length)return toast('Phải chừa lại ít nhất 1 sản phẩm ở đơn cũ');
- ui.spTo=($('#sp_to')||{}).value||'';const t=INV[ui.spTo],a=sel.sort((x,y)=>x-y).map(k=>b.lines[k]),v=sum(a,l=>l.price*l.qty),E=esc(id);
- M(`<h3>Xác nhận tách đơn?</h3><p>Tách <b>${a.length} sản phẩm · ${money(v)}</b> từ đơn của <b>${esc(b.cust||'Khách lẻ')}</b> ${t?`vào đơn chờ gửi của <b>${esc(t.cust||'Khách lẻ')}</b> (${dt(t.ts)}): ${money(t.total)} → ${money(t.total+v)}`:'sang <b>đơn mới</b>'}.</p><div class="mu" style="margin:-4px 0 8px">${a.map(l=>esc(l.name)+' ('+l.qty+' × '+money(l.price)+')').join('<br>')}</div><p class="mu">Đơn này còn ${money(b.total-v)}.</p><div class="ac"><button class="btn" data-act="isplitbk" data-v="${E}">Quay lại</button><button class="btn p" data-act="isplitok" data-v="${E}">${ii(IC.cut)}Tách</button></div>`)};
+ ui.spTo=($('#sp_to')||{}).value||'';A.isplitok(id)};/* tách luôn, KHÔNG hỏi "Xác nhận tách đơn?" (chủ tiệm chốt 18/12/2026) */
 function spSum(id){const b=INV[id],e=$('#sp_s');if(!b||!e)return;const a=[...ui.sp].map(k=>b.lines[k]),v=sum(a,l=>l.price*l.qty),t=INV[($('#sp_to')||{}).value||''];
  e.innerHTML=a.length?(t?`Chuyển <b>${a.length} sản phẩm · ${money(v)}</b> vào đơn của <b>${esc(t.cust||'Khách lẻ')}</b> (${money(t.total)} → ${money(t.total+v)})`:`Đơn mới: <b>${a.length} sản phẩm · ${money(v)}</b>`)+` — đơn này còn ${money(b.total-v)}`:'Chưa chọn sản phẩm nào'}
 A.isplitok=id=>{const b=INV[id];if(!b||b.status!=='pending'||!ui.sp)return;const n=b.lines.length,sel=[...ui.sp].sort((x,y)=>x-y),toId=ui.spTo||'';
@@ -1815,14 +1810,9 @@ A.bank=(v,t)=>{ui.bank=ui.bank===v?'':v;t.parentNode.parentNode.parentNode.query
 async function freshCur(){const i=ui.cur;if(i&&i.id){await refreshInv(i.id);if(INV[i.id])ui.cur=INV[i.id]}}
 A.bill=async(id,auto)=>{auto=auto===true;await refreshInv(id);const i=S.inv.find(x=>x.id===id);if(i){shareModal(i,'HÓA ĐƠN BÁN HÀNG',auto);ui.autoSend=auto}};
 /* Gửi & in bill: chia sẻ bill xong thì tự chuyển đơn sang Đã gửi */
-/* Bấm Gửi / In bill: đơn chờ gửi thì hỏi chuyển sang Đã gửi TRƯỚC rồi mới mở màn In bill (chủ tiệm yêu cầu 16/12/2026) */
+/* Bấm Gửi / In bill: mở thẳng màn In bill, KHÔNG hỏi "Chuyển sang đã gửi?" (chủ tiệm chốt 18/12/2026); chuyển trạng thái bằng ô tick Đã gửi trong màn In bill. ui.billNo để doneShare không hỏi "Đã in bill?" */
 A.sendbill=id=>A.billask(id);
-A.billask=id=>{ui.billNo=null;const i=INV[id];if(!i||i.status!=='pending')return A.bill(id);const E=esc(id);
- M(`<h3>Chuyển sang đã gửi?</h3><p>Hóa đơn của <b>${esc(i.cust||'Khách lẻ')}</b> · ${money(i.total)}</p><div class="ac"><button class="btn" data-act="billno" data-v="${E}">Chưa, chỉ in</button><button class="btn p" data-act="billyes" data-v="${E}">${ii(IC.check)}Đã gửi</button></div>`)};
-A.billyes=async id=>{const i=INV[id];if(i&&i.status==='pending'){updInv(id,{status:'sent'},['Chuyển sang Đã gửi']);toast('Đã chuyển sang đã gửi: '+(i.cust||'Khách lẻ'))}
- /* không tải lại đơn từ máy chủ ở đây: lệnh ghi có thể chưa tới, tải lại sẽ thấy trạng thái cũ */
- const b=S.inv.find(x=>x.id===id)||INV[id];if(b){shareModal(b,'HÓA ĐƠN BÁN HÀNG',false);ui.autoSend=false}};
-A.billno=async id=>{await A.bill(id);ui.billNo=id};
+A.billask=async id=>{await A.bill(id);ui.billNo=id};
 /* In PC: in ảnh bill ra máy in nhiệt khổ 72mm bằng hộp thoại in của trình duyệt */
 A.shpc=async()=>{const u=preGet().c.toDataURL('image/png');let d=$('#prt');if(!d){d=document.createElement('div');d.id='prt';document.body.appendChild(d)}
  const im=new Image();im.onload=()=>{d.innerHTML='';d.appendChild(im);setTimeout(()=>{window.print();setTimeout(()=>{d.innerHTML='';doneShare(true)},300)},50)};im.src=u};
