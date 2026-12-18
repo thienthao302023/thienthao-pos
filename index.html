@@ -1548,8 +1548,8 @@ A.xm=(v,t)=>{if(v!==ui.xm){const c=num($('#f_cost').value),p=num($('#f_price').v
 /* Gõ giá bán → tự suy ra +% hoặc +tiền so với giá gốc */
 A.pcalc=()=>{setTimeout(A.fdirty,0);const c=num($('#f_cost').value),p=num($('#f_price').value),d=p-c;$('#f_ex').value=!p?'':ui.xm==='pct'?(c?r2(d/c*100):''):d;psumSet()};
 A.xcalc=()=>{setTimeout(A.fdirty,0);const ev=String($('#f_ex').value).trim();if(!ev){$('#f_price').value='';psumSet();return}/* chưa nhập phần cộng thêm → để trống giá bán */const c=num($('#f_cost').value),e=parseFloat(ev.replace(',','.'))||0,np=Math.max(0,ui.xm==='pct'?Math.round(c*(1+e/100)/500)*500:Math.round(c+e));$('#f_price').value=np?fmt(np):'';psumSet()};
-/* Mã tự sinh: 13 số ngẫu nhiên (tem in bằng CODE128) */
-const genCode=()=>{let c;do{c=String(1+Math.floor(Math.random()*9));for(let k=0;k<12;k++)c+=Math.floor(Math.random()*10)}while(IDX.has(slug(c)));return c};
+/* Mã tự sinh: 13 số, bắt đầu bằng 2 (đầu số 20–29 dành cho cửa hàng, hàng hãng EAN-13 không dùng → không trùng; chủ tiệm chốt 18/12/2026), tem in bằng CODE128 */
+const genCode=()=>{let c;do{c='2';for(let k=0;k<12;k++)c+=Math.floor(Math.random()*10)}while(IDX.has(slug(c)));return c};
 /* 3 lần bán gần nhất cùng 1 giá, khác giá bán mặc định → gợi ý cập nhật (dùng hóa đơn đã có trên máy, không tốn Supabase) */
 /* Gợi ý đổi giá bán theo 3 lần bán gần nhất. Bấm "Bỏ qua" → lưu i.cpx = thời gian lần bán mới nhất; chỉ hiện lại khi có lần bán mới hơn (chủ tiệm yêu cầu 16/12/2026) */
 /* Bảng tra 3 lần bán gần nhất theo mã (mỗi đơn 1 giá, đơn mới trước), dựng lại khi S.inv đổi — để tab Cần sửa xét cả kho mà không quét hóa đơn cho từng món */
