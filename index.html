@@ -586,7 +586,7 @@ const nmKey=t=>String(t||'').normalize('NFC').trim().replace(/\s+/g,' ').toLower
 function recent(code,ex,name){const it=S.items.find(x=>x.code===code),ns=new Set([it&&it.name,name].filter(Boolean).map(nmKey)),r=[],s=new Set();for(const i of S.inv){if(ex&&i.id===ex)continue;const l=i.lines.find(x=>x.code===code||ns.has(nmKey(x.name)));if(l&&!s.has(i.cust+'|'+l.price)){s.add(i.cust+'|'+l.price);r.push({p:l.price,c:i.cust,t:i.ts});if(r.length>=20)break}}return r}
 /* Giá mới: giá bán vừa đổi SAU lần bán gần nhất (rp = recent(), mới nhất ở đầu) → hiện nhãn "Giá mới" thay "Mặc định" */
 const prT=i=>{const H=i.hist||[];for(let k=H.length-1;k>=0;k--)if((H[k].ch||[]).some(c=>/^Giá bán:/.test(c)))return H[k].ts||0;return 0};
-const isNewP=(i,rp)=>{const t=prT(i);return t>0&&t>((rp[0]||{}).t||0)};
+const isNewP=(i,rp)=>{const t=prT(i);return !!rp.length&&t>(rp[0].t||0)};
 const GNW='<span class="gnw">Giá mới</span>';
 
 /* ---- Hóa đơn ---- */
