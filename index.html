@@ -2308,6 +2308,11 @@ onSwipe($('#modal'),dir=>{if(!ui.mv)return;
  const ids=matchItems(Infinity).out.map(i=>i.id),k=ids.indexOf(ui.mv),nx=ids[k+dir];
  if(k<0)return;if(!nx)return toast(dir>0?'Đã là sản phẩm cuối':'Đã là sản phẩm đầu');
  A.view(nx);slide($('#modal .mb'),dir)});
+/* (18/12/2026) Bảng chi tiết hóa đơn (mọi tab có danh sách hóa đơn): vuốt trái = đơn bên dưới, vuốt phải = đơn bên trên, theo đúng thứ tự đang hiện ở danh sách phía sau. Đang sửa đơn thì không chuyển (khỏi mất thay đổi). */
+onSwipe($('#modal'),dir=>{const b=$('#modal .mb'),k0=b&&b.dataset.k;if(!k0||!k0.startsWith('i:')||$('#pop:not([hidden])'))return;
+ const id=k0.slice(2),ids=[...new Set([...document.querySelectorAll('#main [data-act="inv"][data-v]')].map(e=>e.dataset.v))],k=ids.indexOf(id),nx=ids[k+dir];
+ if(k<0)return;if(ui.dr||ui.ie)return toast('Đang sửa đơn, lưu hoặc hủy trước');if(!nx)return toast(dir>0?'Đã là hóa đơn cuối':'Đã là hóa đơn đầu');
+ ui.pf=false;ui.eye=false;ui.cd=null;ui.pe=null;A.inv(nx);slide($('#modal .mb'),dir)});
 
 /* =========================================================
    NỢ NCC: nợ với công ty cung cấp hàng (tab thứ 5)
