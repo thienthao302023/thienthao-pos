@@ -233,7 +233,7 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 .mb label{display:block;font-size:12px;color:var(--mu);margin-top:4px}
 .mb input,.mb textarea{width:100%;scroll-margin-top:80px;scroll-margin-bottom:80px}
 .mh{display:flex;align-items:center;justify-content:space-between;gap:8px}
-/* Bảng Thêm vào giỏ: 2 nút cùng cao, cách xa nhau để khỏi bấm nhầm */.adb{display:flex;gap:16px;flex:none;align-items:center}.adg{margin:2px 0 4px;font-size:14px}.adg b{color:var(--tx)}.mnls{display:flex;flex-direction:column;gap:8px;margin-top:10px}.btn.mnl{display:flex;align-items:center;gap:12px;width:100%;justify-content:flex-start;text-align:left;padding:12px 14px;font-size:16px}.btn.mnl svg{width:22px;height:22px;flex:none;color:var(--ac)}.adb .btn.sm{margin:0;height:34px;display:inline-flex;align-items:center;justify-content:center;gap:5px;font-size:13px;padding:0 10px}.adb .btn.sm svg{width:18px;height:18px;margin:0}.adb [data-act=adcost]{width:40px;padding:0}
+/* Bảng Thêm vào giỏ: 2 nút cùng cao, cách xa nhau để khỏi bấm nhầm */.adb{display:flex;gap:16px;flex:none;align-items:center}.adg{margin:2px 0 4px;font-size:14px}.adg b{color:var(--tx)}#pop.pmn{display:block;background:transparent!important;padding:0}.pmb{position:absolute;min-width:210px;background:linear-gradient(var(--card),var(--card)),var(--bg);animation:pcin .15s ease-out;border:1px solid var(--bd);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);padding:4px;display:flex;flex-direction:column}.pmb button{display:flex;align-items:center;gap:12px;padding:12px 14px;border:0;background:none;color:var(--tx);font:inherit;font-size:16px;text-align:left;border-radius:8px;cursor:pointer}.pmb button+button{border-top:1px solid var(--bd)}.pmb button:active,.pmb button:hover{background:var(--bd)}.pmb svg{width:22px;height:22px;flex:none;color:var(--ac)}.vkv{margin-top:4px}.vkv td{padding:5px 2px}.adb .btn.sm{margin:0;height:34px;display:inline-flex;align-items:center;justify-content:center;gap:5px;font-size:13px;padding:0 10px}.adb .btn.sm svg{width:18px;height:18px;margin:0}.adb [data-act=adcost]{width:40px;padding:0}
 /* Chi tiết hóa đơn: cao tối đa 85% màn hình, nằm giữa (chủ tiệm chọn 16/12/2026); khi mở bàn phím vẫn theo kiểu .kb */
 .mb[data-k^="i:"]{max-height:85%;margin-bottom:0}
 /* Đang mở bàn phím (MỌI bảng): bảng nằm sát ngay trên bàn phím, không đẩy ô lên đầu, không chừa khoảng trống (chủ tiệm yêu cầu 17/12/2026) */
@@ -392,7 +392,7 @@ html.ptr-on,html.ptr-on body{overscroll-behavior-y:contain}
 :root[data-glass]:not([data-skin="dm"]) input,:root[data-glass]:not([data-skin="dm"]) select,:root[data-glass]:not([data-skin="dm"]) textarea{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
 :root[data-glass]:not([data-skin="dm"]) input:focus,:root[data-glass]:not([data-skin="dm"]) textarea:focus,:root[data-glass]:not([data-skin="dm"]) select:focus{border-color:var(--ac);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 30%,transparent)}
 :root[data-glass]:not([data-skin="dm"]) #pop{background:rgba(4,6,16,.3)}
-:root[data-glass]:not([data-skin="dm"]) .pcb,:root[data-glass]:not([data-skin="dm"]) .pdd{background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,.03) 50%),color-mix(in srgb,var(--bg) 66%,transparent);border:1px solid var(--glb);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 24px 60px rgba(0,0,0,.5);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%)}
+:root[data-glass]:not([data-skin="dm"]) .pcb,:root[data-glass]:not([data-skin="dm"]) .pdd,:root[data-glass]:not([data-skin="dm"]) .pmb{background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,.03) 50%),color-mix(in srgb,var(--bg) 66%,transparent);border:1px solid var(--glb);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 24px 60px rgba(0,0,0,.5);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%)}
 :root[data-glass]:not([data-skin="dm"]) .pdd h4{background:color-mix(in srgb,var(--bg) 75%,transparent)}
 :root[data-glass]:not([data-skin="dm"]) .pcbt button:not(:last-child),:root[data-glass]:not([data-skin="dm"]) .mb.mq .ac .btn:not(.p):not(.d){background:rgba(255,255,255,.1)}
 :root[data-glass]:not([data-skin="dm"]) .pdo.on{background:color-mix(in srgb,var(--ac) 22%,transparent)}
@@ -1241,18 +1241,23 @@ A.logrs=id=>{const e=S.log.find(x=>x.id===id);if(!e||!e.snap||e.restored)return;
 A.lday=d=>{ui.lm='day';ui.d1=d;render();scrollTo(0,0)};
 
 /* ---- Chi tiết sản phẩm ---- */
-/* (18/12/2026) Chi tiết sản phẩm CHỈ hiện thông tin, không có nút (chủ tiệm chốt); các chức năng nằm ở danh sách ⋯ (A.more) */
-A.view=id=>{const i=IDX.get(id);if(!i)return;const rp=recent(i.code);
- M(`<h3>${esc(i.name)}</h3><div class="mu">Mã: ${esc(i.code)}</div><div class="p" style="font-size:22px;margin:4px 0">${money(i.price)}${isNewP(i,rp)?GNW:''}</div><div class="mu" id="gdx">Giá đề xuất: …</div>
-<label>Giá bán gần đây</label>${rp.length?`<table>${rp.slice(0,10).map(r=>`<tr><td>${esc(r.c)} (${dd(r.t)})</td><td class="r"><b>${money(r.p)}</b></td></tr>`).join('')}</table>`:'<div class="mu">Chưa có</div>'}
-${ui.hs==='p:'+id?histHtml(i.hist):''}
-${i.note?`<div class="pnote"><small>${ii(IC.note)}Ghi chú</small>${esc(i.note)}</div>`:''}`);
- ui.mv=id;gdxShow(i.code,id)};
-/* (18/12/2026) Nút ⋯ ở tab Hàng: danh sách chức năng của 1 món */
-A.more=id=>{const i=IDX.get(id);if(!i)return;const E=esc(id),r=(a,ic,t,v)=>`<button class="btn mnl" data-act="${a}" data-v="${v||E}">${ico(ic)}<span>${t}</span></button>`;
- M(`<h3>${esc(i.name)}</h3><div class="mu">Mã: ${esc(i.code)}</div><div class="mnls">${r('mview',IC.book,'Chi tiết sản phẩm')}${r('add',IC.cart,'Thêm vào giỏ / chọn giá')}${r('nh',IC.nhap,'Nhập hàng')}${r('pt',IC.print,'In tem')}${r('edit',IC.pen,'Sửa hàng')}${r('mhs',IC.clock,'Lịch sử')}</div><div class="ac"><button class="btn" data-act="close">Đóng</button></div>`)};
-A.mview=id=>{ui.hs=null;A.view(id)};
-A.mhs=id=>{ui.hs='p:'+id;A.view(id)};
+/* (18/12/2026) Chi tiết sản phẩm CHỈ hiện thông tin, không có nút (chủ tiệm chốt): giá gốc/lời, giá đề xuất, nhập hàng, đã bán cho ai, lịch sử sửa, ghi chú.
+   Chức năng nằm ở bảng thả xuống ⋯ (A.more). Lịch sử nhập tải 30 dòng coll nh mỗi lần mở (~vài KB). */
+const soldOf=i=>{const r=[];for(const v of S.inv){for(const l of v.lines||[])if(l.code===i.code&&l.qty)r.push({t:v.ts,c:v.cust||'Khách lẻ',q:l.qty,p:l.price});if(r.length>=30)break}return r};
+A.view=id=>{const i=IDX.get(id);if(!i)return;const rp=recent(i.code),sl=soldOf(i),c=num(i.cost),d=num(i.price)-c,cr=itCre(i),kv=(k,v)=>`<tr><td>${k}</td><td class="r">${v}</td></tr>`;
+ M(`<h3>${esc(i.name)}</h3><div class="mu">Mã: ${esc(i.code)}</div><div class="p" style="font-size:22px;margin:4px 0">${money(i.price)}${isNewP(i,rp)?GNW:''}</div>
+<table class="vkv">${kv('Giá gốc',c?`<b>${money(c)}</b>`:'chưa có')}${c?kv('Tiền lời',`<b style="color:${d<0?'var(--bad)':'var(--ok)'}">${d<0?'−':''}${money(Math.abs(d))}</b> (${Math.round(d/c*100)}%)`):''}${kv('Giá đề xuất','<span id="gdx">…</span>')}${i.ln?kv('Nhập gần nhất',`<b>${money(i.ln.p)}</b> · ${nhD(i.ln.ts)}`):''}${cr?kv('Tạo lúc',dt(cr)):''}</table>
+${i.note?`<div class="pnote"><small>${ii(IC.note)}Ghi chú</small>${esc(i.note)}</div>`:''}
+<label>Đã bán${sl.length?` (${sl.length>=30?'30 lần gần nhất':sl.length+' lần'})`:''}</label>${sl.length?`<table>${sl.map(r=>`<tr><td>${esc(r.c)}<br><small>${dt(r.t)}</small></td><td class="r"><b>${money(r.p)}</b> × ${fmt(r.q)}</td></tr>`).join('')}</table>`:'<div class="mu">Chưa bán lần nào</div>'}
+<label>Lịch sử nhập</label><div id="nh_h" class="mu">Đang tải…</div>
+<label>Lịch sử sửa</label>${histHtml(i.hist)}`);
+ ui.mv=id;gdxShow(i.code,id);nhHist(id)};
+/* (18/12/2026) Nút ⋯ ở tab Hàng: bảng thả xuống nhỏ ngay dưới nút (In tem, Chi tiết sản phẩm, Nhập hàng – thứ tự chủ tiệm chốt), dùng lớp #pop */
+A.more=(id,t)=>{const i=IDX.get(id);if(!i)return;popClose(false);const P=$('#pop'),E=esc(id),r=(a,ic,tx)=>`<button type="button" data-act="mgo" data-v="${a}:${E}">${ico(ic)}<span>${tx}</span></button>`;
+ P.className='pmn';P.innerHTML=`<div class="pmb" role="menu">${r('pt',IC.print,'In tem')}${r('view',IC.book,'Chi tiết sản phẩm')}${r('nh',IC.nhap,'Nhập hàng')}</div>`;P.hidden=false;
+ const b=P.firstChild,rc=t.getBoundingClientRect(),h=b.offsetHeight,w=b.offsetWidth,nv=$('#nav'),lim=(nv?nv.getBoundingClientRect().top:innerHeight)-8;
+ b.style.left=Math.max(8,Math.min(rc.right-w,innerWidth-w-8))+'px';b.style.top=(rc.bottom+4+h>lim?Math.max(8,rc.top-4-h):rc.bottom+4)+'px'};
+A.mgo=v=>{popClose(false);const k=v.indexOf(':'),f=A[v.slice(0,k)];if(f)f(v.slice(k+1))};
 /* ---- Nhập hàng: ghi giá nhập + tự tính giá gốc theo quy tắc của chủ tiệm ----
    - Giá nhập >= giá gốc (hoặc chưa có giá gốc): đổi giá gốc thành giá nhập ngay.
    - Giá nhập < giá gốc: chỉ ghi lại. Nếu lần nhập TRƯỚC cũng thấp hơn giá gốc thì đổi giá gốc = giá lớn hơn trong 2 lần.
@@ -1288,8 +1293,8 @@ A.nh=id=>{const i=IDX.get(id);if(!i)return;ui.nh=id;const E=esc(id),ln=i.ln;
  setTimeout(()=>{const e=$('#nh_p');if(e)e.focus()},50);nhHist(id)};
 async function nhHist(id){const el=()=>$('#nh_h');let rows=[];
  try{const r=await sb.from('docs').select('data').eq('coll','nh').like('id',id+'.%').order('ts',{ascending:false}).limit(30);if(r.error)throw r.error;rows=r.data.map(x=>x.data).filter(x=>x&&x.item===id)}
- catch(e){if(el()&&ui.nh===id)el().textContent='Không tải được lịch sử (kiểm tra mạng)';return}
- if(!el()||ui.nh!==id)return;
+ catch(e){if(el()&&(ui.nh===id||ui.mv===id))el().textContent='Không tải được lịch sử (kiểm tra mạng)';return}
+ if(!el()||(ui.nh!==id&&ui.mv!==id))return;
  el().innerHTML=rows.length?`<table>${rows.map(n=>`<tr><td>${nhD(n.ts)}${n.ncc?'<br><small>'+esc(n.ncc)+'</small>':''}</td><td class="r"><b>${money(n.p)}</b>${n.q?' × '+fmt(n.q):''}${n.c1!==n.c0?`<br><small>giá gốc ${money(n.c0)} → ${money(n.c1)}</small>`:''}</td></tr>`).join('')}</table>`:'Chưa có lần nhập nào'}
 A.nhforce=id=>{ui.nhF=1;A.nhok(id)};
 A.nhback=id=>{const w=ui.nhw;A.nh(id);if(w&&w.id===id)setTimeout(()=>{const f=(k,v)=>{const e=$(k);if(e&&v){e.value=k==='#nh_p'||k==='#nh_q'?fmt(v):v;e.dispatchEvent(new Event('input',{bubbles:true}))}};f('#nh_p',w.p);f('#nh_q',w.q);f('#nh_n',w.ncc)},60)};
@@ -1720,7 +1725,7 @@ async function gdx(code){const c=String(code||'').trim().toUpperCase();if(!c||!s
  try{for(const k of ['ma','ma_tt']){const q=await sb.from('gia_de_xuat').select(GCOLS).eq(k,c).limit(1);if(q.data&&q.data[0]){r=q.data[0];break}}}catch(e){return null}
  GDX.set(c,r);return r}
 async function gdxShow(code,id){const r=await gdx(code),el=$('#gdx');if(!el||ui.mv!==id)return;
- el.innerHTML=r?`Giá đề xuất: <b style="color:var(--tx)">${money(r.gia)}</b>${r.hang?' · '+esc(r.hang):''}${r.gia_le?' · Giá lẻ: '+money(r.gia_le):''}${r.ma!==String(code).trim().toUpperCase()?` · theo mã ${esc(r.ma)}`:''}`:'Giá đề xuất: không có'}
+ el.innerHTML=r?`<b>${money(r.gia)}</b>${r.hang?' · '+esc(r.hang):''}${r.gia_le?' · Giá lẻ: '+money(r.gia_le):''}${r.ma!==String(code).trim().toUpperCase()?` · theo mã ${esc(r.ma)}`:''}`:'không có'}
 /* (16/12/2026) Giá đề xuất ở bảng Sửa/Thêm hàng (mẫu C chủ tiệm chọn): chip "Đề xuất …" cạnh nhãn Giá bán (bấm = điền vào Giá bán),
    dòng Lời/Lỗ thêm "cao/thấp hơn đề xuất …". Sửa hàng: tra khi mở; Thêm hàng: tra khi gõ xong mã (ngừng 450ms) hoặc quét mã. Dùng chung bộ nhớ GDX. */
 let fgdT=0;
