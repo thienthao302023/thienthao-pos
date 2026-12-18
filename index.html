@@ -299,7 +299,8 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 #ptr span{transition:transform .15s}#ptr.go span{transform:rotate(180deg)}
 #ptr.spin span{animation:ptrs .7s linear infinite}@keyframes ptrs{to{transform:rotate(360deg)}}
 .ckb{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:13px;padding:5px 10px}
-.ckb .bx{width:18px;height:18px;border:2px solid var(--mu);border-radius:4px;display:inline-block}
+.ckb .bx{width:18px;height:18px;border:2px solid var(--mu);border-radius:4px;display:inline-flex;align-items:center;justify-content:center}
+.ckb.on{color:var(--ok);border-color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,transparent)}.ckb.on .bx{border-color:var(--ok);background:var(--ok);color:#fff}.ckb .bx svg{width:14px;height:14px;margin:0}
 .sentb{color:var(--ok);font-weight:700;font-size:13px;background:color-mix(in srgb,var(--ok) 16%,transparent);padding:5px 10px;border-radius:8px}
 .mf{position:sticky;bottom:-10px;z-index:2;display:flex;gap:6px;align-items:center;background:var(--card);border-top:1px solid var(--bd);margin:10px -12px -10px;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px))}
 .mf .btn{height:44px;font-size:13.5px;padding:0 10px;white-space:nowrap}
@@ -1493,9 +1494,10 @@ A.irs=()=>{const q=$('#iq'),r=$('#ir');if(!q||!r)return;const tk=phr(q.value),o=
 A.ipick=v=>{const it=IDX.get(v);if(!it)return;editInv(ui.ia,ls=>{const l=ls.find(x=>x.code===it.code&&x.price===it.price);if(l)l.qty++;else ls.push({code:it.code,name:it.name,cost:it.cost,price:it.price,qty:1})})};
 A.itmp=id=>{const n=$('#iq').value.trim(),p=num($('#tp_').value);if(!n||!p)return toast('Cần tên và giá bán');editInv(id,ls=>ls.push({code:'TẠM',name:n,cost:0,price:p,qty:1}))};
 A.sent=id=>{updInv(id,{status:'sent'},['Chuyển sang Đã gửi']);closeM();toast('Đã chuyển sang đã gửi')};
-/* Ô tick Đã gửi trong màn hình In bill: bấm là chuyển luôn, KHÔNG hỏi lại (chủ tiệm chốt 18/12/2026); vẫn ở màn In bill, ô tick đổi thành nhãn Đã gửi */
-A.tick=(id,t)=>{const i=INV[id];if(!i||i.status!=='pending')return;ui.autoSend=false;ui.billNo=id;updInv(id,{status:'sent'},['Chuyển sang Đã gửi']);if(ui.cur&&ui.cur.id===id)ui.cur=INV[id];
- if(t&&t.isConnected){const x=document.createElement('span');x.className='sentb';x.innerHTML=ii(IC.check)+'Đã gửi';t.replaceWith(x)}toast('Đã chuyển sang đã gửi: '+(i.cust||'Khách lẻ'))};
+/* Ô tick Đã gửi trong màn hình In bill: bấm là đổi luôn Chờ gửi ↔ Đã gửi, KHÔNG hỏi lại, vẫn ở màn In bill (chủ tiệm chốt 18/12/2026) */
+const tickBtn=i=>`<button class="btn sm ckb${i.status==='pending'?'':' on'}" data-act="tick" data-v="${esc(i.id)}" aria-pressed="${i.status!=='pending'}"><span class="bx">${i.status==='pending'?'':ii(IC.check)}</span>Đã gửi</button>`;
+A.tick=(id,t)=>{const i=INV[id];if(!i)return;const on=i.status==='pending';ui.autoSend=false;ui.billNo=id;updInv(id,{status:on?'sent':'pending'},[on?'Chuyển sang Đã gửi':'Chuyển lại Chờ gửi']);if(ui.cur&&ui.cur.id===id)ui.cur=INV[id];
+ if(t&&t.isConnected)t.outerHTML=tickBtn(INV[id]);toast((on?'Đã chuyển sang đã gửi: ':'Đã chuyển lại chờ gửi: ')+(i.cust||'Khách lẻ'))};
 /* Xóa hóa đơn = xóa quan trọng → hộp hỏi (17/12/2026, trước đây bấm 2 lần) */
 A.delinv=async id=>{const b0=INV[id];if(!b0)return;if(!await askOk('Xóa hóa đơn?',`${b0.cust||'Khách lẻ'} · ${money(b0.total)} · ${dt(b0.ts)}. Có thể khôi phục lại trong Nhật ký.`,'Xóa',IC.trash))return;const b=INV[id];if(b)logAct({k:'inv',ref:id,name:b.cust||'Khách lẻ',del:1,ch:[`Xóa hóa đơn ${money(b.total)} (${dt(b.ts)})`],snap:b});rmInv(id);closeM()};
 
@@ -1792,7 +1794,7 @@ async function shareFiles(fs){try{if(navigator.share){await navigator.share({fil
 function doneShare(ok){const i=ui.cur;if(!(ok&&i&&i.id&&i.status==='pending'))return;if(ui.billNo===i.id)return;if(ui.autoSend){ui.autoSend=false;A.sent(i.id);return}M(`<h3>Đã in bill?</h3><p>Chuyển hóa đơn của <b>${esc(i.cust)}</b> sang <b>Đã gửi</b>?</p><div class="ac"><button class="btn" data-act="close">Chưa</button><button class="btn p" data-act="sent" data-v="${esc(i.id)}">${ii(IC.check)}Đã gửi</button></div>`)}
 function shareModal(i,title,auto){ui.cur=i;ui.ct=title;ui.bank='';
  const bks=BANKS.map(([o,a])=>`<div style="margin-top:6px"><small><b>${o}</b></small><div class="chips wrap" style="margin:3px 0 0">${a.map(b=>`<button class="btn chip${ui.bank===b[0]?' on':''}" data-act="bank" data-v="${b[0]}">${b[1]}</button>`).join('')}</div></div>`).join('');
- M(`<div class="mh"><h3>${i.id?'In bill':'In báo giá'}</h3>${!i.id?'':i.status==='pending'?`<button class="btn sm ckb" data-act="tick" data-v="${esc(i.id)}"><span class="bx"></span>Đã gửi</button>`:'<span class="sentb">'+ii(IC.check)+'Đã gửi</span>'}</div><label>Mã QR chuyển khoản <small>· bấm lại để bỏ</small></label>${bks}<div id="pv" style="text-align:center;margin:8px 0 6px"></div><div class="ac"><button class="btn p" data-act="shimg">${PCW?'Sao chép ảnh':'Chia sẻ hình ảnh'}</button><button class="btn p" data-act="shpdf">${PCW?'Tải PDF':'Chia sẻ PDF'}</button></div><div class="mf"><button class="btn" data-act="${i.id&&!auto?'inv':'close'}" data-v="${esc(i.id||'')}">Quay lại</button><button class="btn p main" data-act="${PRN?'shbill':'shpc'}">${ico(IC.print)} ${PRN?'In máy in':'In PC'}</button></div>`);pvBill()}
+ M(`<div class="mh"><h3>${i.id?'In bill':'In báo giá'}</h3>${!i.id?'':tickBtn(i)}</div><label>Mã QR chuyển khoản <small>· bấm lại để bỏ</small></label>${bks}<div id="pv" style="text-align:center;margin:8px 0 6px"></div><div class="ac"><button class="btn p" data-act="shimg">${PCW?'Sao chép ảnh':'Chia sẻ hình ảnh'}</button><button class="btn p" data-act="shpdf">${PCW?'Tải PDF':'Chia sẻ PDF'}</button></div><div class="mf"><button class="btn" data-act="${i.id&&!auto?'inv':'close'}" data-v="${esc(i.id||'')}">Quay lại</button><button class="btn p main" data-act="${PRN?'shbill':'shpc'}">${ico(IC.print)} ${PRN?'In máy in':'In PC'}</button></div>`);pvBill()}
 async function pvBill(){if(ui.bank)try{await loadQR()}catch(e){toast('Không tải được bộ tạo mã QR')}const pv=$('#pv');if(!pv||!ui.cur)return;const c=billCanvas(ui.cur,ui.ct);preBill(c);c.style.cssText='width:100%;max-width:300px;border:1px dashed #999';pv.innerHTML='';pv.appendChild(c)}
 /* Làm sẵn file ảnh/PDF ngay khi mở bảng In bill (16/12/2026): bấm Chia sẻ là mở Zalo/app khác ngay, không phải chờ vẽ + mã hoá ảnh (trước bị khựng 1 nhịp).
    Đơn đổi trên máy (đồng bộ thời gian thực) hoặc đổi mã QR thì làm lại. PCW = máy tính dùng trình duyệt/app PC: ảnh chép vào bộ nhớ tạm để dán (Ctrl+V) vào Zalo PC, PDF tải về. */
