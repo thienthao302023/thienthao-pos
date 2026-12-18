@@ -2221,8 +2221,8 @@ A.pftest=async()=>{pfGrab();const p=ui.pf2;if(!pfOk(p))return say('Thông số c
 /* =========================================================
    7. QUÉT MÃ (camera, nếu bị chặn thì chọn ảnh)
    ========================================================= */
-/* Chỉ đọc mã tiệm cần (chủ tiệm chốt 17/12/2026): QR, tem 35×22 (CODE128, cả tem cũ in Bartender), tem hãng (Honda/Yamaha CODE39, SYM CODE128, Suzuki). Loại khác bỏ vì hay đọc nhầm */
-const scanCfg=()=>{const F=window.Html5QrcodeSupportedFormats;return{formatsToSupport:F?[F.QR_CODE,F.CODE_128,F.CODE_39]:undefined,experimentalFeatures:{useBarCodeDetectorIfSupported:true},verbose:false}};
+/* Chỉ đọc mã tiệm cần (chủ tiệm chốt 17/12/2026): QR, tem 35×22 (CODE128, cả tem cũ in Bartender), tem hãng (Honda/Yamaha CODE39, SYM CODE128, Suzuki), EAN-13 trên hàng hãng (bật lại 18/12/2026). Loại khác bỏ vì hay đọc nhầm */
+const scanCfg=()=>{const F=window.Html5QrcodeSupportedFormats;return{formatsToSupport:F?[F.QR_CODE,F.CODE_128,F.CODE_39,F.EAN_13]:undefined,experimentalFeatures:{useBarCodeDetectorIfSupported:true},verbose:false}};
 /* Mã vạch (QR nhận ngay) phải đọc ra cùng 1 kết quả nhiều lần liên tiếp, mỗi lần cách nhau < 1,5 giây:
    mã có trong kho 2 lần; mã lạ hoặc CODE39 (không có số kiểm tra) 3 lần; mã lạ ngắn < 4 ký tự bỏ qua (thường là đọc sót) */
 function scanFilter(onCode){let last='',n=0,t=0,done=false;return(txt,res)=>{if(done)return;const f=(res&&res.result&&res.result.format&&res.result.format.formatName)||'';txt=String(txt||'').trim();if(!txt)return;
