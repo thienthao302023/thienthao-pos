@@ -1078,7 +1078,8 @@ const M=(h,k)=>{const m=$('#modal'),ob=m.hidden?null:m.querySelector('.mb'),st=k
 function closeM(){popClose(false);ui.ie=null;ui.pPrev=null;const m=$('#modal');m.hidden=true;m.classList.remove('kb');m.style.top=m.style.height=m.style.bottom='';document.body.classList.remove('mo');ui.cd=null;ui.dr=null;ui.mv=null;ui.autoSend=false;ui.hs=null;ui.pf=false;ui.eye=false;/* ui.ny (bảng phụ giá niêm yết) nhớ đóng/mở trong phiên, không trả về */if(scn){const s=scn;scn=null;s.stop().then(()=>s.clear()).catch(()=>{})}}
 function fitVV(){const m=$('#modal'),v=window.visualViewport;if(!m||m.hidden||!v)return;mbMark();const z=parseFloat(getComputedStyle(document.documentElement).zoom)||1;m.style.top=v.offsetTop/z+'px';m.style.height=v.height/z+'px';m.style.bottom='auto'}
 if(window.visualViewport){visualViewport.addEventListener('resize',fitVV);visualViewport.addEventListener('scroll',fitVV)}
-/* Ẩn bàn phím (nút ẩn phím / Quay lại) mà ô vẫn đang chọn → bỏ chọn ô để bảng về lại giữa (bỏ .kb), không nằm tụt dưới đáy (chủ tiệm báo 17/12/2026).
+/* Ẩn bàn phím (nút ẩn phím / Quay lại) → bỏ .kb để bảng về lại giữa, không nằm tụt dưới đáy (chủ tiệm báo 17/12/2026).
+   (18/12/2026) KHÔNG bỏ chọn ô: đổi bàn phím (Gboard ↔ Laban…) bàn phím đóng rồi mở lại → trước đây bị mất chọn ô; ẩn phím cũng giữ ô đang chọn.
    Nhận biết: vùng nhìn thấy gần bằng chiều cao lớn nhất từng thấy = bàn phím đã đóng; thấp hơn hẳn = đang mở.
    Bảng chỉ dời 1 lần, đúng lúc bàn phím mở/đóng xong (cùng lúc vùng nhìn thấy đổi cỡ) → không giật 2 nhịp */
 let vvMax=window.visualViewport?visualViewport.height:0;
@@ -1093,7 +1094,7 @@ function mbSlide(){const mb=$('#modal:not([hidden]) .mb');if(!mb||mb!==mbEl||mat
 function kbOn(t,mk){if(!mk)mbMark();$('#modal').classList.add('kb');mbSlide();if(!t.closest('.pqh,.ibot'))setTimeout(()=>t.scrollIntoView({block:'nearest',behavior:'smooth'}),250)}
 function kbOff(){const v=window.visualViewport;if(!v)return;const h=v.height;vvMax=Math.max(vvMax,h);if(!matchMedia('(pointer:coarse)').matches)return;
  const a=document.activeElement,m=$('#modal'),inM=a&&m&&!m.hidden&&m.contains(a)&&/INPUT|TEXTAREA/.test(a.tagName);
- if(h>=vvMax*.9){if(m&&m.classList.contains('kb')){m.classList.remove('kb');if(inM)a.blur()}}   // bàn phím đã đóng: bỏ .kb NGAY (không chờ focusout) + bỏ chọn ô
+ if(h>=vvMax*.9){if(m&&m.classList.contains('kb'))m.classList.remove('kb')}   // bàn phím đã đóng: bỏ .kb NGAY (không chờ focusout), vẫn giữ ô đang chọn
  else if(h<vvMax*.85&&inM&&!m.classList.contains('kb'))kbOn(a,1)   // bàn phím vừa mở xong (vị trí cũ đã ghi trong fitVV)
  mbSlide()}   // bảng trượt mượt tới chỗ mới
 if(window.visualViewport)visualViewport.addEventListener('resize',kbOff);
