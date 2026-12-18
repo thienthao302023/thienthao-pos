@@ -993,7 +993,7 @@ const L={hang:()=>itemRows(0),kho:()=>itemRows(1),thieu:thieuRows,
   const cr=i=>invRow(i,0,'chocust');return [...g].map(([c,l])=>l.length<2?cr(l[0]):`<div class="grp"><div class="gh"><div class="g"><b class="hcn" data-act="chocust" data-v="${esc(c)}">${esc(c)}</b><small>${l.length} đơn chờ · ${money(sum(l,i=>i.total))}</small></div>${['no','du'].map(k=>{const n=l.filter(i=>mrgKind(i)===k).length,v=k+':'+c;return n<2?'':`<button class="btn sm${ui.cd==='m'+v?' d':' p'}" data-act="mrg" data-v="${esc(v)}">${ui.cd==='m'+v?'Xác nhận gộp?':`Gộp ${n} đơn ${k==='no'?'còn lại':'trả đủ'}`}</button>`}).join('')}</div>${l.map(cr).join('')}</div>`).join('')}};
 
 const V={
-hang:()=>bar('Tìm mã, tên hàng…',scanBtn),
+hang:()=>bar('Tìm mã, tên hàng…',scanBtn,'kbar'),
 kho:()=>bar('Tìm trong kho…',scanBtn+'<button class="btn p" data-act="new">+ Thêm</button><button class="btn" data-act="rn">Đổi tên hàng loạt</button><button class="btn" data-act="imp">Import / sửa hàng loạt</button><button class="btn" data-act="gdxm">Giá đề xuất</button>','kbar'),
 thieu:()=>bar('Tìm trong hàng cần sửa…','<button class="btn p" data-act="new">+ Thêm</button>','kbar'),
 hd:()=>bar('Tìm số đơn, khách hàng…'),
