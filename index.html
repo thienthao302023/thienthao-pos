@@ -1056,7 +1056,7 @@ loi(){const m=ui.lm;let a;
  const k=`<div class="k"><div><small>Doanh thu</small><b>${money(rev)}</b></div><div><small>Giá vốn</small><b>${money(rev-pf)}</b></div><div><small>Tiền lời</small><b style="color:var(--ok)">${money(pf)}</b></div><div><small>Số đơn</small><b>${a.length}</b></div></div>`;
  let t='';
  if(m==='inv'&&a[0])t=`<div class="card"><table>${a[0].lines.map(l=>`<tr><td>${esc(l.name)}<br><small>${l.qty} × ${money(l.price)} (gốc ${money(lineCost(l))})</small></td><td class="r">${money(lineProfit(l))}${!lineCost(l)?'<br><small>tạm tính 30%</small>':l.price<lineCost(l)?'<br><small>bán dưới giá gốc</small>':''}</td></tr>`).join('')}</table></div>`;
- else if(m==='day')t=a.length?a.map(i=>`<div class="row" data-act="inv" data-v="${esc(i.id)}"><div class="g"><b>${esc(i.cust)}</b><small>${dt(i.ts)} · ${i.lines.length} sản phẩm</small></div><div style="text-align:right"><div class="p">${money(i.total)}</div><small style="color:var(--ok)">Lời ${money(invProfit(i))}</small></div></div>`).join(''):empty('Không có hóa đơn trong ngày này');
+ else if(m==='day')t=a.length?a.map(i=>`<div class="row" data-act="lpf" data-v="${esc(i.id)}"><div class="g"><b>${esc(i.cust)}</b><small>${dt(i.ts)} · ${i.lines.length} sản phẩm</small></div><div style="text-align:right"><div class="p">${money(i.total)}</div><small style="color:var(--ok)">Lời ${money(invProfit(i))}</small></div><button class="btn sm adm" data-act="inv" data-v="${esc(i.id)}" aria-label="Mở hóa đơn" title="Mở hóa đơn">${io(IC.rcpt)}</button></div>${ui.lx===i.id?pfDetail(i.lines):''}`).join(''):empty('Không có hóa đơn trong ngày này');
  else if(m!=='inv'){const g={};a.forEach(i=>{const d=dk(i.ts);g[d]=g[d]||{n:0,r:0,p:0};g[d].n++;g[d].r+=i.total;g[d].p+=invProfit(i)});
   const e=Object.entries(g).sort((x,y)=>y[0].localeCompare(x[0]));
   t=e.length?`<div class="card"><table><tr><th>Ngày</th><th class="r">Đơn</th><th class="r">Doanh thu</th><th class="r">Lời</th></tr>${e.map(([d,v])=>`<tr data-act="lday" data-v="${d}" style="cursor:pointer"><td>${d.split('-').reverse().join('/')} ›</td><td class="r">${v.n}</td><td class="r">${money(v.r)}</td><td class="r">${money(v.p)}</td></tr>`).join('')}</table><small>Bấm vào một ngày để xem các hóa đơn trong ngày</small></div>`:empty('Không có dữ liệu')}
@@ -1240,6 +1240,8 @@ A.logrs=id=>{const e=S.log.find(x=>x.id===id);if(!e||!e.snap||e.restored)return;
  e.restored=Date.now();if(DB)DB.collection('log').doc(e.id).update({restored:e.restored}).catch(()=>{});
  logAct({k:e.k,ref:e.ref,name:e.name,ch:['Khôi phục: '+(e.ch||[''])[0]]});render();toast('Đã khôi phục')};
 A.lday=d=>{ui.lm='day';ui.d1=d;render();scrollTo(0,0)};
+/* (18/12/2026) Lợi nhuận theo ngày: bấm dòng đơn = hiện/ẩn lời từng món (pfDetail), nút hóa đơn bên phải = mở chi tiết đơn */
+A.lpf=id=>{ui.lx=ui.lx===id?null:id;render()};
 
 /* ---- Chi tiết sản phẩm ---- */
 /* (18/12/2026) Chi tiết sản phẩm CHỈ hiện thông tin, không có nút (chủ tiệm chốt): giá gốc/lời, giá đề xuất, nhập hàng, đã bán cho ai, lịch sử sửa, ghi chú.
