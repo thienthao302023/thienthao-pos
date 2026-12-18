@@ -1518,10 +1518,9 @@ A.iscan=()=>scanModal(txt=>{closeM();const it=scanItem(txt);if(it&&ipd(ui.ia)){u
 A.iscanb=()=>adOpen(ui.ad&&ui.ad.ia===ui.ia?ui.ad.id:null,ui.ia);
 /* Sản phẩm tạm: chỉ nút Thêm → chọn vào bảng, giá bán gõ ở ô Giá bán của bảng (chủ tiệm chốt 18/12/2026) */
 A.itmp=id=>{const n=$('#iq').value.trim();if(!n)return;ui.iaQ='';adOpen({tmp:n},id);const e=$('#ap');if(e)e.focus()};
-A.sent=id=>{updInv(id,{status:'sent'},['Chuyển sang Đã gửi']);closeM();toast('Đã chuyển sang đã gửi')};
 /* Ô tick Đã gửi trong màn hình In bill: bấm là đổi luôn Chờ gửi ↔ Đã gửi, KHÔNG hỏi lại, vẫn ở màn In bill (chủ tiệm chốt 18/12/2026) */
 const tickBtn=i=>`<button class="btn sm ckb${i.status==='pending'?'':' on'}" data-act="tick" data-v="${esc(i.id)}" aria-pressed="${i.status!=='pending'}"><span class="bx">${i.status==='pending'?'':ii(IC.check)}</span>Đã gửi</button>`;
-A.tick=(id,t)=>{const i=INV[id];if(!i)return;const on=i.status==='pending';ui.autoSend=false;ui.billNo=id;updInv(id,{status:on?'sent':'pending'},[on?'Chuyển sang Đã gửi':'Chuyển lại Chờ gửi']);if(ui.cur&&ui.cur.id===id)ui.cur=INV[id];
+A.tick=(id,t)=>{const i=INV[id];if(!i)return;const on=i.status==='pending';ui.autoSend=false;updInv(id,{status:on?'sent':'pending'},[on?'Chuyển sang Đã gửi':'Chuyển lại Chờ gửi']);if(ui.cur&&ui.cur.id===id)ui.cur=INV[id];
  if(t&&t.isConnected)t.outerHTML=tickBtn(INV[id]);toast((on?'Đã chuyển sang đã gửi: ':'Đã chuyển lại chờ gửi: ')+(i.cust||'Khách lẻ'))};
 /* Xóa hóa đơn = xóa quan trọng → hộp hỏi (17/12/2026, trước đây bấm 2 lần) */
 A.delinv=async id=>{const b0=INV[id];if(!b0)return;if(!await askOk('Xóa hóa đơn?',`${b0.cust||'Khách lẻ'} · ${money(b0.total)} · ${dt(b0.ts)}`,'Xóa',IC.trash))return;const b=INV[id];if(b)logAct({k:'inv',ref:id,name:b.cust||'Khách lẻ',del:1,ch:[`Xóa hóa đơn ${money(b.total)} (${dt(b.ts)})`],snap:b});rmInv(id);closeM()};
@@ -1816,7 +1815,8 @@ function mkPdf(pages,wmm){const enc=s=>new TextEncoder().encode(s),parts=[],offs
  add('trailer\n<</Size '+tot+'/Root 1 0 R>>\nstartxref\n'+xo+'\n%%EOF');return new Blob(parts,{type:'application/pdf'})}
 async function shareFiles(fs){try{if(navigator.share){await navigator.share({files:fs});return true}}catch(e){if(e&&e.name==='AbortError')return false}
  try{for(const f of fs)saveFile(f.name,f);toast('Thiết bị này không hỗ trợ chia sẻ trực tiếp nên đã tải file về');return true}catch(e){toast('Không chia sẻ được trên thiết bị này');return false}}
-function doneShare(ok){const i=ui.cur;if(!(ok&&i&&i.id&&i.status==='pending'))return;if(ui.billNo===i.id)return;if(ui.autoSend){ui.autoSend=false;A.sent(i.id);return}M(`<h3>Đã in bill?</h3><p>Chuyển hóa đơn của <b>${esc(i.cust)}</b> sang <b>Đã gửi</b>?</p><div class="ac"><button class="btn" data-act="close">Chưa</button><button class="btn p" data-act="sent" data-v="${esc(i.id)}">${ii(IC.check)}Đã gửi</button></div>`)}
+/* Màn In bill (chủ tiệm chốt 18/12/2026): chia sẻ PDF / hình ảnh / in thành công → đơn chờ gửi tự chuyển Đã gửi (không hỏi), ô tick cập nhật tại chỗ; huỷ chia sẻ/in thì giữ nguyên */
+function doneShare(ok){const i=ui.cur,b=i&&i.id&&INV[i.id];if(!(ok&&b&&b.status==='pending'))return;A.tick(b.id,$('#modal [data-act=tick]'))}
 function shareModal(i,title,auto){ui.cur=i;ui.ct=title;ui.bank='';
  const bks=BANKS.map(([o,a])=>`<div style="margin-top:6px"><small><b>${o}</b></small><div class="chips wrap" style="margin:3px 0 0">${a.map(b=>`<button class="btn chip${ui.bank===b[0]?' on':''}" data-act="bank" data-v="${b[0]}">${b[1]}</button>`).join('')}</div></div>`).join('');
  M(`<div class="mh"><h3>${i.id?'In bill':'In báo giá'}</h3>${!i.id?'':tickBtn(i)}</div><label>Mã QR chuyển khoản</label>${bks}<div id="pv" style="text-align:center;margin:8px 0 6px"></div><div class="mf shf"><button class="btn p" data-act="shpdf">${PCW?'Tải PDF':'Chia sẻ PDF'}</button><button class="btn p" data-act="shimg">${PCW?'Sao chép ảnh':'Chia sẻ hình ảnh'}</button><button class="btn" data-act="${i.id&&!auto?'inv':'close'}" data-v="${esc(i.id||'')}">Quay lại</button>${PRN?`<button class="btn p main" data-act="shbill" aria-label="In máy in">${ico(IC.print)}</button>`:`<button class="btn p main" data-act="shpc">${ico(IC.print)} In PC</button>`}</div>`);pvBill()}
@@ -1832,9 +1832,9 @@ A.bank=(v,t)=>{ui.bank=ui.bank===v?'':v;t.parentNode.parentNode.parentNode.query
 async function freshCur(){const i=ui.cur;if(i&&i.id){await refreshInv(i.id);if(INV[i.id])ui.cur=INV[i.id]}}
 A.bill=async(id,auto)=>{auto=auto===true;await refreshInv(id);const i=S.inv.find(x=>x.id===id);if(i){shareModal(i,'HÓA ĐƠN BÁN HÀNG',auto);ui.autoSend=auto}};
 /* Gửi & in bill: chia sẻ bill xong thì tự chuyển đơn sang Đã gửi */
-/* Bấm Gửi / In bill: mở thẳng màn In bill, KHÔNG hỏi "Chuyển sang đã gửi?" (chủ tiệm chốt 18/12/2026); chuyển trạng thái bằng ô tick Đã gửi trong màn In bill. ui.billNo để doneShare không hỏi "Đã in bill?" */
+/* Bấm Gửi / In bill: mở thẳng màn In bill, KHÔNG hỏi "Chuyển sang đã gửi?" (chủ tiệm chốt 18/12/2026); chuyển trạng thái bằng ô tick Đã gửi, hoặc tự chuyển khi chia sẻ/in xong (doneShare) */
 A.sendbill=id=>A.billask(id);
-A.billask=async id=>{await A.bill(id);ui.billNo=id};
+A.billask=id=>A.bill(id);
 /* In PC: in ảnh bill ra máy in nhiệt khổ 72mm bằng hộp thoại in của trình duyệt */
 A.shpc=async()=>{const u=preGet().c.toDataURL('image/png');let d=$('#prt');if(!d){d=document.createElement('div');d.id='prt';document.body.appendChild(d)}
  const im=new Image();im.onload=()=>{d.innerHTML='';d.appendChild(im);setTimeout(()=>{window.print();setTimeout(()=>{d.innerHTML='';doneShare(true)},300)},50)};im.src=u};
