@@ -1348,7 +1348,9 @@ function wikiA(code){const c=wkC(code);if(!c)return'Giá đề xuất: không c�
 const wkHtml=r=>r.none?'Wiki không có mã này':`${r.le?`<div>Giá lẻ tham khảo: <b>${money(r.le)}</b></div>`:''}${r.tiers&&r.tiers.length?`<div class="wkg">${r.tiers.map(x=>`<div><span>${esc(x.c)}<i>−${esc(x.pct)}%</i></span><b>${money(x.p)}</b>${x.lb?`<small>${esc(x.lb)}</small>`:''}</div>`).join('')}</div>`:''}`;
 A.wiki=async(c,t)=>{const b=$('#ad_wk');if(!b)return;if(!b.hidden){b.hidden=true;return}b.hidden=false;if(WK.has(c)){b.innerHTML=wkHtml(WK.get(c));return}b.innerHTML='Đang tải…';
  let m='Không tải được giá từ wiki';try{const r=await sb.functions.invoke('wiki-gia',{body:{code:c}});if(!r.error&&r.data&&(r.data.none||r.data.le||(r.data.tiers||[]).length)){WK.set(c,r.data);if($('#ad_wk')===b)b.innerHTML=wkHtml(r.data);return}if(r.error&&/Failed to send|404|not found/i.test(r.error.message||''))m='Chưa cài hàm wiki-gia trên Supabase'}catch(e){}
- if($('#ad_wk')===b)b.innerHTML=m}
+ if($('#ad_wk')!==b)return;/* (19/12/2026) Không lấy được (wiki chặn máy chủ…) → mở trang wiki bằng trình duyệt (chủ tiệm chọn); máy chặn cửa sổ mới → hiện link để bấm */
+ const u=t&&t.href;b.hidden=true;b.innerHTML='';let w=null;if(u&&!/Chưa cài/.test(m))try{w=window.open(u,'_blank');if(w)w.opener=null}catch(e){}
+ if(!w&&u&&!APP&&!DESK){b.hidden=false;b.innerHTML=esc(m)+' · <a href="'+esc(u)+'" target="_blank" rel="noopener" style="color:var(--ac)">Mở trang wiki</a>'}else if(!u||/Chưa cài/.test(m)){b.hidden=false;b.innerHTML=m}}
 /* Bảng + Giỏ: nút "Giá gần đây" ẩn/hiện danh sách giá bán gần đây (thay cho ô chọn kiểu xổ xuống – chủ tiệm yêu cầu 16/12/2026), bấm 1 dòng để lấy giá */
 A.adrp=(v,t)=>{const b=$('#ad_rp');if(!b)return;b.hidden=!b.hidden;t.innerHTML=ii(b.hidden?IC.hist:IC.eyeOff)+(b.hidden?'Giá gần đây':'Ẩn giá gần đây');t.classList.toggle('on',!b.hidden)};
 /* Bấm 1 giá gần đây → thêm luôn với giá đó (vào giỏ / đơn đang chọn, số lượng đang gõ) – chủ tiệm yêu cầu 16/12/2026 */

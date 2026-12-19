@@ -43,7 +43,10 @@ Deno.serve(async (req) => {
       signal: AbortSignal.timeout(10000),
     });
     if (r.status === 404) return out({ none: true });
-    if (!r.ok) return out({ error: "Trang wiki lỗi " + r.status }, 502);
+    if (!r.ok) {
+      console.log("wiki", code, r.status, r.headers.get("server"), (await r.text()).slice(0, 300).replace(/\s+/g, " "));
+      return out({ error: "Trang wiki lỗi " + r.status }, 502);
+    }
     const g = parse(await r.text());
     return out(g ? { code, ...g } : { none: true });
   } catch (e) {
