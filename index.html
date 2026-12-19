@@ -159,7 +159,6 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 .chips.wrap{flex-wrap:wrap;overflow:visible}
 .chip{flex:none}
 .chip.on{background:var(--ac);color:#fff;border-color:var(--ac)}.ktm{color:var(--wn);font-weight:600}
-/* Mới sửa gần đây: nút xem chi tiết sửa (A.khs) xếp trên nút Nhập hàng */.kh .kbt{flex:none;display:flex;flex-direction:column;gap:8px;align-self:center}
 .ac{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
 .ac .btn{flex:1;min-width:100px}
 .ac .btn.sm{flex:none;min-width:0;margin-left:auto}
@@ -941,7 +940,7 @@ const scanBtn='<button class="btn" data-act="scan" aria-label="Quét mã">'+io(I
 /* Lời so với giá gốc: "+10.000 · 50%" (đỏ nếu bán dưới giá gốc) */
 const mkTag=(i,ed)=>{const c=num(i.cost),p=num(i.price);if(!c||!p)return '';const d=p-c,pc=Math.round(Math.abs(d)/c*100),sg=d<0?'−':'+',P=i.xm==='pct';return `<small class="mk${d<0?' neg':''}"${ed?` data-act="kmk" data-v="${esc(i.id)}"`:''} title="${P?'Món này cộng theo %':'Món này cộng theo số tiền'}"><span${P?'':' class="on"'}>${sg}${fmt(Math.abs(d))}</span><span${P?' class="on"':''}>${sg}${pc}%</span></small>`};
 /* (16/12/2026) Tab Kho: lọc Mới tạo / Mới sửa gần đây theo lịch sử món (hist: 'Tạo hàng…' = lúc tạo; lần ghi khác = lúc sửa) */
-const khRow=(i,tm,ed)=>`<div class="row kh" data-act="edit" data-v="${esc(i.id)}"><div class="g"><b>${esc(i.name)}</b><small>${esc(i.code)}${tm?` · <span class="ktm">${tm}</span>`:''}</small>${i.note?`<small class="knote">${ii(IC.note)}${esc(String(i.note).replace(/\s*\n\s*/g,' · '))}</small>`:''}</div><span class="kq kc" data-act="kq" data-v="${esc(i.id)},cost">${i.cost?fmt(i.cost):'—'}</span><span class="kq kb">${fmt(i.price)}${mkTag(i)}</span>${ed?'<span class="kbt">':''}${ed?`<button class="btn knh" data-act="khs" data-v="${esc(i.id)}" title="Xem chi tiết sửa" aria-label="Xem chi tiết sửa">${io(IC.hist)}</button>`:''}<button class="btn knh" data-act="nh" data-v="${esc(i.id)}" title="Nhập hàng" aria-label="Nhập hàng">${io(IC.nhap)}</button>${ed?'</span>':''}</div>`;
+const khRow=(i,tm,ed)=>`<div class="row kh" data-act="edit" data-v="${esc(i.id)}"><div class="g"><b>${esc(i.name)}</b><small>${esc(i.code)}${tm?` · <span class="ktm">${tm}</span>`:''}</small>${i.note?`<small class="knote">${ii(IC.note)}${esc(String(i.note).replace(/\s*\n\s*/g,' · '))}</small>`:''}</div><span class="kq kc" data-act="kq" data-v="${esc(i.id)},cost">${i.cost?fmt(i.cost):'—'}</span><span class="kq kb">${fmt(i.price)}${mkTag(i)}</span>${ed?`<button class="btn knh" data-act="khs" data-v="${esc(i.id)}" title="Xem chi tiết sửa" aria-label="Xem chi tiết sửa">${io(IC.hist)}</button>`:tm?'<span class="knh"></span>':`<button class="btn knh" data-act="nh" data-v="${esc(i.id)}" title="Nhập hàng" aria-label="Nhập hàng">${io(IC.nhap)}</button>`}</div>`;
 const itCre=i=>{const h=(i.hist||[]).find(x=>(x.ch||[]).some(c=>/^Tạo hàng/.test(c)));return h?h.ts:0};
 const itEd=i=>{const H=i.hist||[];for(let k=H.length-1;k>=0;k--){const x=H[k];if(!(x.ch||[]).some(c=>/^Tạo hàng/.test(c)))return x.ts||0}return 0};
 const kfChips=()=>`<div class="chips">${[['','Tất cả'],['new','Mới tạo gần đây'],['ed','Mới sửa gần đây']].map(([k,n])=>`<button class="btn chip${(ui.kf||'')===k?' on':''}" data-act="kf" data-v="${k}">${n}</button>`).join('')}</div>`;
