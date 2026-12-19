@@ -569,7 +569,7 @@ function applySet(){const r=document.documentElement,sk=SKINS.find(x=>x.k===SET.
  const dk=sk?sk.m==='dark':SET.theme==='dark'||(SET.theme==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches),m=document.querySelector('meta[name=theme-color]');if(m)m.content=dk?'#1c1f24':'#22262b'}
 applySet();
 if(!sessionStorage.getItem('tt_tab')){if(SET.start==='gio')ui.tab='gio';else if(SET.start==='hd'){ui.tab='don';ui.sub='hd'}}
-try{const v=JSON.parse(sessionStorage.getItem('tt_tab')||'{}');if(v.tab==='ncc'){v.tab='bao';v.sub='ncc'}if(['hang','gio','don','bao','cfg'].includes(v.tab))ui.tab=v.tab;if(SUB.some(x=>x[0]===v.sub))ui.sub=v.sub;if(inSub()&&tabOf(ui.sub)!==ui.tab)ui.sub=GRP.find(g=>g[0]===ui.tab)[2][0][0]}catch(e){}
+try{const v=JSON.parse(sessionStorage.getItem('tt_tab')||'{}');if(v.tab==='ncc'){v.tab='bao';v.sub='ncc'}if(['hang','gio','don','bao','cfg'].includes(v.tab))ui.tab=v.tab;if(SUB.some(x=>x[0]===v.sub))ui.sub=v.sub;if(v.hv==='gdt')ui.hv='gdt';if(inSub()&&tabOf(ui.sub)!==ui.tab)ui.sub=GRP.find(g=>g[0]===ui.tab)[2][0][0]}catch(e){}
 const wer=e=>toast('Lỗi ghi dữ liệu'+(e&&e.code?' ('+e.code+')':''));
 function sched(){cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{const a=document.activeElement;if(a&&$('#main').contains(a)&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)){if(a.id==='q')renderList();else dirty=true;return}render()})}
 
@@ -922,13 +922,14 @@ ui.unl={};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&Object.keys(ui.unl).length){ui.unl={};render()}});
 function render(){
  $('#nav').innerHTML=NAV.map(([k,ic,n])=>`<button class="${ui.tab===k?'on':''}" data-act="tab" data-v="${k}"><span>${ic}</span>${n}${k==='gio'&&S.carts.length?`<i>${cartCount()}</i>`:k==='don'&&S.inv.some(i=>i.status==='pending')?`<i>${S.inv.filter(i=>i.status==='pending').length}</i>`:k==='bao'&&nccOver()?`<i style="background:var(--bad)">${nccOver()}</i>`:k==='cfg'&&gbCnt()?`<i>${gbCnt()}</i>`:''}</button>`).join('');
- const pc=S.inv.filter(i=>i.status==='pending').length,bd=k=>k==='cho'&&pc?`<i>${pc}</i>`:k==='ncc'&&nccOver()?`<i style="background:var(--bad)">${nccOver()}</i>`:k==='thieu'&&gbCnt()?`<i>${gbCnt()}</i>`:'',pills=g=>`<div class="pl">${g[2].map(([k,n])=>`<button class="tab ${ui.sub===k?'on':''}" data-act="sub" data-v="${k}">${n}${bd(k)}</button>`).join('')}</div>`;
- $('#sub').innerHTML=inSub()?(ui.tab==='cfg'?`<div class="ctl">${ico(IC.gear)} Hệ thống</div>`:'')+pills(GRP.find(g=>g[0]===ui.tab)):'';
+ const pc=S.inv.filter(i=>i.status==='pending').length,bd=k=>k==='cho'&&pc?`<i>${pc}</i>`:k==='ncc'&&nccOver()?`<i style="background:var(--bad)">${nccOver()}</i>`:k==='thieu'&&gbCnt()?`<i>${gbCnt()}</i>`:'',pills=(g,ac='sub',cur=ui.sub)=>`<div class="pl">${g[2].map(([k,n])=>`<button class="tab ${cur===k?'on':''}" data-act="${ac}" data-v="${k}">${n}${bd(k)}</button>`).join('')}</div>`;
+ /* (19/12/2026) Tab Hàng có 2 tab con: Hàng | Giá đề xuất (ui.hv, dùng chung gdtRows) */
+ $('#sub').innerHTML=ui.tab==='hang'?pills(['hang','',[['','Hàng'],['gdt','Giá đề xuất']]],'hv',ui.hv||''):inSub()?(ui.tab==='cfg'?`<div class="ctl">${ico(IC.gear)} Hệ thống</div>`:'')+pills(GRP.find(g=>g[0]===ui.tab)):'';
  const gb=$('#gear');if(gb)gb.classList.toggle('on',ui.tab==='cfg');
- const vk=inSub()?ui.sub:ui.tab,pk=privKey(vk);if(pk!==ui.curLock){ui.unl={};ui.curLock=pk}
+ const vk=inSub()?ui.sub:lk(),pk=privKey(vk);if(pk!==ui.curLock){ui.unl={};ui.curLock=pk}
  $('#main').innerHTML=pk&&!ui.unl[pk]?`<div class="lockc" data-act="unlock" data-v="${pk}">${ico(IC.lock)}<b>Nội dung riêng tư</b><small>Bấm để xem</small></div>`:V[vk]();dirty=false;
- try{sessionStorage.setItem('tt_tab',JSON.stringify({tab:ui.tab,sub:ui.sub}))}catch(e){}}
-const lk=()=>ui.tab==='hang'?'hang':ui.sub;
+ try{sessionStorage.setItem('tt_tab',JSON.stringify({tab:ui.tab,sub:ui.sub,hv:ui.hv||''}))}catch(e){}}
+const lk=()=>ui.tab==='hang'?(ui.hv||'hang'):ui.sub;
 /* Đo chiều cao thanh trên cùng để thanh tìm kiếm kho dính ngay bên dưới */
 (()=>{const t=document.getElementById('top');if(!t)return;const f=()=>document.documentElement.style.setProperty('--toph',t.offsetHeight+'px');f();try{new ResizeObserver(f).observe(t)}catch(e){addEventListener('resize',f)}})();
 function renderList(){const l=$('#list');if(l)l.innerHTML=L[lk()]()}
@@ -1112,6 +1113,7 @@ A.logout=async()=>{closeM();const st=$('#st');if(st)st.textContent='Đang thoát
  try{await Promise.race([sb.auth.signOut({scope:'local'}),new Promise(r=>setTimeout(r,3000))])}catch(e){}
  try{Object.keys(localStorage).filter(k=>/^sb-.*-auth-token/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}location.reload()};
 /* Bấm tab chính luôn vào tab con đầu tiên (chủ tiệm yêu cầu 16/12/2026): Đơn hàng → Hóa đơn, Báo cáo → Lợi nhuận, Hệ thống → Kho */
+A.hv=v=>{if((ui.hv||'')===v)return;ui.hv=v;ui.q='';ui.lim=60;render();scrollTo(0,0)};
 A.tab=v=>{ui.ncs=null;ui.hc=null;const g=GRP.find(x=>x[0]===v);if(g){ui.sub=g[2][0][0];ui.gs[v]=ui.sub;ui.cc=null}ui.tab=v;ui.nc=null;ui.q='';ui.lim=60;render();scrollTo(0,0)};
 /* Nhóm đơn để gộp: 'du' = khách trả đúng bằng tiền hóa đơn; 'no' = mọi đơn còn lại (thiếu, dư, nợ, chỉ trả tiền…) */
 /* Nhật ký gộp đơn: ghi rõ từng đơn (ngày giờ, tiền đơn, khách trả) và kết quả sau gộp – dựng từ e.snaps nên cả nhật ký cũ cũng hiện đủ (chủ tiệm yêu cầu 16/12/2026) */
@@ -1760,7 +1762,8 @@ function fgdCmp(){const e=$('#f_gdcmp');if(!e)return;const r=ui.fgd,p=num(($('#f
    Gõ (≥2 ký tự, ngừng 600ms): mã / mã thay thế / tên (ilike, cần gõ có dấu), tối đa 20 dòng ~2 KB, nhớ theo từ khóa (GDQ).
    Quét (A.gdscan): đúng mã hoặc mã thay thế, 1 dòng (dùng chung gdx/GDX). Không hiện Hãng, Giá bán lẻ (chủ tiệm bỏ). */
 const GDQ=new Map();let gdqT=0;
-const gdRow=r=>`<div class="row"><div class="g"><b>${r.ten?esc(r.ten):'<i class="mu">(chưa có tên)</i>'}</b><small>Mã: ${esc(r.ma)}${r.ma_tt?' · Mã thay thế: '+esc(r.ma_tt):''}</small></div><div class="p">${money(r.gia)}</div></div>`;
+const gdHas=c=>c&&scanItem(c)?' <span style="color:var(--ok);font-weight:700">(có hàng)</span>':'';/* mã/mã thay thế có trong kho (khớp đúng mã như quét) */
+const gdRow=r=>`<div class="row"><div class="g"><b>${r.ten?esc(r.ten):'<i class="mu">(chưa có tên)</i>'}</b><small>Mã: ${esc(r.ma)}${gdHas(r.ma)}${r.ma_tt?' · Mã thay thế: '+esc(r.ma_tt)+gdHas(r.ma_tt):''}</small></div><div class="p">${money(r.gia)}</div></div>`;
 function gdtRows(){if(!sb)return empty('Chưa kết nối');const q=ui.q.trim(),re=()=>{if(lk()==='gdt'&&ui.q.trim()===q)renderList()};
  if(ui.gsc&&ui.gsc===q){const c=q.toUpperCase();if(ui.gse===c)return empty('Lỗi tải giá đề xuất');if(!GDX.has(c)){gdx(q).then(()=>{if(!GDX.has(c))ui.gse=c;re()});return empty('Đang tìm…')}const r=GDX.get(c);return r?gdRow(r):empty('Không có giá đề xuất cho mã '+esc(q))}
  const t=q.replace(/[%_,()"\\*:]/g,'_'),k=t.toLowerCase();if(t.length<2)return '';
