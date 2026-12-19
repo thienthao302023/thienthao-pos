@@ -1048,7 +1048,7 @@ no(){if(ui.nc){const c=ui.nc,a=S.inv.filter(i=>i.cust===c),d=bal(c);
  return `<div class="k"><div><small>Tổng công nợ</small><b>${money(sum(a,x=>x[1].d))}</b></div><div><small>Số khách nợ</small><b>${a.length}</b></div></div>`+
  (a.length?a.map(([c,v])=>`<div class="row" data-act="ncust" data-v="${esc(c)}"><div class="g"><b>${esc(c)}</b><small>${v.n.length} đơn chưa thanh toán đủ</small></div><div class="p">${money(v.d)}</div><button class="btn sm p" data-act="pay" data-v="${esc(c)}">Thu tiền</button></div>`).join(''):empty('Không có công nợ'))},
 gan:()=>bar('Tìm sản phẩm đã bán…',scanBtn),
-loi(){const m=ui.lm;let a;
+loi(){const m=ui.lm;let a;if(m!=='day')ui.lb=null;
  if(m==='inv'){const i=S.inv.find(x=>x.id===ui.ino)||S.inv[0];a=i?[i]:[]}
  else if(m==='day')a=S.inv.filter(i=>dk(i.ts)===ui.d1);
  else if(m==='range')a=S.inv.filter(i=>dk(i.ts)>=ui.d1&&dk(i.ts)<=ui.d2);
@@ -1066,7 +1066,9 @@ loi(){const m=ui.lm;let a;
  else if(m!=='inv'){const g={};a.forEach(i=>{const d=dk(i.ts);g[d]=g[d]||{n:0,r:0,p:0};g[d].n++;g[d].r+=i.total;g[d].p+=invProfit(i)});
   const e=Object.entries(g).sort((x,y)=>y[0].localeCompare(x[0]));
   t=e.length?`<div class="card"><table><tr><th>Ngày</th><th class="r">Đơn</th><th class="r">Doanh thu</th><th class="r">Lời</th></tr>${e.map(([d,v])=>`<tr data-act="lday" data-v="${d}" style="cursor:pointer"><td>${d.split('-').reverse().join('/')} ›</td><td class="r">${v.n}</td><td class="r">${money(v.r)}</td><td class="r">${money(v.p)}</td></tr>`).join('')}</table><small>Bấm vào một ngày để xem các hóa đơn trong ngày</small></div>`:empty('Không có dữ liệu')}
- return sel+k+t},
+ /* (19/12/2026) Vào 1 ngày từ "Từ ngày đến ngày"/"Theo tháng" → nút quay lại bộ lọc cũ (ui.lb, A.lback) */
+ const lb=ui.lb,dv=d=>d.split('-').reverse().join('/'),bk=lb?`<div class="bar"><button class="btn" data-act="lback">${ii(IC.back)}${lb.lm==='range'?dv(lb.d1)+' – '+dv(lb.d2):'Tháng '+lb.mo.split('-').reverse().join('/')}</button></div>`:'';
+ return bk+sel+k+t},
 top(){const n=Date.now();let f;
  if(ui.tm==='week'){const s=dk(n-6*864e5);f=i=>dk(i.ts)>=s}else if(ui.tm==='month'){const s=dk(n).slice(0,7);f=i=>dk(i.ts).slice(0,7)===s}else f=i=>dk(i.ts)>=ui.d1&&dk(i.ts)<=ui.d2;
  const m={};S.inv.filter(f).forEach(i=>i.lines.forEach(l=>{const o=m[l.code]=m[l.code]||{name:l.name,code:l.code,q:0,r:0};o.q+=l.qty;o.r+=l.price*l.qty}));
@@ -1246,7 +1248,8 @@ A.logrs=id=>{const e=S.log.find(x=>x.id===id);if(!e||!e.snap||e.restored)return;
  else{if(IDX.has(slug(o.code)))return toast('Mã hàng '+o.code+' đang có trong kho');putItem({...o,hist:addHist(o,note)})}
  e.restored=Date.now();if(DB)DB.collection('log').doc(e.id).update({restored:e.restored}).catch(()=>{});
  logAct({k:e.k,ref:e.ref,name:e.name,ch:['Khôi phục: '+(e.ch||[''])[0]]});render();toast('Đã khôi phục')};
-A.lday=d=>{ui.lm='day';ui.d1=d;render();scrollTo(0,0)};
+A.lday=d=>{ui.lb={lm:ui.lm,d1:ui.d1,d2:ui.d2,mo:ui.mo,y:scrollY};ui.lm='day';ui.d1=d;ui.lx=null;render();scrollTo(0,0)};
+A.lback=()=>{const b=ui.lb;if(!b)return;Object.assign(ui,{lm:b.lm,d1:b.d1,d2:b.d2,mo:b.mo,lb:null,lx:null});render();scrollTo(0,b.y||0)};
 /* (18/12/2026) Lợi nhuận theo ngày: bấm dòng đơn = hiện/ẩn lời từng món (pfDetail), nút hóa đơn bên phải = mở chi tiết đơn */
 A.lpf=id=>{ui.lx=ui.lx===id?null:id;render()};
 
