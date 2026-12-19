@@ -926,7 +926,7 @@ function render(){
  /* (19/12/2026) Tab Hàng có 2 tab con: Hàng | Giá đề xuất (ui.hv, dùng chung gdtRows) */
  $('#sub').innerHTML=ui.tab==='hang'?pills(['hang','',[['','Hàng'],['gdt','Giá đề xuất']]],'hv',ui.hv||''):inSub()?(ui.tab==='cfg'?`<div class="ctl">${ico(IC.gear)} Hệ thống</div>`:'')+pills(GRP.find(g=>g[0]===ui.tab)):'';
  const gb=$('#gear');if(gb)gb.classList.toggle('on',ui.tab==='cfg');
- const vk=inSub()?ui.sub:lk(),pk=privKey(vk);if(pk!==ui.curLock){ui.unl={};ui.curLock=pk}
+ const vk=ui.tab==='hang'?lk():inSub()?ui.sub:ui.tab,pk=privKey(vk);if(pk!==ui.curLock){ui.unl={};ui.curLock=pk}
  $('#main').innerHTML=pk&&!ui.unl[pk]?`<div class="lockc" data-act="unlock" data-v="${pk}">${ico(IC.lock)}<b>Nội dung riêng tư</b><small>Bấm để xem</small></div>`:V[vk]();dirty=false;
  try{sessionStorage.setItem('tt_tab',JSON.stringify({tab:ui.tab,sub:ui.sub,hv:ui.hv||''}))}catch(e){}}
 const lk=()=>ui.tab==='hang'?(ui.hv||'hang'):ui.sub;
@@ -1352,7 +1352,7 @@ A.gdxusave=()=>{const e=$('#gu_u');if(!e)return;let u=e.value.trim();if(u&&!/^ht
 /* Bảng + Giỏ: nút "Giá gần đây" ẩn/hiện danh sách giá bán gần đây (thay cho ô chọn kiểu xổ xuống – chủ tiệm yêu cầu 16/12/2026), bấm 1 dòng để lấy giá */
 A.adrp=(v,t)=>{const b=$('#ad_rp');if(!b)return;b.hidden=!b.hidden;t.innerHTML=ii(b.hidden?IC.hist:IC.eyeOff)+(b.hidden?'Giá gần đây':'Ẩn giá gần đây');t.classList.toggle('on',!b.hidden)};
 /* Bấm 1 giá gần đây → thêm luôn với giá đó (vào giỏ / đơn đang chọn, số lượng đang gõ) – chủ tiệm yêu cầu 16/12/2026 */
-A.adpick=v=>{const e=$('#ap');if(!e)return;e.value=fmt(v);adCostShow();A.addok()};
+A.adpick=v=>{const e=$('#ap');if(!e)return;e.value=fmt(v);adCostShow()};
 A.aqd=v=>{const e=$('#aq');e.value=Math.max(1,(num(e.value)||1)+Number(v))};
 A.apd=v=>{const e=$('#ap');e.value=fmt(Math.max(0,num(e.value)+Number(v)));adCostShow()};
 /* Bảng + Giỏ: ẩn/hiện giá gốc (mặc định ẩn) */
