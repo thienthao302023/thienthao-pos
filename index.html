@@ -2284,14 +2284,23 @@ function scanFilter(onCode){let last='',n=0,t=0,done=false;return(txt,res)=>{if(
 function scanModal(onCode,backAct){
  M(`<h3>Quét mã vạch / QR</h3><div style="position:relative;margin-top:6px"><div id="rd" style="width:100%"></div><button class="btn" id="rt" data-act="torch" aria-label="Bật/tắt đèn flash" style="display:none;position:absolute;top:10px;right:10px;z-index:9;align-items:center;gap:6px;background:rgba(0,0,0,.6);color:#fff;border-color:rgba(255,255,255,.5)">${ii(IC.zap)} <span>Bật đèn</span></button></div><p class="mu" id="rm">Đang mở camera…</p><button class="btn" id="rp" data-act="scpic" style="display:none;width:100%;margin-bottom:8px;align-items:center;justify-content:center;gap:6px">${ii(IC.cam)} <span>Chụp ảnh để quét</span></button><input id="sf" type="file" accept="image/*" capture="environment" hidden><div class="ac"><button class="btn" data-act="${backAct}">${backAct==='close'?'Đóng':'Quay lại'}</button></div>`);
  const msg=t=>{const r=$('#rm');if(r)r.textContent=t};
- $('#sf').onchange=async e=>{const fl=e.target.files[0];if(!fl)return;try{await loadLib();if(scn){await scn.stop().catch(()=>{});scn=null}onCode(await new Html5Qrcode('rd',scanCfg()).scanFile(fl,false))}catch(x){msg('Không đọc được mã trong ảnh, hãy chụp gần và rõ hơn.')}};
+ $('#sf').onchange=async e=>{const fl=e.target.files[0];if(!fl)return;msg('Đang đọc mã trong ảnh…');try{await loadLib();if(scn){await scn.stop().catch(()=>{});scn=null}onCode(await scanPic(fl))}catch(x){msg('Không đọc được mã trong ảnh, hãy chụp gần và rõ hơn.')}};
  ui.scOn=onCode;scnRun()}
+/* Đọc mã trong ảnh chụp: thư viện chỉ dò vài dòng giữa ảnh nên ảnh điện thoại (mã nằm lệch, nhiều nền) hay không đọc được →
+   thu ảnh về rộng tối đa 1600, thử cả ảnh rồi cắt từng dải ngang chồng nhau (cao ~35% bề rộng) từ trên xuống, mỗi dải thử cả bề ngang và 3 khung rộng 70% (mép ảnh như ngón tay, cạnh hộp làm thư viện đọc trượt) */
+async function scanPic(fl){const q=new Html5Qrcode('rd',scanCfg());let im;
+ try{im=await createImageBitmap(fl,{imageOrientation:'from-image'})}catch(e){im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=URL.createObjectURL(fl)})}
+ const W=im.width,H=im.height,k=Math.min(1,1600/Math.max(W,1)),bh=Math.min(H,Math.round(W*.35)),cw=Math.round(W*.7),cuts=[[0,0,W,H]];
+ for(let y=0;y<H;y+=Math.round(bh/2)){const h=Math.min(bh,H-y);cuts.push([0,y,W,h]);for(const x of [0,.15,.3])cuts.push([Math.round(W*x),y,cw,h]);if(y+bh>=H)break}
+ for(const [x,y,w,h] of cuts){const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.max(1,Math.round(h*k));c.getContext('2d').drawImage(im,x,y,w,h,0,0,c.width,c.height);
+  const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));if(!b)continue;try{return await q.scanFile(new File([b],'s.jpg',{type:'image/jpeg'}),false)}catch(e){}}
+ throw new Error('no code')}
 /* Camera đang chạy */
 const scnTr=()=>{const v=$('#rd video');return v&&v.srcObject&&v.srcObject.getVideoTracks()[0]};
 const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.platform||'')&&navigator.maxTouchPoints>1);
 /* Camera mở mà không có hình sau 3 giây (iPhone chạy từ lối tắt màn hình chính hay bị: luồng camera tắt ngay / hình trắng) → báo kèm mã tình trạng, hiện nút Chụp ảnh để quét (máy ảnh của máy, đọc mã trong ảnh) */
 function scnChk(){const v=$('#rd video'),tr=scnTr(),b=$('#rp');if(!b)return;const bad=!v||!tr||tr.readyState==='ended'||tr.muted||!v.videoWidth;
- if(!bad)return;const r=$('#rm');if(r)r.textContent='Camera không hiện hình ('+(!tr?'no':tr.readyState+(tr.muted?' muted':''))+' '+(v?v.videoWidth+'x'+v.videoHeight:'-')+'). Dùng nút Chụp ảnh để quét.';b.style.display='flex'}
+ if(!bad)return;const r=$('#rm');if(r)r.textContent='Camera không hiện hình ('+(!tr?'no':tr.readyState+(tr.muted?' muted':''))+' '+(v?v.videoWidth+'x'+v.videoHeight:'-')+'). Dùng nút Chụp ảnh để quét.';b.style.display='flex';const t=$('#rt');if(t)t.style.display='none'}
 A.scpic=()=>{const f=$('#sf');if(f){f.value='';f.click()}};
 /* Mở camera sau để quét: 1 lần duy nhất, không xin zoom (19/12/2026 chủ tiệm bỏ zoom + khóa nét; xin zoom làm iPhone mở camera 2 lần → lối tắt màn hình chính bị trắng) */
 async function scnRun(){const msg=t=>{const r=$('#rm');if(r)r.textContent=t};
