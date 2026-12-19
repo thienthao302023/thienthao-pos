@@ -1114,7 +1114,7 @@ A.logout=async()=>{closeM();const st=$('#st');if(st)st.textContent='Đang thoát
  try{Object.keys(localStorage).filter(k=>/^sb-.*-auth-token/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}location.reload()};
 /* Bấm tab chính luôn vào tab con đầu tiên (chủ tiệm yêu cầu 16/12/2026): Đơn hàng → Hóa đơn, Báo cáo → Lợi nhuận, Hệ thống → Kho */
 A.hv=v=>{if((ui.hv||'')===v)return;ui.hv=v;ui.q='';ui.lim=60;render();scrollTo(0,0)};
-A.tab=v=>{ui.ncs=null;ui.hc=null;const g=GRP.find(x=>x[0]===v);if(g){ui.sub=g[2][0][0];ui.gs[v]=ui.sub;ui.cc=null}ui.tab=v;ui.nc=null;ui.q='';ui.lim=60;render();scrollTo(0,0)};
+A.tab=v=>{if(v==='hang')ui.hv='';ui.ncs=null;ui.hc=null;const g=GRP.find(x=>x[0]===v);if(g){ui.sub=g[2][0][0];ui.gs[v]=ui.sub;ui.cc=null}ui.tab=v;ui.nc=null;ui.q='';ui.lim=60;render();scrollTo(0,0)};
 /* Nhóm đơn để gộp: 'du' = khách trả đúng bằng tiền hóa đơn; 'no' = mọi đơn còn lại (thiếu, dư, nợ, chỉ trả tiền…) */
 /* Nhật ký gộp đơn: ghi rõ từng đơn (ngày giờ, tiền đơn, khách trả) và kết quả sau gộp – dựng từ e.snaps nên cả nhật ký cũ cũng hiện đủ (chủ tiệm yêu cầu 16/12/2026) */
 const mrgLines=sn=>{const tg=sn[0],tt=sum(sn,i=>i.total||0),pd=sum(sn,i=>i.paid||0);return {n:sn.length,items:sn.map(i=>`Đơn ${dt(i.ts)}: ${money(i.total||0)}${i.paid?' · khách trả '+money(i.paid):''}${i.note?' · '+i.note:''}`),after:`Sau gộp: ${money(tt)}${pd?' · khách trả '+money(pd):''}`,keep:`giữ lại đơn ${dt(tg.ts)}`}};
