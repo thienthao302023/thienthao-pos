@@ -63,6 +63,7 @@ POS một file `index.html` trên GitHub Pages, dữ liệu Supabase (gói miễ
 ## Hóa đơn, Gộp đơn
 
 - (17/12/2026) Lợi nhuận bỏ đơn không có sản phẩm (Nợ cũ chuyển sang, Trả tiền). Xóa hóa đơn hỏi bằng `askOk`.
+- (19/12/2026) Lợi nhuận "Từ ngày đến ngày"/"Theo tháng": bấm 1 ngày (`A.lday`) nhớ bộ lọc cũ `ui.lb` → nút quay lại (ghi khoảng ngày/tháng) trên đầu, `A.lback` trả lại bộ lọc + vị trí cuộn; đổi ô kiểu lọc thì bỏ `ui.lb`.
 - (18/12/2026) Tab Lợi nhuận theo ngày: bấm dòng đơn = hiện/ẩn lời từng món ngay dưới dòng (`A.lpf`, `ui.lx`, `pfDetail`); nút icon hóa đơn bên phải (`.adm`, `IC.rcpt`) = mở chi tiết đơn (`A.inv`).
 - Tiền lời (`A.pf`) → `pfDetail` 4 cột (tên | lời 1 cái | ×SL | tiền), không giá gốc = tạm 30%, lỗ đỏ.
 - (17/12/2026) Giá gốc tính lời `lineCost`: giá gốc lưu trên dòng lúc bán; dòng không có (hóa đơn cũ nhập JSON) → giá gốc hiện tại trong kho theo mã; vẫn không có → tạm 30%. KHÔNG ghi giá gốc vào hóa đơn cũ (chủ tiệm chốt).
