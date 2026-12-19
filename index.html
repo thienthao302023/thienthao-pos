@@ -2273,10 +2273,12 @@ function scanModal(onCode,backAct){
 /* Camera đang chạy + mức zoom lưu theo từng máy (localStorage tt_cam: {z}) */
 const scnTr=()=>{const v=$('#rd video');return v&&v.srcObject&&v.srcObject.getVideoTracks()[0]};
 const CAM=()=>{try{return JSON.parse(localStorage.tt_cam||'{}')||{}}catch(e){return{}}},camSave=o=>{try{localStorage.tt_cam=JSON.stringify({...CAM(),...o})}catch(e){}};
-/* Mở camera sau để quét. Xin thêm quyền zoom (Chrome/WebView chỉ cho chỉnh zoom khi xin zoom:true lúc mở); máy không chịu thì mở lại không zoom */
+/* Mở camera sau để quét. Xin thêm quyền zoom (Chrome/WebView chỉ cho chỉnh zoom khi xin zoom:true lúc mở); máy không chịu thì mở lại không zoom.
+   iPhone/iPad (IOS): không xin zoom, không tự đặt 2× (19/12/2026: camera iPhone bị trắng), chỉ zoom khi tự kéo thanh */
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.platform||'')&&navigator.maxTouchPoints>1);
 async function scnRun(nz){const msg=t=>{const r=$('#rm');if(r)r.textContent=t};
  try{await loadLib();if(scn){const o=scn;scn=null;await o.stop().catch(()=>{});try{o.clear()}catch(e){}}if(!$('#rd'))return;
-  const vc={facingMode:'environment',width:{ideal:1920},height:{ideal:1080},advanced:[{focusMode:'continuous'}]};if(!nz)vc.zoom=true;
+  const vc={facingMode:'environment',width:{ideal:1920},height:{ideal:1080},advanced:[{focusMode:'continuous'}]};if(!nz&&!IOS)vc.zoom=true;
   scn=new Html5Qrcode('rd',scanCfg());
   try{await scn.start({facingMode:'environment'},{fps:15,qrbox:(w,h)=>({width:Math.floor(w*.9),height:Math.max(80,Math.floor(Math.min(w,h)*.5))}),videoConstraints:vc},scanFilter(ui.scOn),()=>{})}
   catch(e){if(nz)throw e;return scnRun(1)}
@@ -2286,9 +2288,9 @@ async function scnRun(nz){const msg=t=>{const r=$('#rm');if(r)r.textContent=t};
    nút Khóa nét, nút Bật đèn (góc trên phải khung camera). Một số máy báo khả năng chậm → thử lại sau 0,8 giây */
 function scnCam(n=0){const tr=scnTr();if(!scn||!tr)return;let c={};try{c=tr.getCapabilities?tr.getCapabilities():scn.getRunningTrackCapabilities()}catch(e){}c=c||{};
  const z=c.zoom,w=$('#rzw'),r=$('#rz');
- if(z&&z.max>(z.min||1)&&w&&r&&!ui.zm){ui.zm=1;const lo=z.min||1,sv=CAM().z,v=Math.min(z.max,Math.max(lo,sv!=null?+sv:2));
+ if(z&&z.max>(z.min||1)&&w&&r&&!ui.zm){ui.zm=1;const lo=z.min||1,sv=CAM().z,v=Math.min(z.max,Math.max(lo,sv!=null?+sv:IOS?lo:2));
   Object.assign(r,{min:lo,max:z.max,step:z.step||0.1,value:v});const put=x=>{$('#rzv').textContent=(+x).toFixed(1)+'×';tr.applyConstraints({advanced:[{zoom:+x}]}).catch(()=>{})};
-  put(v);r.oninput=()=>{put(r.value);camSave({z:+r.value})};w.style.display='flex'}
+  if(!IOS||sv!=null)put(v);else $('#rzv').textContent=(+v).toFixed(1)+'×';r.oninput=()=>{put(r.value);camSave({z:+r.value})};w.style.display='flex'}
  const fm=c.focusMode||[],f=$('#rf');if(f&&(fm.includes('manual')||fm.includes('single-shot')))f.style.display='inline-flex';
  const b=$('#rt');if(b&&c.torch)b.style.display='inline-flex';
  if((!c.torch||!z)&&n<2)setTimeout(()=>scnCam(n+1),800)}
