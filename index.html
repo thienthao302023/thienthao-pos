@@ -2282,20 +2282,27 @@ function scanFilter(onCode){let last='',n=0,t=0,done=false;return(txt,res)=>{if(
  if(!/QR/i.test(f)){const now=Date.now(),known=!!scanItem(txt);if(txt.length<4&&!known)return;n=txt===last&&now-t<1500?n+1:1;last=txt;t=now;if(n<(known&&!/39|93/.test(f)?2:3))return}
  done=true;if(navigator.vibrate)navigator.vibrate(60);onCode(txt)}}
 function scanModal(onCode,backAct){
- M(`<h3>Quét mã vạch / QR</h3><div style="position:relative;margin-top:6px"><div id="rd" style="width:100%"></div><button class="btn" id="rt" data-act="torch" aria-label="Bật/tắt đèn flash" style="display:none;position:absolute;top:10px;right:10px;z-index:9;align-items:center;gap:6px;background:rgba(0,0,0,.6);color:#fff;border-color:rgba(255,255,255,.5)">${ii(IC.zap)} <span>Bật đèn</span></button></div><p class="mu" id="rm">Đang mở camera…</p><input id="sf" type="file" hidden><div class="ac"><button class="btn" data-act="${backAct}">${backAct==='close'?'Đóng':'Quay lại'}</button></div>`);
+ M(`<h3>Quét mã vạch / QR</h3><div style="position:relative;margin-top:6px"><div id="rd" style="width:100%"></div><button class="btn" id="rt" data-act="torch" aria-label="Bật/tắt đèn flash" style="display:none;position:absolute;top:10px;right:10px;z-index:9;align-items:center;gap:6px;background:rgba(0,0,0,.6);color:#fff;border-color:rgba(255,255,255,.5)">${ii(IC.zap)} <span>Bật đèn</span></button></div><p class="mu" id="rm">Đang mở camera…</p><button class="btn" id="rp" data-act="scpic" style="display:none;width:100%;margin-bottom:8px;align-items:center;justify-content:center;gap:6px">${ii(IC.cam)} <span>Chụp ảnh để quét</span></button><input id="sf" type="file" accept="image/*" capture="environment" hidden><div class="ac"><button class="btn" data-act="${backAct}">${backAct==='close'?'Đóng':'Quay lại'}</button></div>`);
  const msg=t=>{const r=$('#rm');if(r)r.textContent=t};
  $('#sf').onchange=async e=>{const fl=e.target.files[0];if(!fl)return;try{await loadLib();if(scn){await scn.stop().catch(()=>{});scn=null}onCode(await new Html5Qrcode('rd',scanCfg()).scanFile(fl,false))}catch(x){msg('Không đọc được mã trong ảnh, hãy chụp gần và rõ hơn.')}};
  ui.scOn=onCode;scnRun()}
 /* Camera đang chạy */
 const scnTr=()=>{const v=$('#rd video');return v&&v.srcObject&&v.srcObject.getVideoTracks()[0]};
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.platform||'')&&navigator.maxTouchPoints>1);
+/* Camera mở mà không có hình sau 3 giây (iPhone chạy từ lối tắt màn hình chính hay bị: luồng camera tắt ngay / hình trắng) → báo kèm mã tình trạng, hiện nút Chụp ảnh để quét (máy ảnh của máy, đọc mã trong ảnh) */
+function scnChk(){const v=$('#rd video'),tr=scnTr(),b=$('#rp');if(!b)return;const bad=!v||!tr||tr.readyState==='ended'||tr.muted||!v.videoWidth;
+ if(!bad)return;const r=$('#rm');if(r)r.textContent='Camera không hiện hình ('+(!tr?'no':tr.readyState+(tr.muted?' muted':''))+' '+(v?v.videoWidth+'x'+v.videoHeight:'-')+'). Dùng nút Chụp ảnh để quét.';b.style.display='flex'}
+A.scpic=()=>{const f=$('#sf');if(f){f.value='';f.click()}};
 /* Mở camera sau để quét: 1 lần duy nhất, không xin zoom (19/12/2026 chủ tiệm bỏ zoom + khóa nét; xin zoom làm iPhone mở camera 2 lần → lối tắt màn hình chính bị trắng) */
 async function scnRun(){const msg=t=>{const r=$('#rm');if(r)r.textContent=t};
  try{await loadLib();if(scn){const o=scn;scn=null;await o.stop().catch(()=>{});try{o.clear()}catch(e){}}if(!$('#rd'))return;
-  const vc={facingMode:'environment',width:{ideal:1920},height:{ideal:1080},advanced:[{focusMode:'continuous'}]};
+  /* iPhone mở từ lối tắt màn hình chính (navigator.standalone): chỉ xin camera sau, không đặt độ phân giải/lấy nét (iOS hay hỏng hình với khổ lớn); Safari giữ như cũ */
+  const vc=IOS&&navigator.standalone?{facingMode:'environment'}:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080},advanced:[{focusMode:'continuous'}]};
   scn=new Html5Qrcode('rd',scanCfg());
   await scn.start({facingMode:'environment'},{fps:15,qrbox:(w,h)=>({width:Math.floor(w*.9),height:Math.max(80,Math.floor(Math.min(w,h)*.5))}),videoConstraints:vc},scanFilter(ui.scOn),()=>{});
-  msg('Đưa mã vào khung hình (để điện thoại cách tem ~20 cm)');ui.tor=false;const e=$('#rt');if(e){e.style.display='none';e.style.color='#fff';e.querySelector('span').textContent='Bật đèn'}scnCam()}
- catch(e){scn=null;msg('Không mở được camera. Hãy cho phép quyền camera cho trang này rồi mở lại.')}}
+  msg('Đưa mã vào khung hình (để điện thoại cách tem ~20 cm)');ui.tor=false;const e=$('#rt');if(e){e.style.display='none';e.style.color='#fff';e.querySelector('span').textContent='Bật đèn'}scnCam();
+  const v=$('#rd video'),tr=scnTr();if(v){v.setAttribute('playsinline','');v.setAttribute('autoplay','');v.muted=true;if(v.paused)v.play().catch(()=>{})}if(tr)tr.addEventListener('ended',scnChk);setTimeout(scnChk,3000)}
+ catch(e){scn=null;msg('Không mở được camera. Hãy cho phép quyền camera cho trang này rồi mở lại.');const b=$('#rp');if(b)b.style.display='flex'}}
 /* Sau khi mở camera: nút Bật đèn (góc trên phải khung camera) chỉ hiện khi máy có đèn. Một số máy báo khả năng chậm → thử lại sau 0,8 giây */
 function scnCam(n=0){const tr=scnTr();if(!scn||!tr)return;let c={};try{c=tr.getCapabilities?tr.getCapabilities():scn.getRunningTrackCapabilities()}catch(e){}c=c||{};
  const b=$('#rt');if(b&&c.torch)b.style.display='inline-flex';
