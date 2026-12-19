@@ -547,7 +547,7 @@ const loadLib=()=>loadScript(()=>window.Html5Qrcode,'https://cdnjs.cloudflare.co
    2. DỮ LIỆU
    ========================================================= */
 /* Các tab trong Hệ thống, chia 3 nhóm */
-const GRP=[['don','Đơn hàng',[['hd','Hóa đơn'],['cho','Chờ xử lý'],['gan','Đã bán']]],['bao','Báo cáo',[['loi','Lợi nhuận'],['top','Bán chạy'],['no','Công nợ'],['ncc','Nợ NCC']]],['cfg','Hệ thống',[['kho','Kho'],['thieu','Cần sửa'],['log','Nhật ký'],['du','Dữ liệu'],['cd','Cài đặt']]]];
+const GRP=[['don','Đơn hàng',[['hd','Hóa đơn'],['cho','Chờ xử lý'],['gan','Đã bán']]],['bao','Báo cáo',[['loi','Lợi nhuận'],['top','Bán chạy'],['no','Công nợ'],['ncc','Nợ NCC']]],['cfg','Hệ thống',[['kho','Kho'],['gdt','Giá đề xuất'],['thieu','Cần sửa'],['log','Nhật ký'],['du','Dữ liệu'],['cd','Cài đặt']]]];
 const SUB=GRP.flatMap(g=>g[2]),grpOf=k=>(GRP.find(g=>g[2].some(x=>x[0]===k))||GRP[0]);
 /* Thanh dưới: Hàng · Giỏ · Đơn hàng (Hóa đơn, Chờ xử lý, Đã bán) · Báo cáo (Lợi nhuận, Bán chạy, Công nợ, Nợ NCC). Nút bánh răng trên đầu: Hệ thống (Kho, Nhật ký, Dữ liệu, Cài đặt) */
 const tabOf=k=>grpOf(k)[0],inSub=()=>['don','bao','cfg'].includes(ui.tab);
@@ -569,7 +569,7 @@ function applySet(){const r=document.documentElement,sk=SKINS.find(x=>x.k===SET.
  const dk=sk?sk.m==='dark':SET.theme==='dark'||(SET.theme==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches),m=document.querySelector('meta[name=theme-color]');if(m)m.content=dk?'#1c1f24':'#22262b'}
 applySet();
 if(!sessionStorage.getItem('tt_tab')){if(SET.start==='gio')ui.tab='gio';else if(SET.start==='hd'){ui.tab='don';ui.sub='hd'}}
-try{const v=JSON.parse(sessionStorage.getItem('tt_tab')||'{}');if(v.tab==='ncc'){v.tab='bao';v.sub='ncc'}if(['hang','gio','don','bao','cfg'].includes(v.tab))ui.tab=v.tab;if(SUB.some(x=>x[0]===v.sub))ui.sub=v.sub;if(inSub()&&tabOf(ui.sub)!==ui.tab)ui.sub=GRP.find(g=>g[0]===ui.tab)[2][0][0]}catch(e){}
+try{const v=JSON.parse(sessionStorage.getItem('tt_tab')||'{}');if(v.tab==='ncc'){v.tab='bao';v.sub='ncc'}if(['hang','gio','don','bao','cfg'].includes(v.tab))ui.tab=v.tab;if(SUB.some(x=>x[0]===v.sub))ui.sub=v.sub;if(v.hv==='gdt')ui.hv='gdt';if(inSub()&&tabOf(ui.sub)!==ui.tab)ui.sub=GRP.find(g=>g[0]===ui.tab)[2][0][0]}catch(e){}
 const wer=e=>toast('Lỗi ghi dữ liệu'+(e&&e.code?' ('+e.code+')':''));
 function sched(){cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{const a=document.activeElement;if(a&&$('#main').contains(a)&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)){if(a.id==='q')renderList();else dirty=true;return}render()})}
 
@@ -922,13 +922,14 @@ ui.unl={};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&Object.keys(ui.unl).length){ui.unl={};render()}});
 function render(){
  $('#nav').innerHTML=NAV.map(([k,ic,n])=>`<button class="${ui.tab===k?'on':''}" data-act="tab" data-v="${k}"><span>${ic}</span>${n}${k==='gio'&&S.carts.length?`<i>${cartCount()}</i>`:k==='don'&&S.inv.some(i=>i.status==='pending')?`<i>${S.inv.filter(i=>i.status==='pending').length}</i>`:k==='bao'&&nccOver()?`<i style="background:var(--bad)">${nccOver()}</i>`:k==='cfg'&&gbCnt()?`<i>${gbCnt()}</i>`:''}</button>`).join('');
- const pc=S.inv.filter(i=>i.status==='pending').length,bd=k=>k==='cho'&&pc?`<i>${pc}</i>`:k==='ncc'&&nccOver()?`<i style="background:var(--bad)">${nccOver()}</i>`:k==='thieu'&&gbCnt()?`<i>${gbCnt()}</i>`:'',pills=g=>`<div class="pl">${g[2].map(([k,n])=>`<button class="tab ${ui.sub===k?'on':''}" data-act="sub" data-v="${k}">${n}${bd(k)}</button>`).join('')}</div>`;
- $('#sub').innerHTML=inSub()?(ui.tab==='cfg'?`<div class="ctl">${ico(IC.gear)} Hệ thống</div>`:'')+pills(GRP.find(g=>g[0]===ui.tab)):'';
+ const pc=S.inv.filter(i=>i.status==='pending').length,bd=k=>k==='cho'&&pc?`<i>${pc}</i>`:k==='ncc'&&nccOver()?`<i style="background:var(--bad)">${nccOver()}</i>`:k==='thieu'&&gbCnt()?`<i>${gbCnt()}</i>`:'',pills=(g,ac='sub',cur=ui.sub)=>`<div class="pl">${g[2].map(([k,n])=>`<button class="tab ${cur===k?'on':''}" data-act="${ac}" data-v="${k}">${n}${bd(k)}</button>`).join('')}</div>`;
+ /* (19/12/2026) Tab Hàng có 2 tab con: Hàng | Giá đề xuất (ui.hv, dùng chung gdtRows) */
+ $('#sub').innerHTML=ui.tab==='hang'?pills(['hang','',[['','Hàng'],['gdt','Giá đề xuất']]],'hv',ui.hv||''):inSub()?(ui.tab==='cfg'?`<div class="ctl">${ico(IC.gear)} Hệ thống</div>`:'')+pills(GRP.find(g=>g[0]===ui.tab)):'';
  const gb=$('#gear');if(gb)gb.classList.toggle('on',ui.tab==='cfg');
- const vk=inSub()?ui.sub:ui.tab,pk=privKey(vk);if(pk!==ui.curLock){ui.unl={};ui.curLock=pk}
+ const vk=inSub()?ui.sub:lk(),pk=privKey(vk);if(pk!==ui.curLock){ui.unl={};ui.curLock=pk}
  $('#main').innerHTML=pk&&!ui.unl[pk]?`<div class="lockc" data-act="unlock" data-v="${pk}">${ico(IC.lock)}<b>Nội dung riêng tư</b><small>Bấm để xem</small></div>`:V[vk]();dirty=false;
- try{sessionStorage.setItem('tt_tab',JSON.stringify({tab:ui.tab,sub:ui.sub}))}catch(e){}}
-const lk=()=>ui.tab==='hang'?'hang':ui.sub;
+ try{sessionStorage.setItem('tt_tab',JSON.stringify({tab:ui.tab,sub:ui.sub,hv:ui.hv||''}))}catch(e){}}
+const lk=()=>ui.tab==='hang'?(ui.hv||'hang'):ui.sub;
 /* Đo chiều cao thanh trên cùng để thanh tìm kiếm kho dính ngay bên dưới */
 (()=>{const t=document.getElementById('top');if(!t)return;const f=()=>document.documentElement.style.setProperty('--toph',t.offsetHeight+'px');f();try{new ResizeObserver(f).observe(t)}catch(e){addEventListener('resize',f)}})();
 function renderList(){const l=$('#list');if(l)l.innerHTML=L[lk()]()}
@@ -978,7 +979,7 @@ function thieuRows(){if(!S.items.length)return ui.ready?empty('Chưa có hàng')
  if(!all.length)return chips+empty(cnt.all||f!=='all'?'Không có hàng nào trong mục này':ii(IC.ok)+'Tất cả hàng đã đủ thông tin');
  const out=all.slice(0,ui.lim);
  return chips+`<div class="mu" style="margin:0 2px 4px">${all.length.toLocaleString('vi-VN')} mặt hàng cần sửa</div><div class="khh"><span>Mặt hàng</span><span>Giá gốc</span><span>Giá bán</span></div>`+out.map(([i,r])=>`<div class="row kh" data-act="edit" data-v="${esc(i.id)}"><div class="g"><b>${i.name?esc(i.name):'<i class="mu">(chưa có tên)</i>'}</b><small>${esc(i.code||'')}</small><small class="iss">${r.map(k=>`<span>${k==='gb'?'Bán gần đây '+fmt(sold3(i,1)):issName(k)}</span>`).join('')}</small>${r.includes('gc')?`<small class="ntx ncn">${ii(IC.note)}${esc(i.note)}</small>`:''}</div><span class="kq kc" data-act="kq" data-v="${esc(i.id)},cost">${i.cost?fmt(i.cost):'—'}</span><span class="kq kb">${i.price?fmt(i.price):'—'}${mkTag(i)}</span></div>`).join('')+(all.length>out.length?moreBtn:'')}
-const L={hang:()=>itemRows(0),kho:()=>itemRows(1),thieu:thieuRows,
+const L={hang:()=>itemRows(0),kho:()=>itemRows(1),thieu:thieuRows,gdt:()=>gdtRows(),
  log(){const q=phr(ui.q),a=S.log.filter(e=>hit(nrm(e.name+' '+(e.ch||[]).join(' ')).replace(/\s+/g,' '),q)),r=a.slice(0,ui.lim),ic={inv:ii(IC.rcpt),it:ii(IC.pkg),imp:ii(IC.up),ncc:ii(IC.truck),cfg:ii(IC.gear)};
   return (r.length?r.map(e=>`<div class="card log${e.del?' del':''}"><div style="display:flex;gap:8px;align-items:flex-start"><div class="g"><b>${ic[e.k]||'• '}${e.del?'Đã xóa · ':''}${esc(e.name||'')}</b><small>${dt(e.ts)}${e.by?' · '+esc(e.by):''}</small></div>${e.mrg?(e.restored?'<small>'+ii(IC.check)+'Đã hoàn lại</small>':`<button class="btn sm p" data-act="logundo" data-v="${e.id}">${ui.cd==='u'+e.id?'Xác nhận hoàn lại?':ii(IC.undo)+'Hoàn lại gộp'}</button>`):e.del?(e.restored?'<small>'+ii(IC.check)+'Đã khôi phục</small>':`<button class="btn sm p" data-act="logrs" data-v="${e.id}">Khôi phục</button>`):(e.ref&&(e.k==='inv'?INV[e.ref]:e.k==='ncc'?S.ncc.find(c=>c.id===e.ref):IDX.get(e.ref))?`<button class="btn sm" data-act="logopen" data-v="${e.id}">Xem</button>`:'')}</div>${e.mrg&&e.snaps?mrgHtml(e):`<ul>${(e.ch||[]).slice(0,6).map(c=>`<li>${esc(c)}</li>`).join('')}${(e.ch||[]).length>6?`<li>… ${e.ch.length-6} thay đổi khác</li>`:''}</ul>`}</div>`).join(''):empty(ui.ready?'Chưa có thay đổi nào được ghi lại':'Đang tải…'))+(a.length>r.length?moreBtn:'')},
  hd(){/* Bấm tên khách → xem toàn bộ hóa đơn của khách đó (chủ tiệm yêu cầu 16/12/2026) */
@@ -998,6 +999,7 @@ const L={hang:()=>itemRows(0),kho:()=>itemRows(1),thieu:thieuRows,
 const V={
 hang:()=>bar('Tìm mã, tên hàng…',scanBtn,'kbar'),
 kho:()=>bar('Tìm trong kho…',scanBtn+'<button class="btn p" data-act="new">+ Thêm</button><button class="btn" data-act="rn">Đổi tên hàng loạt</button><button class="btn" data-act="imp">Import / sửa hàng loạt</button><button class="btn" data-act="gdxm">Giá đề xuất</button>','kbar'),
+gdt:()=>bar('Tìm mã, mã thay thế, tên…','<button class="btn" data-act="gdscan" aria-label="Quét mã">'+io(IC.cam)+'</button>','kbar'),
 thieu:()=>bar('Tìm trong hàng cần sửa…','<button class="btn p" data-act="new">+ Thêm</button>','kbar'),
 hd:()=>bar('Tìm số đơn, khách hàng…'),
 log:()=>bar('Tìm trong nhật ký (tên khách, tên hàng, mã…)',`<button class="btn" data-act="logclr" style="flex:none">${ii(IC.trash)}Xóa nhật ký cũ</button>`),
@@ -1111,7 +1113,8 @@ A.logout=async()=>{closeM();const st=$('#st');if(st)st.textContent='Đang thoát
  try{await Promise.race([sb.auth.signOut({scope:'local'}),new Promise(r=>setTimeout(r,3000))])}catch(e){}
  try{Object.keys(localStorage).filter(k=>/^sb-.*-auth-token/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}location.reload()};
 /* Bấm tab chính luôn vào tab con đầu tiên (chủ tiệm yêu cầu 16/12/2026): Đơn hàng → Hóa đơn, Báo cáo → Lợi nhuận, Hệ thống → Kho */
-A.tab=v=>{ui.ncs=null;ui.hc=null;const g=GRP.find(x=>x[0]===v);if(g){ui.sub=g[2][0][0];ui.gs[v]=ui.sub;ui.cc=null}ui.tab=v;ui.nc=null;ui.q='';ui.lim=60;render();scrollTo(0,0)};
+A.hv=v=>{if((ui.hv||'')===v)return;ui.hv=v;ui.q='';ui.lim=60;render();scrollTo(0,0)};
+A.tab=v=>{if(v==='hang')ui.hv='';ui.ncs=null;ui.hc=null;const g=GRP.find(x=>x[0]===v);if(g){ui.sub=g[2][0][0];ui.gs[v]=ui.sub;ui.cc=null}ui.tab=v;ui.nc=null;ui.q='';ui.lim=60;render();scrollTo(0,0)};
 /* Nhóm đơn để gộp: 'du' = khách trả đúng bằng tiền hóa đơn; 'no' = mọi đơn còn lại (thiếu, dư, nợ, chỉ trả tiền…) */
 /* Nhật ký gộp đơn: ghi rõ từng đơn (ngày giờ, tiền đơn, khách trả) và kết quả sau gộp – dựng từ e.snaps nên cả nhật ký cũ cũng hiện đủ (chủ tiệm yêu cầu 16/12/2026) */
 const mrgLines=sn=>{const tg=sn[0],tt=sum(sn,i=>i.total||0),pd=sum(sn,i=>i.paid||0);return {n:sn.length,items:sn.map(i=>`Đơn ${dt(i.ts)}: ${money(i.total||0)}${i.paid?' · khách trả '+money(i.paid):''}${i.note?' · '+i.note:''}`),after:`Sau gộp: ${money(tt)}${pd?' · khách trả '+money(pd):''}`,keep:`giữ lại đơn ${dt(tg.ts)}`}};
@@ -1683,7 +1686,7 @@ async function sampleXlsx(name,sheet,head,ex,w){try{await loadXlsx()}catch(e){re
  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,sheet);
  saveFile(name,new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))}
 A.mauhang=()=>sampleXlsx('mau-import-hang.xlsx','Hàng',['Mã hàng','Tên hàng','Giá gốc','Giá bán','Ghi chú'],['2NDH25400000','Báo số Ex150 (YAMAHA)',120000,147000,''],[16,40,12,12,24]);
-A.maugdx=()=>sampleXlsx('mau-gia-de-xuat.xlsx','Giá đề xuất',['Mã Phụ Tùng','Tên Tiếng Việt','Mã thay thế','Giá bán lẻ sau thuế','Hãng','Giá đề xuất'],['102253890000','Ốc Tăng Xích','2R2F53890000',65000,'Yamaha',60000],[16,36,16,18,12,14]);
+A.maugdx=()=>sampleXlsx('mau-gia-de-xuat.xlsx','Giá đề xuất',['Mã Phụ Tùng','Tên Tiếng Việt','Mã thay thế','Giá đề xuất'],['102253890000','Ốc Tăng Xích','2R2F53890000',60000],[16,36,16,14]);
 
 /* ---- Đổi tên hàng loạt: tìm chữ trong tên hàng → thay bằng chữ khác (xem trước, tích chọn, xác nhận) ---- */
 ui.rn={f:'',r:'',m:'start',off:new Set()};
@@ -1738,12 +1741,12 @@ A.impok=async()=>{const P=ui.impPlan;if(!P)return;ui.impPlan=null;closeM();const
  toast(`Đã cập nhật ${P.upd.length} mã, thêm ${P.add.length} mã`)};
 
 /* ---- Bảng giá đề xuất (bảng gia_de_xuat trên Supabase, tra theo mã khi cần) ---- */
-const GDX=new Map(),GCOLS='ma,ten,ma_tt,gia_le,hang,gia';
+const GDX=new Map(),GCOLS='ma,ten,ma_tt,gia';
 async function gdx(code){const c=String(code||'').trim().toUpperCase();if(!c||!sb)return null;if(GDX.has(c))return GDX.get(c);let r=null;
  try{for(const k of ['ma','ma_tt']){const q=await sb.from('gia_de_xuat').select(GCOLS).eq(k,c).limit(1);if(q.data&&q.data[0]){r=q.data[0];break}}}catch(e){return null}
  GDX.set(c,r);return r}
 async function gdxShow(code,id){const r=await gdx(code),el=$('#gdx');if(!el||ui.mv!==id)return;
- el.innerHTML=r?`<b>${money(r.gia)}</b>${r.hang?' · '+esc(r.hang):''}${r.gia_le?' · Giá lẻ: '+money(r.gia_le):''}${r.ma!==String(code).trim().toUpperCase()?` · theo mã ${esc(r.ma)}`:''}`:'không có'}
+ el.innerHTML=r?`<b>${money(r.gia)}</b>${r.ma!==String(code).trim().toUpperCase()?` · theo mã ${esc(r.ma)}`:''}`:'không có'}
 /* (16/12/2026) Giá đề xuất ở bảng Sửa/Thêm hàng (mẫu C chủ tiệm chọn): chip "Đề xuất …" cạnh nhãn Giá bán (bấm = điền vào Giá bán),
    dòng Lời/Lỗ thêm "cao/thấp hơn đề xuất …". Sửa hàng: tra khi mở; Thêm hàng: tra khi gõ xong mã (ngừng 450ms) hoặc quét mã. Dùng chung bộ nhớ GDX. */
 let fgdT=0;
@@ -1751,19 +1754,36 @@ function fgdx(ms){clearTimeout(fgdT);const el=$('#f_code');if(!el)return;const c
  if(String(ui.fgdC||'')!==code){ui.fgd=null;ui.fgdC=code;fgdPaint()}
  if(code.length<4)return;fgdT=setTimeout(async()=>{const r=await gdx(code),e=$('#f_code');if(!e||e.value.trim()!==code)return;ui.fgd=r;fgdPaint()},ms||0)}
 function fgdPaint(){const c=$('#f_gdx');if(!c)return;const r=ui.fgd;c.hidden=!(r&&r.gia);
- if(r&&r.gia){c.innerHTML='Giá đề xuất: <b>'+money(r.gia)+'</b>';c.title='Giá đề xuất'+(r.hang?' · '+r.hang:'')+(r.gia_le?' · Giá lẻ '+money(r.gia_le):'')+(r.ma!==String(ui.fgdC||'').toUpperCase()?' · theo mã '+r.ma:'')}fgdCmp()}
+ if(r&&r.gia){c.innerHTML='Giá đề xuất: <b>'+money(r.gia)+'</b>';c.title='Giá đề xuất'+(r.ma!==String(ui.fgdC||'').toUpperCase()?' · theo mã '+r.ma:'')}fgdCmp()}
 function fgdCmp(){const e=$('#f_gdcmp');if(!e)return;const r=ui.fgd,p=num(($('#f_price')||{}).value);
  if(!r||!r.gia||!p){e.textContent='';return}const d=p-num(r.gia);
  e.textContent=d===0?' · bằng giá đề xuất':` · ${d>0?'cao':'thấp'} hơn đề xuất ${money(Math.abs(d))}`;e.className='gdcmp '+(d===0?'mu':'wn')}
-A.gdxm=async()=>{M(`<h3>Bảng giá đề xuất</h3><div class="mu" id="gx_st">Đang kiểm tra…</div><p class="mu">Chọn file Excel/CSV có các cột: <b>Mã Phụ Tùng, Tên Tiếng Việt, Mã thay thế, Giá bán lẻ sau thuế, Hãng, Giá đề xuất</b> (bắt buộc có Mã Phụ Tùng và Giá đề xuất). Mã đã có sẽ được cập nhật giá, mã mới được thêm vào. File lớn nên làm trên máy tính.</p><button class="btn sm" data-act="maugdx" style="margin-bottom:6px">${ii(IC.down)}Tải file mẫu</button><input type="file" id="gx_f" accept=".xlsx,.xls,.csv,.txt"><label style="display:flex;gap:6px;align-items:center;color:var(--tx)"><input type="checkbox" id="gx_del" style="width:auto"> Xóa giá đề xuất cũ của sản phẩm không có trong file tải lên</label><div class="mu">Chỉ tick khi file là bảng giá đầy đủ, thay cho bảng cũ. Không tick: giá đề xuất cũ được giữ, chỉ thêm / cập nhật các sản phẩm có trong file.</div><div id="gx_p" style="margin-top:6px;font-weight:600"></div><div class="ac"><button class="btn" data-act="close">Đóng</button><button class="btn p" data-act="gdxup">Tải lên</button></div>`);
+/* (19/12/2026) Tab Giá đề xuất (Hệ thống): tra bảng gia_de_xuat, CHỈ tải khi tìm/quét (không tải cả bảng).
+   Gõ (≥2 ký tự, ngừng 600ms): mã / mã thay thế / tên (ilike, cần gõ có dấu), tối đa 20 dòng ~2 KB, nhớ theo từ khóa (GDQ).
+   Quét (A.gdscan): đúng mã hoặc mã thay thế, 1 dòng (dùng chung gdx/GDX). Không hiện Hãng, Giá bán lẻ (chủ tiệm bỏ). */
+const GDQ=new Map();let gdqT=0;
+const gdHas=c=>c&&scanItem(c)?' <span style="color:var(--ok);font-weight:700">(có hàng)</span>':'';/* mã/mã thay thế có trong kho (khớp đúng mã như quét) */
+const gdRow=r=>`<div class="row"><div class="g"><b>${r.ten?esc(r.ten):'<i class="mu">(chưa có tên)</i>'}</b><small>Mã: ${esc(r.ma)}${gdHas(r.ma)}${r.ma_tt?' · Mã thay thế: '+esc(r.ma_tt)+gdHas(r.ma_tt):''}</small></div><div class="p">${money(r.gia)}</div></div>`;
+function gdtRows(){if(!sb)return empty('Chưa kết nối');const q=ui.q.trim(),re=()=>{if(lk()==='gdt'&&ui.q.trim()===q)renderList()};
+ if(ui.gsc&&ui.gsc===q){const c=q.toUpperCase();if(ui.gse===c)return empty('Lỗi tải giá đề xuất');if(!GDX.has(c)){gdx(q).then(()=>{if(!GDX.has(c))ui.gse=c;re()});return empty('Đang tìm…')}const r=GDX.get(c);return r?gdRow(r):empty('Không có giá đề xuất cho mã '+esc(q))}
+ const t=q.replace(/[%_,()"\\*:]/g,'_'),k=t.toLowerCase();if(t.length<2)return '';
+ if(!GDQ.has(k)){clearTimeout(gdqT);gdqT=setTimeout(async()=>{if(ui.q.trim()!==q)return;
+   const c=t.replace(/[\s-]+/g,''),f=[`ma.ilike."%${t}%"`,`ma_tt.ilike."%${t}%"`,`ten.ilike."%${t}%"`];if(c&&c!==t)f.push(`ma.ilike."%${c}%"`,`ma_tt.ilike."%${c}%"`);
+   try{const r=await sb.from('gia_de_xuat').select(GCOLS).or(f.join(',')).limit(20);if(r.error)throw r.error;const T=c.toUpperCase();
+    GDQ.set(k,(r.data||[]).sort((a,b)=>((b.ma===T||b.ma_tt===T)-(a.ma===T||a.ma_tt===T))))}catch(e){GDQ.set(k,null)}
+   re();if(GDQ.get(k)===null)GDQ.delete(k)},600);return empty('Đang tìm…')}
+ const a=GDQ.get(k);if(!a)return empty('Lỗi tải giá đề xuất');if(!a.length)return empty('Không tìm thấy');
+ return `<div class="mu" style="margin:0 2px 4px">${a.length>=20?'20 kết quả đầu':a.length+' kết quả'}</div>`+a.map(gdRow).join('')}
+A.gdscan=()=>scanModal(txt=>{closeM();ui.q=String(txt||'').trim();ui.gsc=ui.q;ui.gse=null;render()},'close');
+A.gdxm=async()=>{M(`<h3>Bảng giá đề xuất</h3><div class="mu" id="gx_st">Đang kiểm tra…</div><p class="mu">Chọn file Excel/CSV có các cột: <b>Mã Phụ Tùng, Tên Tiếng Việt, Mã thay thế, Giá đề xuất</b> (bắt buộc có Mã Phụ Tùng và Giá đề xuất). Mã đã có sẽ được cập nhật giá, mã mới được thêm vào. File lớn nên làm trên máy tính.</p><button class="btn sm" data-act="maugdx" style="margin-bottom:6px">${ii(IC.down)}Tải file mẫu</button><input type="file" id="gx_f" accept=".xlsx,.xls,.csv,.txt"><label style="display:flex;gap:6px;align-items:center;color:var(--tx)"><input type="checkbox" id="gx_del" style="width:auto"> Xóa giá đề xuất cũ của sản phẩm không có trong file tải lên</label><div class="mu">Chỉ tick khi file là bảng giá đầy đủ, thay cho bảng cũ. Không tick: giá đề xuất cũ được giữ, chỉ thêm / cập nhật các sản phẩm có trong file.</div><div id="gx_p" style="margin-top:6px;font-weight:600"></div><div class="ac"><button class="btn" data-act="close">Đóng</button><button class="btn p" data-act="gdxup">Tải lên</button></div>`);
  try{const c=await sb.from('gia_de_xuat').select('ma',{count:'exact',head:true}),l=await sb.from('gia_de_xuat').select('updated_at').order('updated_at',{ascending:false}).limit(1),e=$('#gx_st');
   if(e)e.textContent=`Đang có ${(c.count||0).toLocaleString('vi-VN')} mã`+(l.data&&l.data[0]?` · cập nhật lần cuối ${dt(l.data[0].updated_at)}`:'')}catch(x){}};
 A.gdxup=async()=>{const f=$('#gx_f').files[0],del=$('#gx_del').checked,P=$('#gx_p'),say=t=>{if(P)P.textContent=t};if(!f)return toast('Chọn file trước');
  let rows;try{say('Đang đọc file…');rows=await readRows(f)}catch(e){return say('Không đọc được file: '+(e&&e.message||''))}
- const m=mapCols(rows,{ma:['ma phu tung','ma','ma hang'],ten:['ten tieng viet','ten','ten hang'],ma_tt:['ma thay the'],gia_le:['gia ban le sau thue','gia ban le','gia le'],hang:['hang','hang sx'],gia:['gia de xuat','gia ban de xuat']});
+ const m=mapCols(rows,{ma:['ma phu tung','ma','ma hang'],ten:['ten tieng viet','ten','ten hang'],ma_tt:['ma thay the'],gia:['gia de xuat','gia ban de xuat']});
  if(!m||m.ix.ma<0||m.ix.gia<0)return say('Không thấy cột "Mã Phụ Tùng" hoặc "Giá đề xuất"');
  const now=new Date().toISOString(),mp=new Map(),g=(r,k)=>m.ix[k]>=0?cellStr(r[m.ix[k]]):'';
- for(const r of rows.slice(m.start)){const ma=g(r,'ma').toUpperCase();if(!ma)continue;mp.set(ma,{ma,ten:g(r,'ten')||null,ma_tt:g(r,'ma_tt').toUpperCase()||null,gia_le:num(g(r,'gia_le'))||null,hang:g(r,'hang')||null,gia:num(g(r,'gia')),updated_at:now})}
+ for(const r of rows.slice(m.start)){const ma=g(r,'ma').toUpperCase();if(!ma)continue;mp.set(ma,{ma,ten:g(r,'ten')||null,ma_tt:g(r,'ma_tt').toUpperCase()||null,gia:num(g(r,'gia')),updated_at:now})}
  const all=[...mp.values()];if(!all.length)return say('File không có dòng nào');
  for(let i=0;i<all.length;i+=2000){const q=await sb.from('gia_de_xuat').upsert(all.slice(i,i+2000));if(q.error)return say('Lỗi tải lên: '+q.error.message);say(`Đang tải lên ${Math.min(i+2000,all.length).toLocaleString('vi-VN')} / ${all.length.toLocaleString('vi-VN')} mã…`)}
  if(del){say('Đang xóa giá đề xuất cũ…');const q=await sb.from('gia_de_xuat').delete().lt('updated_at',now);if(q.error)return say('Lỗi xóa giá đề xuất cũ: '+q.error.message)}
