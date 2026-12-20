@@ -1316,9 +1316,8 @@ function nhPv(){const id=ui.nh,i=id&&IDX.get(id),e=$('#nh_pv');if(!i||!e)return;
 A.nh=id=>{const i=IDX.get(id);if(!i)return;ui.nh=id;const E=esc(id),ln=i.ln;
  M(`<h3>Nhập hàng</h3><div class="mu"><b style="color:var(--tx)">${esc(i.name)}</b> · ${esc(i.code)}</div>
 <div class="mu" style="margin-top:6px">Giá gốc hiện tại: <b style="color:var(--tx)">${i.cost?money(i.cost):'(chưa có)'}</b> · Giá bán: <b style="color:var(--tx)">${money(i.price)}</b>${ln?`<br>Lần nhập trước: <b style="color:var(--tx)">${money(ln.p)}</b> (${nhD(ln.ts)})`:''}</div>
-<label>Giá nhập (1 cái)</label><input id="nh_p" data-ip="1" inputmode="numeric" autocomplete="off" oninput="nhPv()">
+<label>Giá nhập (1 cái)</label><div style="display:flex;align-items:center;gap:6px"><input id="nh_p" data-ip="1" inputmode="numeric" autocomplete="off" oninput="nhPv()" style="flex:1;min-width:0"><button type="button" class="ixt" data-act="nhx" aria-label="Hiện thêm" aria-expanded="false" style="margin:0">${io(IC.chD)}</button></div>
 <div id="nh_pv" class="mu" style="margin-top:6px;font-size:14px"></div>
-<div style="display:flex;justify-content:flex-end"><button type="button" class="ixt" data-act="nhx" aria-label="Hiện thêm" aria-expanded="false">${io(IC.chD)}</button></div>
 <div id="nh_x" hidden><label>Số lượng <small>· không bắt buộc</small></label><input id="nh_q" inputmode="numeric" autocomplete="off">
 <label>Nhà cung cấp <small>· không bắt buộc</small></label><input id="nh_n" list="nh_dl" autocomplete="off"><datalist id="nh_dl">${NCC.map(n=>`<option value="${esc(n)}">`).join('')}</datalist></div>
 <div class="mf"><button class="btn" data-act="close">Quay lại</button><button class="btn p main" data-act="nhok" data-v="${E}">${ico(IC.save)} Lưu</button></div>
