@@ -419,7 +419,7 @@ html.ptr-on,html.ptr-on body{overscroll-behavior-y:contain}
 .rnr{display:flex!important;gap:10px;align-items:flex-start;padding:7px 2px;border-bottom:1px solid var(--bd);margin:0!important;color:var(--tx)!important;font-size:13px!important;cursor:pointer}
 .rnr input{width:20px!important;height:20px;flex:none;margin-top:2px}
 .rnr s{display:block;color:var(--mu);font-size:12px}.rnr b{display:block}
-.g small.knote{display:block;color:var(--wn);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.g small.ked{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--tx);opacity:.85;white-space:normal}.g small.knote{display:block;color:var(--wn);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 #prt{display:none}
 @media print{@page{size:72mm auto;margin:0}html,body{margin:0!important;padding:0!important;background:#fff!important}body::before{display:none!important}body>*:not(#prt){display:none!important}#prt{display:block!important}#prt img{width:72mm;display:block}}
 #toast{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);width:max-content;max-width:calc(100vw - 32px);text-align:center;z-index:30;font-size:13.5px;opacity:0;transition:opacity .2s;pointer-events:none}
@@ -953,7 +953,13 @@ const mkTag=(i,ed)=>{const c=num(i.cost),p=num(i.price);if(!c||!p)return '';cons
 /* (16/12/2026) Tab Kho: lọc Mới tạo / Mới sửa gần đây theo lịch sử món (hist: 'Tạo hàng…' = lúc tạo; lần ghi khác = lúc sửa) */
 const khRow=(i,tm,ed,x)=>`<div class="row kh" data-act="edit" data-v="${esc(i.id)}"><div class="g"><b>${esc(i.name)}</b><small>${esc(i.code)}${tm?` · <span class="ktm">${tm}</span>`:''}</small>${x||''}${i.note?`<small class="knote">${ii(IC.note)}${esc(String(i.note).replace(/\s*\n\s*/g,' · '))}</small>`:''}</div><span class="kq kc" data-act="kq" data-v="${esc(i.id)},cost">${i.cost?fmt(i.cost):'—'}</span><span class="kq kb">${fmt(i.price)}${mkTag(i)}</span>${ed?`<button class="btn knh" data-act="khs" data-v="${esc(i.id)}" title="Xem chi tiết sửa" aria-label="Xem chi tiết sửa">${io(IC.hist)}</button>`:tm||x?'<span class="knh"></span>':`<button class="btn knh" data-act="nh" data-v="${esc(i.id)}" title="Nhập hàng" aria-label="Nhập hàng">${io(IC.nhap)}</button>`}</div>`;
 const itCre=i=>{const h=(i.hist||[]).find(x=>(x.ch||[]).some(c=>/^Tạo hàng/.test(c)));return h?h.ts:0};
-const itEd=i=>{const H=i.hist||[];for(let k=H.length-1;k>=0;k--){const x=H[k];if(!(x.ch||[]).some(c=>/^Tạo hàng/.test(c)))return x.ts||0}return 0};
+/* (20/12/2026) Mới sửa gần đây: lọc theo loại sửa (ui.ked) + dòng ghi thay đổi lần đó dưới mã (.ked). Loại lấy từ chữ đầu dòng hist (IF, "Nhập hàng:"/"(nhập hàng …)") */
+const EDK=[['','Tất cả'],['nh','Giá nhập'],['cost','Giá gốc'],['price','Giá bán'],['name','Tên hàng'],['code','Mã hàng'],['note','Ghi chú'],['x','Khác']];
+const edKind=c=>{const s=String(c),k=[];if(/^Nhập hàng:|\((sửa )?nhập hàng/.test(s))k.push('nh');const m=IF.find(([,l])=>s.startsWith(l+':'));if(m)k.push(m[0]);if(!k.length)k.push('x');return k};
+const edLast=(i,k)=>{const H=i.hist||[];for(let j=H.length-1;j>=0;j--){const x=H[j],ch=x.ch||[];if(ch.some(c=>/^Tạo hàng/.test(c)))continue;const L=k?ch.filter(c=>edKind(c).includes(k)):ch;if(!k||L.length)return [x.ts||0,L]}return null};
+const itEd=i=>{const r=edLast(i,ui.ked);return r?r[0]:0};
+const edTag=i=>{const r=edLast(i,ui.ked);return r&&r[1].length?`<small class="ked">${esc(r[1].map(c=>String(c).replace(/\s*\n\s*/g,' ')).join(' · '))}</small>`:''};
+const kedChips=()=>`<div class="chips wrap">${EDK.map(([k,n])=>`<button class="btn chip sm${(ui.ked||'')===k?' on':''}" data-act="ked" data-v="${k}">${n}</button>`).join('')}</div>`;
 const kfChips=()=>`<div class="chips wrap">${[['','Tất cả'],['new','Mới tạo gần đây'],['ed','Mới sửa gần đây'],['gb','Giá bán đổi']].map(([k,n])=>`<button class="btn chip${(ui.kf||'')===k?' on':''}" data-act="kf" data-v="${k}">${n}</button>`).join('')}</div>`;
 /* (20/12/2026) Giá bán đổi: như mục 'gb' tab Cần sửa (sold3), mới bán nhất ở trên; bấm dòng → Sửa hàng có sẵn gợi ý đổi giá */
 const itGb=i=>i.code&&sold3(i,1)?(s3Map().get(i.code).t0||1):0;
@@ -961,8 +967,8 @@ const itGb=i=>i.code&&sold3(i,1)?(s3Map().get(i.code).t0||1):0;
 const gbUp=i=>sold3(i,1)>num(i.price);
 const gbTag=(i,t)=>`<span class="iss"><span class="${gbUp(i)?'up':''}">Bán gần đây ${fmt(sold3(i,1))}</span>${prT(i)>t?GNW:''}</span>`;
 function khoRecent(){const G=ui.kf==='gb',f=ui.kf==='new'?itCre:G?itGb:itEd,tk=phr(ui.q),all=[];for(const i of S.items){const t=f(i);if(t&&hit(NS.get(i.id)||'',tk))all.push([i,t])}all.sort((a,b)=>b[1]-a[1]);
- const out=all.slice(0,ui.lim);if(!all.length)return kfChips()+empty(ui.kf==='new'?'Chưa có hàng nào mới tạo':G?'Không có hàng nào đổi giá bán':'Chưa có hàng nào được sửa');
- return kfChips()+`<div class="mu" style="margin:0 2px 4px">${all.length.toLocaleString('vi-VN')} mặt hàng ${ui.kf==='new'?'đã tạo':G?'giá bán đổi':'đã sửa'} · mới nhất ở trên</div><div class="khh"><span>Mặt hàng</span><span>Giá gốc</span><span>Giá bán</span><span></span></div>`+out.map(([i,t])=>khRow(i,G?'':(ui.kf==='new'?'Tạo ':'Sửa ')+dt(t),ui.kf==='ed',G?gbTag(i,t):'')).join('')+(all.length>out.length?moreBtn:'')}
+ const E=ui.kf==='ed',kc=kfChips()+(E?kedChips():''),out=all.slice(0,ui.lim);if(!all.length)return kc+empty(ui.kf==='new'?'Chưa có hàng nào mới tạo':G?'Không có hàng nào đổi giá bán':'Chưa có hàng nào được sửa');
+ return kc+`<div class="mu" style="margin:0 2px 4px">${all.length.toLocaleString('vi-VN')} mặt hàng ${ui.kf==='new'?'đã tạo':G?'giá bán đổi':'đã sửa'} · mới nhất ở trên</div><div class="khh"><span>Mặt hàng</span><span>Giá gốc</span><span>Giá bán</span><span></span></div>`+out.map(([i,t])=>khRow(i,G?'':(ui.kf==='new'?'Tạo ':'Sửa ')+dt(t),E,G?gbTag(i,t):E?edTag(i):'')).join('')+(all.length>out.length?moreBtn:'')}
 function itemRows(kho){
  if(kho&&ui.kf&&S.items.length)return khoRecent();
  if(!S.items.length)return ui.ready?empty('Chưa có hàng. Vào <b>Hệ thống → Kho</b> để thêm/import.'):empty('Đang tải…');
@@ -1258,7 +1264,7 @@ A.ksok=async()=>{if(ui.cd!=='ks'){ui.cd='ks';return A.ksgo()}ui.cd=null;const k=
 A.grp=k=>{const g=GRP.find(x=>x[0]===k);if(g)A.sub(g[2][0][0])};
 A.sub=v=>{const tb=tabOf(v);if(ui.sub===v&&ui.tab===tb&&!ui.nc&&!ui.cc&&!ui.ncs&&!ui.hc)return;ui.ncs=null;ui.hc=null;ui.hf='';ui.gs[tb]=v;ui.tab=tb;ui.sub=v;ui.nc=null;ui.cc=null;ui.q='';ui.lim=60;render();scrollTo(0,0);const m=$('#main');m.classList.remove('fin');void m.offsetWidth;m.classList.add('fin')};
 A.lmore=()=>{ui.lim+=60;renderList()};
-A.kf=v=>{ui.kf=v||'';ui.lim=60;renderList()};
+A.kf=v=>{ui.kf=v||'';ui.ked='';ui.lim=60;renderList()};A.ked=v=>{ui.ked=v||'';ui.lim=60;renderList()};
 A.logopen=id=>{const e=S.log.find(x=>x.id===id);if(!e)return;if(e.k==='ncc'){A.sub('ncc');ui.ncs=e.ref;render();return}e.k==='inv'?A.inv(e.ref):A.view(e.ref)};
 /* Hoàn lại thao tác gộp đơn: đưa đơn được gộp vào về như cũ và tạo lại các đơn đã xóa */
 A.logundo=id=>{const e=S.log.find(x=>x.id===id);if(!e||!e.snaps||e.restored)return;if(ui.cd!=='u'+id){ui.cd='u'+id;return renderList()}ui.cd=null;
