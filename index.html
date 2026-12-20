@@ -1615,7 +1615,7 @@ A.chk=()=>{const c=$('#f_code'),n=$('#f_name'),sv=$('.mb [data-act=saveitem]');i
 /* Nút Lưu ở bảng Sửa/Thêm hàng: mờ khi chưa có gì thay đổi, thiếu mã/tên hoặc bị trùng */
 A.fdirty=()=>{const sv=$('.mb [data-act=saveitem]');if(!sv)return;const g=k=>(($('#f_'+k)||{}).value||'').trim(),old=sv.dataset.v,code=g('code'),nm=g('name');
  const dup=(code&&slug(code)!==old&&IDX.has(slug(code)))||(nm&&S.items.some(x=>x.id!==(old||slug(code))&&nrm(x.name)===nrm(nm)));
- let ok=!!(code&&nm)&&!dup;if(ok&&old){const o=IDX.get(old)||{};ok=itemDiff(o,{code,name:nm,cost:num(g('cost')),price:num(g('price')),note:g('note')}).length>0}
+ let ok=!!(code&&nm)&&!dup;if(ok&&old){const o=IDX.get(old)||{};ok=itemDiff(o,{code,name:nm,cost:num(g('cost')),price:num(g('price')),note:g('note')}).length>0||(ui.xm==='pct'?'pct':'amt')!==(o.xm==='pct'?'pct':'amt')}
  sv.disabled=!ok};
 /* Bấm dòng đỏ "Mã hàng này đã có" → mở Sửa hàng của món đó (16/12/2026) */
 A.dupedit=id=>{if(IDX.has(id))A.edit(id)};
