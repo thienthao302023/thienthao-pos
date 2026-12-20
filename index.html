@@ -1638,15 +1638,16 @@ function nyBox(i,nh){const y={p:ui.nyP,...(ui.nyMem||{})},r=(l,inp)=>`<div class
  return `<div class="nyp" id="nyp"${ui.ny&&!nh?'':' hidden'}><div class="mh"><h4>Tính từ giá niêm yết</h4><button class="btn nyc" data-act="nyclr" aria-label="Xóa các số đã nhập" title="Xóa các số đã nhập ở bảng này">${io(IC.eras)}<span>Xóa số</span></button></div>
 ${r('Giá niêm yết',`<div class="nyi"><input id="ny_p" inputmode="numeric" placeholder="0" value="${y.p?fmt(y.p):''}"><i>đ</i></div>`)}
 ${r('% chiết khấu cho tôi',`<div class="nyi"><input id="ny_ck" inputmode="decimal" placeholder="0" value="${esc(y.ck??'')}"><i>%</i></div>`)}
-${r('Giá gốc <small>(niêm yết − chiết khấu)</small>',`<div class="nyv nyg"><b id="ny_g">—</b><button class="btn" data-act="nygoc" id="ny_bg" disabled>${io(IC.toL)}${nh?'Giá nhập':'Giá gốc'}</button></div>`)}${nh?`<div class="nyx">% chiết khấu được nhớ tạm đến khi thoát app.</div></div>`:`<div class="nysp"></div>
+${r('Giá gốc <small>(niêm yết − chiết khấu)</small>',`<div class="nyv nyg"><b id="ny_g">—</b><button class="btn" data-act="nygoc" id="ny_bg" disabled>${io(IC.toL)}${nh?'Giá nhập':'Giá gốc'}</button></div>`)}<div class="nysp"></div>
 ${r('% tăng so với giá niêm yết',`<div class="nyi"><input id="ny_t" inputmode="decimal" placeholder="0" value="${esc(y.t??'')}"><i>%</i></div>`)}
 ${r('Giá sau % tăng <small>(niêm yết + % tăng)</small>',`<div class="nyv"><b id="ny_s">—</b></div>`)}
-${r('% tăng so với giá gốc <small>(để giá gốc thành giá sau % tăng)</small>',`<div class="nyv nyg"><b id="ny_pc">—</b><button class="btn" data-act="nypct" id="ny_bp" disabled>${io(IC.toL)}Cộng thêm %</button></div>`)}
-<div class="nyx">Các giá làm tròn 500đ. % chiết khấu và % tăng được nhớ tạm đến khi thoát app.</div></div>`}`}
+${r('% tăng so với giá gốc <small>(để giá gốc thành giá sau % tăng)</small>',`<div class="nyv${nh?'':' nyg'}"><b id="ny_pc">—</b>${nh?'':`<button class="btn" data-act="nypct" id="ny_bp" disabled>${io(IC.toL)}Cộng thêm %</button>`}</div>`)}
+<div class="nyx">Các giá làm tròn 500đ. % chiết khấu và % tăng được nhớ tạm đến khi thoát app.</div></div>`}
 const nyPf=v=>parseFloat(String(v??'').trim().replace(',','.'))||0,nyR5=x=>Math.round(x/500)*500;
-function nyCalc(){if(!$('#ny_p'))return;const n=num($('#ny_p').value),ck=nyPf($('#ny_ck').value),t=nyPf(($('#ny_t')||{}).value),G=n?Math.round(n*(1-ck/100)):0,S=n?nyR5(n*(1+t/100)):0,P=G&&S?r2((S/G-1)*100):null;ui.nyv={G,P};
- $('#ny_g').textContent=G?money(G):'—';$('#ny_bg').disabled=!G;if(!$('#ny_t')){const lc=num(($('#nh_p')||{}).value);$('#ny_g').classList.toggle('nylo',!!(G&&lc&&G<lc));return}/* bảng Nhập hàng: chỉ phần giá gốc, so với ô Giá nhập */
- $('#ny_s').textContent=S?money(S):'—';$('#ny_pc').textContent=P!=null?(P>=0?'+':'')+pcs(P)+'%':'—';$('#ny_bp').disabled=P==null;
+function nyCalc(){if(!$('#ny_p'))return;const n=num($('#ny_p').value),ck=nyPf($('#ny_ck').value),t=nyPf($('#ny_t').value),G=n?Math.round(n*(1-ck/100)):0,S=n?nyR5(n*(1+t/100)):0,P=G&&S?r2((S/G-1)*100):null;ui.nyv={G,P};
+ $('#ny_g').textContent=G?money(G):'—';$('#ny_s').textContent=S?money(S):'—';$('#ny_pc').textContent=P!=null?(P>=0?'+':'')+pcs(P)+'%':'—';$('#ny_bg').disabled=!G;
+ if(!$('#ny_bp')){const lc=num(($('#nh_p')||{}).value);$('#ny_g').classList.toggle('nylo',!!(G&&lc&&G<lc));return}/* bảng Nhập hàng: không có nút Cộng thêm %, giá gốc so với ô Giá nhập */
+ $('#ny_bp').disabled=P==null;
  /* chữ đỏ khi thấp hơn ô tương ứng bên trái (chủ tiệm yêu cầu 16/12/2026): giá gốc ↔ Giá gốc, sau tăng ↔ Giá bán, % ↔ % lời hiện tại */
  const lc=num(($('#f_cost')||{}).value),lp=num(($('#f_price')||{}).value),lo=(id,on)=>$('#'+id).classList.toggle('nylo',!!on);
  lo('ny_g',G&&lc&&G<lc);lo('ny_s',S&&lp&&S<lp);lo('ny_pc',P!=null&&lc&&lp&&P<r2((lp/lc-1)*100))}
