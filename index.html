@@ -1308,10 +1308,11 @@ const nhD=t=>{const d=vd(t);return p2(d.getUTCDate())+'/'+p2(d.getUTCMonth()+1)+
 const nhCost=(c,prev,p)=>!c||p>=c?p:prev&&prev<c?Math.max(prev,p):c;
 let NCC=[];try{NCC=JSON.parse(localStorage.getItem('tt_ncc')||'[]')}catch(e){}
 function nhPv(){const id=ui.nh,i=id&&IDX.get(id),e=$('#nh_pv');if(!i||!e)return;const c=num(i.cost),p=num(($('#nh_p')||{}).value),prev=i.ln&&i.ln.p;
- if(!p){e.innerHTML='';return}const nc=nhCost(c,prev,p);
+ if(!p){e.innerHTML='';return}const nc=nhCost(c,prev,p),np=nc!==c?num(keepMk(i,nc).price||i.price):num(i.price);
  e.innerHTML=nc!==c?`Giá gốc sẽ đổi: <b>${c?money(c):'(chưa có)'}</b> → <b style="color:var(--tx)">${money(nc)}</b>`+(p<c?' <small>(2 lần liên tiếp nhập thấp hơn, lấy giá cao hơn)</small>':'')
   :`Giữ giá gốc <b style="color:var(--tx)">${money(c)}</b> <small>· giá nhập thấp hơn lần đầu, chỉ ghi lại. Lần sau vẫn nhập thấp hơn thì mới đổi.</small>`;
- if(nc>num(i.price)&&num(i.price))e.innerHTML+=`<div style="color:var(--bad);margin-top:4px">Giá bán ${money(i.price)} sẽ thấp hơn giá gốc mới</div>`}
+ if(np!==num(i.price))e.innerHTML+=`<br>Giá bán sẽ đổi: <b>${money(i.price)}</b> → <b style="color:var(--tx)">${money(np)}</b> ${mkTag({...i,cost:nc,price:np})}`;
+ if(nc>np&&np)e.innerHTML+=`<div style="color:var(--bad);margin-top:4px">Giá bán ${money(np)} sẽ thấp hơn giá gốc mới</div>`}
 A.nh=id=>{const i=IDX.get(id);if(!i)return;ui.nh=id;const E=esc(id),ln=i.ln;
  M(`<h3>Nhập hàng</h3><div class="mu"><b style="color:var(--tx)">${esc(i.name)}</b> · ${esc(i.code)}</div>
 <div class="mu" style="margin-top:6px">Giá gốc hiện tại: <b style="color:var(--tx)">${i.cost?money(i.cost):'(chưa có)'}</b> · Giá bán: <b style="color:var(--tx)">${money(i.price)}</b>${ln?`<br>Lần nhập trước: <b style="color:var(--tx)">${money(ln.p)}</b> (${nhD(ln.ts)})`:''}</div>
@@ -1338,11 +1339,11 @@ A.nhok=id=>{const force=ui.nhF;ui.nhF=0;const i=IDX.get(id);if(!i)return;let p,q
   rec={id:id+'.'+ts.toString(36)+Math.random().toString(36).slice(2,5),item:id,code:i.code,ts,p,q:q||null,ncc:ncc||null,c0:c,c1:nc,by:ui.me||''};
  if(DB)DB.collection('nh').doc(rec.id).set(rec).catch(wer);
  const nd={...i,ln:{p,ts}};
- if(nc!==c){nd.cost=nc;const ch=itemDiff(i,nd).map(x=>x+' (nhập hàng '+money(p)+')');nd.hist=addHist(i,ch);logAct({k:'it',ref:id,name:i.name,ch})}
+ if(nc!==c){nd.cost=nc;Object.assign(nd,keepMk(i,nc));const ch=itemDiff(i,nd).map(x=>x+' (nhập hàng '+money(p)+')');nd.hist=addHist(i,ch);logAct({k:'it',ref:id,name:i.name,ch})}
  putItem(nd);
  if(ncc){NCC=[ncc,...NCC.filter(x=>x!==ncc)].slice(0,20);try{localStorage.setItem('tt_ncc',JSON.stringify(NCC))}catch(e){}}
- const msg=nc!==c?`Đã nhập · giá gốc ${money(c)} → ${money(nc)}`:`Đã nhập · giữ giá gốc ${money(c)}`;
- if(num(i.price)&&nc>num(i.price)){ui.nh=null;return M(`<h3>Giá bán thấp hơn giá gốc</h3><p><b>${esc(i.name)}</b><br>Giá gốc mới: <b>${money(nc)}</b><br>Giá bán hiện tại: <b>${money(i.price)}</b></p><p>Bạn có muốn sửa giá bán không?</p><div class="ac"><button class="btn" data-act="close">Để sau</button><button class="btn p" data-act="edit" data-v="${esc(id)}">Sửa giá bán</button></div>`)}
+ const msg=nc!==c?`Đã nhập · giá gốc ${money(c)} → ${money(nc)}`+(num(nd.price)!==num(i.price)?` · giá bán ${money(i.price)} → ${money(nd.price)}`:''):`Đã nhập · giữ giá gốc ${money(c)}`;
+ if(num(nd.price)&&nc>num(nd.price)){ui.nh=null;return M(`<h3>Giá bán thấp hơn giá gốc</h3><p><b>${esc(i.name)}</b><br>Giá gốc mới: <b>${money(nc)}</b><br>Giá bán hiện tại: <b>${money(nd.price)}</b></p><p>Bạn có muốn sửa giá bán không?</p><div class="ac"><button class="btn" data-act="close">Để sau</button><button class="btn p" data-act="edit" data-v="${esc(id)}">Sửa giá bán</button></div>`)}
  ui.nh=null;closeM();toast(msg)};
 
 A.hs=v=>{ui.hs=ui.hs===v?null:v;const id=v.slice(2);v[0]==='i'?A.inv(id):A.view(id,true)};
