@@ -1695,9 +1695,9 @@ ${r('% tăng so với giá gốc <small>(để giá gốc thành giá sau % tăn
 const nyPf=v=>parseFloat(String(v??'').trim().replace(',','.'))||0,nyR5=x=>Math.round(x/500)*500;
 function nyCalc(){if(!$('#ny_p'))return;const n=num($('#ny_p').value),ck=nyPf($('#ny_ck').value),t=nyPf($('#ny_t').value),G=n?Math.round(n*(1-ck/100)):0,S=n?nyR5(n*(1+t/100)):0,P=G&&S?r2((S/G-1)*100):null;ui.nyv={G,P};
  $('#ny_g').textContent=G?money(G):'—';$('#ny_s').textContent=S?money(S):'—';$('#ny_pc').textContent=P!=null?(P>=0?'+':'')+pcs(P)+'%':'—';$('#ny_bg').disabled=!G;$('#ny_bp').disabled=P==null;
- if($('#nh_p')){const lc=num($('#nh_p').value);$('#ny_g').classList.toggle('nylo',!!(G&&lc&&G<lc));return}/* bảng Nhập hàng: giá gốc so với ô Giá nhập */
  /* chữ đỏ khi thấp hơn ô tương ứng bên trái (chủ tiệm yêu cầu 16/12/2026): giá gốc ↔ Giá gốc, sau tăng ↔ Giá bán, % ↔ % lời hiện tại */
- const lc=num(($('#f_cost')||{}).value),lp=num(($('#f_price')||{}).value),lo=(id,on)=>$('#'+id).classList.toggle('nylo',!!on);
+ /* bảng Nhập hàng: "Giá gốc" = ô Giá nhập (trống thì giá gốc hiện tại), "Giá bán" = giá bán hiện tại của món */
+ const ni=$('#nh_p')&&IDX.get(ui.nh),lc=ni?num($('#nh_p').value)||num(ni.cost):num(($('#f_cost')||{}).value),lp=ni?num(ni.price):num(($('#f_price')||{}).value),lo=(id,on)=>$('#'+id).classList.toggle('nylo',!!on);
  lo('ny_g',G&&lc&&G<lc);lo('ny_s',S&&lp&&S<lp);lo('ny_pc',P!=null&&lc&&lp&&P<r2((lp/lc-1)*100))}
 function nyFit(){const m=$('#modal .mb'),b=$('#nyp');if(!m||!b)return;const o=!b.hidden;m.classList.toggle('nyo',o);m.classList.toggle('nyn',o&&m.clientWidth<640)}
 addEventListener('resize',nyFit);
