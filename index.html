@@ -1328,7 +1328,7 @@ function nhPv(){const id=ui.nh,i=id&&IDX.get(id),e=$('#nh_pv');if(!i||!e)return;
  if(np!==num(i.price))e.innerHTML+=`<br>Giá bán sẽ đổi: <b>${money(i.price)}</b> → <b style="color:var(--tx)">${money(np)}</b> ${mkTag({...i,cost:nc,price:np})}`;
  if(nc>np&&np)e.innerHTML+=`<div style="color:var(--bad);margin-top:4px">Giá bán ${money(np)} sẽ thấp hơn giá gốc mới</div>`}
 A.nh=id=>{const i=IDX.get(id);if(!i)return;ui.nh=id;ui.nyP='';const E=esc(id),ln=i.ln;
- M(`<div class="fbk"><div class="fpl"><div class="mh"><h3>Nhập hàng</h3><button class="btn nyb" data-act="nytog" aria-label="Tính từ giá niêm yết" title="Tính từ giá niêm yết">${io(IC.chR)}</button></div><div class="mu"><b style="color:var(--tx)">${esc(i.name)}</b> · ${esc(i.code)}</div>
+ M(`<div class="fbk"><div class="fpl"><div class="mh"><h3>Nhập hàng</h3><button class="btn nyb${ui.ny?' on':''}" data-act="nytog" aria-label="Tính từ giá niêm yết" title="Tính từ giá niêm yết">${io(ui.ny?IC.chL:IC.chR)}</button></div><div class="mu"><b style="color:var(--tx)">${esc(i.name)}</b> · ${esc(i.code)}</div>
 <div class="mu" style="margin-top:6px">Giá gốc hiện tại: <b style="color:var(--tx)">${i.cost?money(i.cost):'(chưa có)'}</b> · Giá bán: <b style="color:var(--tx)">${money(i.price)}</b>${ln?`<br>Lần nhập trước: <b style="color:var(--tx)">${money(ln.p)}</b> (${nhD(ln.ts)})`:''}</div>
 <label>Giá nhập (1 cái)</label><div style="display:flex;align-items:center;gap:6px"><input id="nh_p" data-ip="1" inputmode="numeric" autocomplete="off" oninput="nhPv();nyCalc()" style="flex:1;min-width:0"><button type="button" class="ixt" data-act="nhx" aria-label="Hiện thêm" aria-expanded="false" style="margin:0">${io(IC.chD)}</button></div>
 <div id="nh_pv" class="mu" style="margin-top:6px;font-size:14px"></div>
@@ -1635,7 +1635,7 @@ A.new=()=>{ui.nyP='';form({})};
    Giá gốc = niêm yết × (1 − %CK cho tôi); Giá sau % tăng = niêm yết × (1 + %tăng); % tăng so với giá gốc = sau tăng / giá gốc − 1.
    KHÔNG lưu Supabase: chỉ nhớ tạm %CK + %tăng trong phiên (ui.nyMem, mất khi tải lại/thoát app); giá niêm yết chỉ giữ trong bảng đang mở (ui.nyP). (Phần CK cho thợ đã làm thử rồi bỏ 16/12/2026: thêm 2 ô giữa "Giá sau % tăng" và "% so giá gốc": %CK thợ, T = sau tăng × (1 − %CK thợ); khi đó % so giá gốc = T / giá gốc − 1.) */
 function nyBox(i,nh){const y={p:ui.nyP,...(ui.nyMem||{})},r=(l,inp)=>`<div class="nyr"><span>${l}</span>${inp}</div>`;
- return `<div class="nyp" id="nyp"${ui.ny&&!nh?'':' hidden'}><div class="mh"><h4>Tính từ giá niêm yết</h4><button class="btn nyc" data-act="nyclr" aria-label="Xóa các số đã nhập" title="Xóa các số đã nhập ở bảng này">${io(IC.eras)}<span>Xóa số</span></button></div>
+ return `<div class="nyp" id="nyp"${ui.ny?'':' hidden'}><div class="mh"><h4>Tính từ giá niêm yết</h4><button class="btn nyc" data-act="nyclr" aria-label="Xóa các số đã nhập" title="Xóa các số đã nhập ở bảng này">${io(IC.eras)}<span>Xóa số</span></button></div>
 ${r('Giá niêm yết',`<div class="nyi"><input id="ny_p" inputmode="numeric" placeholder="0" value="${y.p?fmt(y.p):''}"><i>đ</i></div>`)}
 ${r('% chiết khấu cho tôi',`<div class="nyi"><input id="ny_ck" inputmode="decimal" placeholder="0" value="${esc(y.ck??'')}"><i>%</i></div>`)}
 ${r('Giá gốc <small>(niêm yết − chiết khấu)</small>',`<div class="nyv nyg"><b id="ny_g">—</b><button class="btn" data-act="nygoc" id="ny_bg" disabled>${io(IC.toL)}${nh?'Giá nhập':'Giá gốc'}</button></div>`)}<div class="nysp"></div>
@@ -1657,7 +1657,7 @@ try{const o=JSON.parse(sessionStorage.getItem('tt_ny')||'{}');ui.ny=!!o.o;ui.nyM
 function nySave(){try{sessionStorage.setItem('tt_ny',JSON.stringify({o:!!ui.ny,m:ui.nyMem||null}))}catch(e){}}
 function nyMem(){const g=k=>{const e=$('#'+k);return e?e.value.trim():((ui.nyMem||{})[k.slice(3)]||'')};ui.nyP=g('ny_p');ui.nyMem={ck:g('ny_ck'),t:g('ny_t')};nySave()}
 const nyFl=e=>{if(!e)return;e.classList.remove('nyfl');void e.offsetWidth;e.classList.add('nyfl')};
-A.nytog=(v,t)=>{const b=$('#nyp'),nh=!!$('#nh_p'),o=nh?!!(b&&b.hidden):!ui.ny;if(!nh){ui.ny=o;nySave()}/* Nhập hàng: mặc định ẩn mỗi lần mở, không nhớ */if(b)b.hidden=!o;t.innerHTML=io(o?IC.chL:IC.chR);t.classList.toggle('on',o);nyFit()};
+A.nytog=(v,t)=>{ui.ny=!ui.ny;nySave();const b=$('#nyp');if(b)b.hidden=!ui.ny;t.innerHTML=io(ui.ny?IC.chL:IC.chR);t.classList.toggle('on',ui.ny);nyFit()};
 A.nyclr=()=>{['ny_p','ny_ck','ny_t'].forEach(k=>{const e=$('#'+k);if(e)e.value=''});nyMem();nyCalc();const e=$('#ny_p');if(e)e.focus()};
 A.nygoc=()=>{const v=ui.nyv,n=$('#nh_p'),e=n||$('#f_cost');if(!v||!v.G||!e)return;e.value=fmt(v.G);if(n){nhPv();nyCalc()}else A.xcalc();nyFl(e)};
 A.nypct=()=>{const v=ui.nyv,b=$('.mb [data-act=xm][data-v=pct]'),e=$('#f_ex');if(!v||v.P==null||!e)return;if(b)A.xm('pct',b);e.value=v.P;A.xcalc();nyFl(e);nyFl($('#f_price'))};
