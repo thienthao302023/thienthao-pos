@@ -2580,11 +2580,11 @@ function navGo(t,sb){ui.ncs=null;ui.hc=null;ui.hf='';ui.tab=t;if(sb){ui.sub=sb;u
 
 /* Bàn phím: Enter = Lưu / Xác nhận ở MỌI bảng (chủ tiệm yêu cầu 16/12/2026), Esc = hủy.
    - Hộp xác nhận (tiêu đề có "?" hoặc "Xác nhận"): Enter bấm nút cuối.
-   - Bảng khác: Enter bấm nút chính (nút tô màu cuối cùng ở hàng nút dưới) nếu là Lưu/Xác nhận/Đồng ý/Thêm/Xong/Áp dụng/Tạo/Đặt/Cập nhật/Tiếp. KHÔNG tự bấm In, Trả tiền, Xóa.
+   - Bảng khác: Enter bấm nút chính (nút tô màu cuối cùng ở hàng nút dưới .ac/.mf) nếu là Lưu/Xác nhận/Đồng ý/Thêm/Xong/Áp dụng/Tạo/Đặt/Cập nhật/Tiếp/Đổi tên/Tách/Sửa giá bán (bỏ qua dấu + đầu). KHÔNG tự bấm In, Trả tiền, Xóa.
    - Ô ghi chú (textarea): Shift+Enter = xuống dòng. Trên điện thoại (không có Shift) Enter trong ghi chú vẫn xuống dòng.
    - Màn In tem: Enter KHÔNG lưu/xác nhận (súng bắn mã gửi Enter).
    - Bỏ qua: ô tìm kiếm, ô tên khách có gợi ý, ô đã tự xử lý Enter (ô bắn mã…). Ngoài bảng: Enter trong ô ghi chú = xong (rời ô để lưu). */
-const OKRX=/^(Lưu|Xác nhận|Đồng ý|Thêm|Xong|Áp dụng|Tạo|Đặt|Cập nhật|Tiếp|OK)/i;
+const OKRX=/^\+?\s*(Lưu|Xác nhận|Đồng ý|Thêm|Xong|Áp dụng|Tạo|Đặt|Cập nhật|Tiếp|Đổi tên|Tách|Sửa giá bán|OK)/i;
 document.addEventListener('keydown',e=>{if(e.defaultPrevented||e.isComposing||e.repeat||!['Enter','Escape'].includes(e.key))return;const m=$('#modal'),t=e.target;
  const ta=t&&t.tagName==='TEXTAREA',nl=ta&&e.key==='Enter'&&(e.shiftKey||matchMedia('(pointer:coarse)').matches);
  if(m.hidden){if(ta&&e.key==='Enter'&&!nl&&t.matches('.nt')){e.preventDefault();t.blur()}return}
@@ -2598,9 +2598,10 @@ document.addEventListener('keydown',e=>{if(e.defaultPrevented||e.isComposing||e.
  if(e.key==='Escape'){e.preventDefault();if(cf){const a=[...m.querySelectorAll('.mb .ac')].pop(),b=a&&a.querySelector('.btn');if(b){b.click();return}}A.close();return}
  if(t&&t.tagName==='BUTTON')return;
  if(t&&t.matches&&(t.matches('input[type=search]')||isCI(t)))return;
- const a=[...m.querySelectorAll('.mb .ac')].pop();if(!a)return;
+ /* Hàng nút dưới: .ac hoặc thanh dính .mf (Nhập hàng, Chi tiết hóa đơn…) — 20/12/2026 trước đó bỏ sót .mf nên Enter không lưu */
+ const a=[...m.querySelectorAll('.mb .ac,.mb .mf')].pop();if(!a)return;
  if(cf){const bs=[...a.querySelectorAll('.btn:not([disabled])')],b=bs[bs.length-1];if(b){e.preventDefault();b.click()}return}
- const b=[...a.querySelectorAll('.btn.p:not([disabled])')].pop();if(b&&OKRX.test(b.textContent.trim())){e.preventDefault();if(t&&t.blur&&t!==document.body)t.dispatchEvent(new Event('change',{bubbles:true}));b.click()}});
+ const b=[...a.querySelectorAll('.btn.p:not([disabled])')].pop();if(b&&OKRX.test(b.textContent.trim())){e.preventDefault();const k=b.dataset.act;if(t&&t.blur&&t!==document.body)t.dispatchEvent(new Event('change',{bubbles:true}));const b2=b.isConnected?b:m.querySelector(`.mb [data-act="${k}"]:not([disabled])`);if(b2)b2.click()}});
 
 /* Khóa thu phóng: chặn chụm 2 ngón (iOS). Chạm 2 lần đã được chặn bằng touch-action:manipulation trong CSS */
 ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
