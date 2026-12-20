@@ -935,7 +935,7 @@ const lk=()=>ui.tab==='hang'?(ui.hv||'hang'):ui.sub;
 (()=>{const t=document.getElementById('top');if(!t)return;const f=()=>document.documentElement.style.setProperty('--toph',t.offsetHeight+'px');f();try{new ResizeObserver(f).observe(t)}catch(e){addEventListener('resize',f)}})();
 function renderList(){const l=$('#list');if(l)l.innerHTML=L[lk()]()}
 const bar=(ph,extra='',cls='')=>`<div class="bar${cls?' '+cls:''}"><input id="q" type="search" placeholder="${ph}" value="${esc(ui.q)}" autocomplete="off">${extra}</div><div id="list">${L[lk()]()}</div>`;
-const moreBtn='<button class="btn" style="width:100%" data-act="more">Hiện thêm</button>';
+const moreBtn='<button class="btn" style="width:100%" data-act="lmore">Hiện thêm</button>';
 const scanBtn='<button class="btn" data-act="scan" aria-label="Quét mã">'+io(IC.cam)+'</button>';
 
 /* Lời so với giá gốc: "+10.000 · 50%" (đỏ nếu bán dưới giá gốc) */
@@ -1242,7 +1242,7 @@ A.ksok=async()=>{if(ui.cd!=='ks'){ui.cd='ks';return A.ksgo()}ui.cd=null;const k=
  }catch(e){closeM();M(`<h3>Kết sổ chưa xong</h3><p>Lỗi: ${esc(e&&e.message||'?')}</p><p>Một phần hóa đơn có thể đã bị xóa. Hãy dùng nút <b>Khôi phục từ file</b> với file <b>${esc(ui.ksBk)}</b> để đưa dữ liệu về như trước khi kết sổ, rồi thử lại.</p><div class="ac"><button class="btn" data-act="close">Đóng</button></div>`)}};
 A.grp=k=>{const g=GRP.find(x=>x[0]===k);if(g)A.sub(g[2][0][0])};
 A.sub=v=>{const tb=tabOf(v);if(ui.sub===v&&ui.tab===tb&&!ui.nc&&!ui.cc&&!ui.ncs&&!ui.hc)return;ui.ncs=null;ui.hc=null;ui.hf='';ui.gs[tb]=v;ui.tab=tb;ui.sub=v;ui.nc=null;ui.cc=null;ui.q='';ui.lim=60;render();scrollTo(0,0);const m=$('#main');m.classList.remove('fin');void m.offsetWidth;m.classList.add('fin')};
-A.more=()=>{ui.lim+=60;renderList()};
+A.lmore=()=>{ui.lim+=60;renderList()};
 A.kf=v=>{ui.kf=v||'';ui.lim=60;renderList()};
 A.logopen=id=>{const e=S.log.find(x=>x.id===id);if(!e)return;if(e.k==='ncc'){A.sub('ncc');ui.ncs=e.ref;render();return}e.k==='inv'?A.inv(e.ref):A.view(e.ref)};
 /* Hoàn lại thao tác gộp đơn: đưa đơn được gộp vào về như cũ và tạo lại các đơn đã xóa */
