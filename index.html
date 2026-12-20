@@ -1278,9 +1278,9 @@ ${E?'<label>Lịch sử nhập</label><div id="nh_h" class="mu">Đang tải…</
  ui.mv=id;gdxShow(i.code,id);if(E)nhHist(id)};
 /* Con mắt trong Chi tiết: hiện/ẩn giá gốc, tiền lời, giá nhập, lịch sử nhập (mặc định ẩn – quy tắc 6; lịch sử nhập chỉ tải khi hiện) */
 A.veye=id=>{ui.eye=!ui.eye;A.view(id,true)};
-/* (18/12/2026) Nút ⋯ ở tab Hàng: bảng thả xuống nhỏ ngay dưới nút (In tem, Nhập hàng, Chi tiết sản phẩm – thứ tự chủ tiệm chốt; Chi tiết hỏi askOk trước vì lộ giá gốc), dùng lớp #pop */
+/* (18/12/2026) Nút ⋯ ở tab Hàng: bảng thả xuống nhỏ ngay dưới nút (In tem, Nhập hàng, Chi tiết sản phẩm, Sửa hàng – thứ tự chủ tiệm chốt; Chi tiết hỏi askOk trước vì lộ giá gốc), dùng lớp #pop */
 A.more=(id,t)=>{const i=IDX.get(id);if(!i)return;popClose(false);const P=$('#pop'),E=esc(id),r=(a,ic,tx)=>`<button type="button" data-act="mgo" data-v="${a}:${E}">${ico(ic)}<span>${tx}</span></button>`;
- P.className='pmn';P.innerHTML=`<div class="pmb" role="menu">${r('pt',IC.print,'In tem')}${r('nh',IC.nhap,'Nhập hàng')}${r('vask',IC.book,'Chi tiết sản phẩm')}</div>`;P.hidden=false;
+ P.className='pmn';P.innerHTML=`<div class="pmb" role="menu">${r('pt',IC.print,'In tem')}${r('nh',IC.nhap,'Nhập hàng')}${r('vask',IC.book,'Chi tiết sản phẩm')}${r('edit',IC.pen,'Sửa hàng')}</div>`;P.hidden=false;
  const b=P.firstChild,rc=t.getBoundingClientRect(),h=b.offsetHeight,w=b.offsetWidth,nv=$('#nav'),lim=(nv?nv.getBoundingClientRect().top:innerHeight)-8;
  b.style.left=Math.max(8,Math.min(rc.right-w,innerWidth-w-8))+'px';b.style.top=(rc.bottom+4+h>lim?Math.max(8,rc.top-4-h):rc.bottom+4)+'px'};
 A.kmn=(v,t)=>{popClose(false);const P=$('#pop'),r=(a,ic,tx)=>`<button type="button" data-act="mgo" data-v="${a}:">${ico(ic)}<span>${tx}</span></button>`;
@@ -1316,10 +1316,10 @@ function nhPv(){const id=ui.nh,i=id&&IDX.get(id),e=$('#nh_pv');if(!i||!e)return;
 A.nh=id=>{const i=IDX.get(id);if(!i)return;ui.nh=id;const E=esc(id),ln=i.ln;
  M(`<h3>Nhập hàng</h3><div class="mu"><b style="color:var(--tx)">${esc(i.name)}</b> · ${esc(i.code)}</div>
 <div class="mu" style="margin-top:6px">Giá gốc hiện tại: <b style="color:var(--tx)">${i.cost?money(i.cost):'(chưa có)'}</b> · Giá bán: <b style="color:var(--tx)">${money(i.price)}</b>${ln?`<br>Lần nhập trước: <b style="color:var(--tx)">${money(ln.p)}</b> (${nhD(ln.ts)})`:''}</div>
-<label>Giá nhập (1 cái)</label><input id="nh_p" data-ip="1" inputmode="numeric" autocomplete="off" oninput="nhPv()">
+<label>Giá nhập (1 cái)</label><div style="display:flex;align-items:center;gap:6px"><input id="nh_p" data-ip="1" inputmode="numeric" autocomplete="off" oninput="nhPv()" style="flex:1;min-width:0"><button type="button" class="ixt" data-act="nhx" aria-label="Hiện thêm" aria-expanded="false" style="margin:0">${io(IC.chD)}</button></div>
 <div id="nh_pv" class="mu" style="margin-top:6px;font-size:14px"></div>
-<label>Số lượng <small>· không bắt buộc</small></label><input id="nh_q" inputmode="numeric" autocomplete="off">
-<label>Nhà cung cấp <small>· không bắt buộc</small></label><input id="nh_n" list="nh_dl" autocomplete="off"><datalist id="nh_dl">${NCC.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+<div id="nh_x" hidden><label>Số lượng <small>· không bắt buộc</small></label><input id="nh_q" inputmode="numeric" autocomplete="off">
+<label>Nhà cung cấp <small>· không bắt buộc</small></label><input id="nh_n" list="nh_dl" autocomplete="off"><datalist id="nh_dl">${NCC.map(n=>`<option value="${esc(n)}">`).join('')}</datalist></div>
 <div class="mf"><button class="btn" data-act="close">Quay lại</button><button class="btn p main" data-act="nhok" data-v="${E}">${ico(IC.save)} Lưu</button></div>
 <label style="margin-top:14px">Lịch sử nhập</label><div id="nh_h" class="mu">Đang tải…</div>`);
  setTimeout(()=>{const e=$('#nh_p');if(e)e.focus()},50);nhHist(id)};
@@ -1328,8 +1328,10 @@ async function nhHist(id){const el=()=>$('#nh_h');let rows=[];
  catch(e){if(el()&&(ui.nh===id||ui.mv===id))el().textContent='Không tải được lịch sử (kiểm tra mạng)';return}
  if(!el()||(ui.nh!==id&&ui.mv!==id))return;
  el().innerHTML=rows.length?`<table>${rows.map(n=>`<tr><td>${nhD(n.ts)}${n.ncc?'<br><small>'+esc(n.ncc)+'</small>':''}</td><td class="r"><b>${money(n.p)}</b>${n.q?' × '+fmt(n.q):''}${n.c1!==n.c0?`<br><small>giá gốc ${money(n.c0)} → ${money(n.c1)}</small>`:''}</td></tr>`).join('')}</table>`:'Chưa có lần nhập nào'}
+/* (20/12/2026) Số lượng + NCC thu gọn sau icon mũi tên, mặc định ẩn mỗi lần mở */
+A.nhx=(v,t)=>{const x=$('#nh_x');if(!x)return;x.hidden=!x.hidden;const o=!x.hidden;t=t||$('[data-act="nhx"]');if(t){t.innerHTML=io(o?IC.chU:IC.chD);t.classList.toggle('on',o);t.setAttribute('aria-expanded',o);t.setAttribute('aria-label',o?'Ẩn bớt':'Hiện thêm')}};
 A.nhforce=id=>{ui.nhF=1;A.nhok(id)};
-A.nhback=id=>{const w=ui.nhw;A.nh(id);if(w&&w.id===id)setTimeout(()=>{const f=(k,v)=>{const e=$(k);if(e&&v){e.value=k==='#nh_p'||k==='#nh_q'?fmt(v):v;e.dispatchEvent(new Event('input',{bubbles:true}))}};f('#nh_p',w.p);f('#nh_q',w.q);f('#nh_n',w.ncc)},60)};
+A.nhback=id=>{const w=ui.nhw;A.nh(id);if(w&&w.id===id)setTimeout(()=>{const f=(k,v)=>{const e=$(k);if(e&&v){e.value=k==='#nh_p'||k==='#nh_q'?fmt(v):v;e.dispatchEvent(new Event('input',{bubbles:true}))}};f('#nh_p',w.p);f('#nh_q',w.q);f('#nh_n',w.ncc);if(w.q||w.ncc)A.nhx()},60)};
 A.nhok=id=>{const force=ui.nhF;ui.nhF=0;const i=IDX.get(id);if(!i)return;let p,q,ncc;
  if(force&&ui.nhw&&ui.nhw.id===id)({p,q,ncc}=ui.nhw);else{p=num(($('#nh_p')||{}).value);q=num(($('#nh_q')||{}).value);ncc=String(($('#nh_n')||{}).value||'').trim()}
  if(!p)return toast('Cần nhập giá nhập');
