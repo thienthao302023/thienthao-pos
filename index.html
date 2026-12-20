@@ -136,7 +136,7 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 .nyr{margin-top:6px}.nyr>span{display:block;font-size:12px;color:var(--mu);margin-bottom:2px}
 .nyi{position:relative}.nyi input{margin:0;padding-right:26px}.nyi i{position:absolute;right:9px;top:50%;transform:translateY(-50%);font-style:normal;color:var(--mu);font-weight:600}
 .nyv{display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:6px 9px;min-height:40px}
-.nyv b{flex:1;font-size:16px;font-variant-numeric:tabular-nums}.nyv.nyg b{color:var(--ok)}.nyv b.nylo,.nyv.nyg b.nylo{color:var(--bad)}
+.nyv b{flex:1;font-size:16px;font-variant-numeric:tabular-nums}.nyv.nyg b{color:var(--ok)}.nyv b.nylo,.nyv.nyg b.nylo{color:var(--bad)}.nyv b.nyeq,.nyv.nyg b.nyeq{color:#3b82f6}
 .nyv .btn{flex:none!important;width:auto;margin:0;display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 10px}.nyv .btn svg{width:16px;height:16px;margin:0}
 .nysp{border-top:1px dashed var(--bd);margin:10px 0 2px}.nyx{font-size:11.5px;color:var(--mu);margin-top:6px}
 .nyfl{animation:nyfl 1s}@keyframes nyfl{0%{background:color-mix(in srgb,var(--ok) 30%,var(--card))}100%{background:inherit}}
@@ -1698,7 +1698,8 @@ function nyCalc(){if(!$('#ny_p'))return;const n=num($('#ny_p').value),ck=nyPf($(
  /* chữ đỏ khi thấp hơn ô tương ứng bên trái (chủ tiệm yêu cầu 16/12/2026): giá gốc ↔ Giá gốc, sau tăng ↔ Giá bán, % ↔ % lời hiện tại */
  /* bảng Nhập hàng: "Giá gốc" = ô Giá nhập (trống thì giá gốc hiện tại), "Giá bán" = giá bán hiện tại của món */
  const ni=$('#nh_p')&&IDX.get(ui.nh),lc=ni?num($('#nh_p').value)||num(ni.cost):num(($('#f_cost')||{}).value),lp=ni?num(ni.price):num(($('#f_price')||{}).value),lo=(id,on)=>$('#'+id).classList.toggle('nylo',!!on);
- lo('ny_g',G&&lc&&G<lc);lo('ny_s',S&&lp&&S<lp);lo('ny_pc',P!=null&&lc&&lp&&P<r2((lp/lc-1)*100))}
+ const cp=lc&&lp?r2((lp/lc-1)*100):null,eq=(id,on)=>$('#'+id).classList.toggle('nyeq',!!on);/* (20/12/2026) bằng nhau → xanh dương */
+ lo('ny_g',G&&lc&&G<lc);lo('ny_s',S&&lp&&S<lp);lo('ny_pc',P!=null&&cp!=null&&P<cp);eq('ny_g',G&&G===lc);eq('ny_s',S&&S===lp);eq('ny_pc',P!=null&&P===cp)}
 function nyFit(){const m=$('#modal .mb'),b=$('#nyp');if(!m||!b)return;const o=!b.hidden;m.classList.toggle('nyo',o);m.classList.toggle('nyn',o&&m.clientWidth<640)}
 addEventListener('resize',nyFit);
 /* Nhớ đóng/mở + %CK, %tăng theo cửa sổ (sessionStorage 'tt_ny'): tải lại vẫn còn, đóng hẳn tab/app thì mất (chủ tiệm chốt 16/12/2026) */
