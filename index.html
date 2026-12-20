@@ -1328,7 +1328,7 @@ function nhPv(){const id=ui.nh,i=id&&IDX.get(id),e=$('#nh_pv');if(!i||!e)return;
   :`Giữ giá gốc <b style="color:var(--tx)">${money(c)}</b> <small>· giá nhập thấp hơn lần đầu, chỉ ghi lại. Lần sau vẫn nhập thấp hơn thì mới đổi.</small>`;
  if(np!==num(i.price))e.innerHTML+=`<br>Giá bán sẽ đổi: <b>${money(i.price)}</b> → <b style="color:var(--tx)">${money(np)}</b> ${mkTag({...i,cost:nc,price:np,...(ui.nhPct!=null?{xm:'pct'}:{})})}`;
  if(nc>np&&np)e.innerHTML+=`<div style="color:var(--bad);margin-top:4px">Giá bán ${money(np)} sẽ thấp hơn giá gốc mới</div>`}
-A.nh=(id,hc)=>{const i=IDX.get(id);if(!i)return;ui.nh=id;ui.nyP='';ui.nhPct=null;const E=esc(id),ln=i.ln;
+A.nh=(id,hc)=>{const i=IDX.get(id);if(!i)return;ui.nh=id;/* Lịch sử nhập thu gọn mặc định (chỉ tải khi mở); quay lại sau khi sửa/xóa lần nhập thì giữ mở */ui.fe=id;ui.fnh=hc===1;ui.fnhL=ui.fnh?1:0;ui.nyP='';ui.nhPct=null;const E=esc(id),ln=i.ln;
  M(`<div class="fbk"><div class="fpl"><div class="mh"><h3>Nhập hàng</h3><button class="btn nyb${ui.ny?' on':''}" data-act="nytog" aria-label="Tính từ giá niêm yết" title="Tính từ giá niêm yết">${io(ui.ny?IC.chL:IC.chR)}</button></div><div class="mu"><b style="color:var(--tx)">${esc(i.name)}</b> · ${esc(i.code)}</div>
 <div class="mu" style="margin-top:6px">Giá gốc hiện tại: <b style="color:var(--tx)">${i.cost?money(i.cost):'(chưa có)'}</b> · Giá bán: <b style="color:var(--tx)">${money(i.price)}</b>${ln?`<br>Lần nhập trước: <b style="color:var(--tx)">${money(ln.p)}</b> (${nhD(ln.ts)})`:''}</div>
 <label>Giá nhập (1 cái)</label><div style="display:flex;align-items:center;gap:6px"><input id="nh_p" data-ip="1" inputmode="numeric" autocomplete="off" oninput="nhPv();nyCalc()" style="flex:1;min-width:0"><button type="button" class="ixt" data-act="nhx" aria-label="Hiện thêm" aria-expanded="false" style="margin:0">${io(IC.chD)}</button></div>
@@ -1336,16 +1336,16 @@ A.nh=(id,hc)=>{const i=IDX.get(id);if(!i)return;ui.nh=id;ui.nyP='';ui.nhPct=null
 <div id="nh_x" hidden><label>Số lượng <small>· không bắt buộc</small></label><input id="nh_q" inputmode="numeric" autocomplete="off">
 <label>Nhà cung cấp <small>· không bắt buộc</small></label><input id="nh_n" list="nh_dl" autocomplete="off"><datalist id="nh_dl">${NCC.map(n=>`<option value="${esc(n)}">`).join('')}</datalist></div></div>${nyBox(i,1)}</div>
 <div class="mf"><button class="btn" data-act="close">Quay lại</button><button class="btn p main" data-act="nhok" data-v="${E}">${ico(IC.save)} Lưu</button></div>
-<label style="margin-top:14px">Lịch sử nhập</label><div id="nh_h" class="mu">Đang tải…</div>`);
- nyCalc();nyFit();setTimeout(()=>{const e=$('#nh_p');if(e)e.focus()},50);nhHist(id,hc)};
+<div class="fx" style="margin-top:14px">${fnhBtn()}</div><div id="f_nh" class="fxb"${ui.fnh?'':' hidden'}><div id="nh_h" class="mu">Đang tải…</div></div>`);
+ nyCalc();nyFit();setTimeout(()=>{const e=$('#nh_p');if(e)e.focus()},50);if(hc===1)nhHist(id,1)};
 let NHR={};/* lịch sử nhập đã tải (id hàng → các dòng), dùng cho Sửa/Xóa lần nhập */
 async function nhHist(id,hc){const el=()=>$('#nh_h');let rows=[];
  /* hc: vừa sửa/xóa lần nhập → dùng bản đã có trong máy (lệnh ghi có thể chưa tới máy chủ) */
  if(hc===1&&NHR[id])rows=NHR[id];else try{const r=await sb.from('docs').select('data').eq('coll','nh').like('id',id+'.%').order('ts',{ascending:false}).limit(30);if(r.error)throw r.error;rows=r.data.map(x=>x.data).filter(x=>x&&x.item===id);NHR[id]=rows}
  catch(e){if(el()&&(ui.nh===id||ui.mv===id||ui.fe===id))el().textContent='Không tải được lịch sử (kiểm tra mạng)';return}
  if(!el()||(ui.nh!==id&&ui.mv!==id&&ui.fe!==id))return;
- el().innerHTML=rows.length?`<table>${rows.map(n=>`<tr><td>${nhD(n.ts)}${n.ncc?'<br><small>'+esc(n.ncc)+'</small>':''}</td><td class="r"><b>${money(n.p)}</b>${n.q?' × '+fmt(n.q):''}${n.c1!==n.c0?`<br><small>giá gốc ${money(n.c0)} → ${money(n.c1)}</small>`:''}</td>${ui.nh===id?`<td class="r nha"><button class="btn sm" data-act="nhe" data-v="${esc(n.id)}" aria-label="Sửa lần nhập" title="Sửa lần nhập">${io(IC.pen)}</button><button class="btn sm xdel" data-act="nhd" data-v="${esc(n.id)}" aria-label="Xóa lần nhập" title="Xóa lần nhập">${io(IC.trash)}</button></td>`:''}</tr>`).join('')}</table>`:'Chưa có lần nhập nào'}
-/* (20/12/2026) Sửa / Xóa 1 lần nhập bị nhầm (chỉ ở màn Nhập hàng). Lần nhập MỚI NHẤT (trùng ln.ts) mà giá gốc chưa bị sửa tay sau đó
+ el().innerHTML=rows.length?`<table>${rows.map(n=>`<tr><td>${nhD(n.ts)}${n.ncc?'<br><small>'+esc(n.ncc)+'</small>':''}</td><td class="r"><b>${money(n.p)}</b>${n.q?' × '+fmt(n.q):''}${n.c1!==n.c0?`<br><small>giá gốc ${money(n.c0)} → ${money(n.c1)}</small>`:''}</td>${$('#nh_p')||$('#f_code')?`<td class="r nha"><button class="btn sm" data-act="nhe" data-v="${esc(n.id)}" aria-label="Sửa lần nhập" title="Sửa lần nhập">${io(IC.pen)}</button><button class="btn sm xdel" data-act="nhd" data-v="${esc(n.id)}" aria-label="Xóa lần nhập" title="Xóa lần nhập">${io(IC.trash)}</button></td>`:''}</tr>`).join('')}</table>`:'Chưa có lần nhập nào'}
+/* (20/12/2026) Sửa / Xóa 1 lần nhập bị nhầm (ở màn Nhập hàng và Lịch sử nhập trong Sửa hàng). Lần nhập MỚI NHẤT (trùng ln.ts) mà giá gốc chưa bị sửa tay sau đó
    (cost === c1) → tính lại giá gốc như lúc nhập (nhCost từ c0 + lần nhập trước) và giá bán theo keepMk; xóa → giá gốc về c0.
    Lần nhập cũ hơn: chỉ sửa/xóa dòng lịch sử, không đổi giá gốc. Chỉ dùng dữ liệu đã tải (30 dòng) → không tốn thêm egress. */
 const nhRec=rid=>{const it=rid.slice(0,rid.lastIndexOf('.')),rs=NHR[it]||[],k=rs.findIndex(x=>x.id===rid);return k<0?null:{it,rs,k,n:rs[k]}};
@@ -1357,26 +1357,28 @@ function nhFix(o,np){const i=IDX.get(o.it);if(!i)return null;const n=o.n,last=i.
 function nhePv(){const o=ui.nhe&&nhRec(ui.nhe),e=$('#nhe_pv');if(!o||!e)return;const p=num(($('#nhe_p')||{}).value),f=p&&nhFix(o,p);
  if(!f){e.innerHTML='';return}if(!f.last){e.innerHTML='Không phải lần nhập mới nhất: chỉ sửa lịch sử, giá gốc giữ nguyên.';return}
  e.innerHTML=f.nc!==f.c?`Giá gốc sẽ đổi: <b>${money(f.c)}</b> → <b style="color:var(--tx)">${money(f.nc)}</b>`+(num(f.nd.price)!==num(f.i.price)?`<br>Giá bán sẽ đổi: <b>${money(f.i.price)}</b> → <b style="color:var(--tx)">${money(f.nd.price)}</b>`:''):`Giữ giá gốc <b style="color:var(--tx)">${money(f.c)}</b>`}
-A.nhe=rid=>{const o=nhRec(rid);if(!o)return;const n=o.n,i=IDX.get(o.it);ui.nhe=rid;
+A.nhe=rid=>{const o=nhRec(rid);if(!o)return;const n=o.n,i=IDX.get(o.it);ui.nhe=rid;ui.nhFr=$('#nh_p')?'n':'f';
  M(`<h3>Sửa lần nhập</h3><div class="mu"><b style="color:var(--tx)">${esc(i?i.name:n.code||'')}</b> · ${nhD(n.ts)} ${hhmm(n.ts)}</div>
 <label>Giá nhập (1 cái)</label><input id="nhe_p" data-ip="1" inputmode="numeric" autocomplete="off" value="${fmt(n.p)}" oninput="nhePv()">
 <div id="nhe_pv" class="mu" style="margin-top:6px;font-size:14px"></div>
 <label>Số lượng <small>· không bắt buộc</small></label><input id="nhe_q" inputmode="numeric" autocomplete="off" value="${n.q?fmt(n.q):''}">
 <label>Nhà cung cấp <small>· không bắt buộc</small></label><input id="nhe_n" list="nh_dl" autocomplete="off" value="${esc(n.ncc||'')}"><datalist id="nh_dl">${NCC.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
 <div class="ac"><button class="btn" data-act="nhgo" data-v="${esc(o.it)}">Quay lại</button><button class="btn p" data-act="nheok" data-v="${esc(rid)}">Lưu</button></div>`);nhePv()};
-A.nhgo=id=>{ui.nhe=null;A.nh(id,1)};
+A.nhgo=id=>{ui.nhe=null;if(ui.nhFr!=='f')return A.nh(id,1);
+ /* mở từ Sửa hàng → mở lại Sửa hàng (giá gốc/giá bán mới), Lịch sử nhập để mở sẵn */
+ A.edit(id);ui.fnh=true;ui.fnhL=1;const d=$('#f_nh'),b=$('[data-act="fnhtog"]');if(d)d.hidden=false;if(b){b.classList.add('on');b.textContent=fnhTx()}nhHist(id,1)};
 function nhApply(o,f,ch,rec){const i=f.i;
  if(rec)DB&&DB.collection('nh').doc(rec.id).set(rec).catch(wer);else DB&&DB.collection('nh').doc(o.n.id).delete().catch(wer);
  const nd=f.nd||{...i};if(f.nd)ch.push(...itemDiff(i,nd).map(x=>x+' (sửa nhập hàng)'));nd.hist=addHist(i,ch);logAct({k:'it',ref:i.id,name:i.name,ch});putItem(nd);
- if(rec)o.rs[o.k]=rec;else o.rs.splice(o.k,1);ui.nhe=null;A.nh(i.id,1);
+ if(rec)o.rs[o.k]=rec;else o.rs.splice(o.k,1);A.nhgo(i.id);
  toast((rec?'Đã sửa lần nhập':'Đã xóa lần nhập')+(f.nc!==f.c?` · giá gốc ${money(f.c)} → ${money(f.nc)}`:''))}
 A.nheok=rid=>{const o=nhRec(rid);if(!o)return;const n=o.n,p=num(($('#nhe_p')||{}).value),q=num(($('#nhe_q')||{}).value)||null,ncc=String(($('#nhe_n')||{}).value||'').trim()||null;
  if(!p)return toast('Cần nhập giá nhập');const f=nhFix(o,p);if(!f)return;
  const ch=[];if(p!==num(n.p))ch.push(`Giá nhập: ${money(n.p)} → ${money(p)}`);if((q||null)!==(n.q||null))ch.push(`Số lượng: ${n.q?fmt(n.q):'(trống)'} → ${q?fmt(q):'(trống)'}`);if((ncc||null)!==(n.ncc||null))ch.push(`NCC: ${n.ncc||'(trống)'} → ${ncc||'(trống)'}`);
- if(!ch.length){ui.nhe=null;return A.nh(o.it,1)}
+ if(!ch.length)return A.nhgo(o.it);
  ch[0]=`Nhập hàng: sửa lần ${nhD(n.ts)} ${hhmm(n.ts)} · `+ch[0];
  nhApply(o,f,ch,{...n,p,q,ncc,c1:f.last&&f.c===num(n.c1)?f.nc:n.c1,ed:Date.now(),eby:ui.me||''})};
-A.nhd=async rid=>{const o=nhRec(rid);if(!o)return;const n=o.n,f=nhFix(o,0);if(!f)return;
+A.nhd=async rid=>{const o=nhRec(rid);if(!o)return;ui.nhFr=$('#nh_p')?'n':'f';const n=o.n,f=nhFix(o,0);if(!f)return;
  if(!await askOk('Xóa lần nhập?',`${nhD(n.ts)} ${hhmm(n.ts)} · giá nhập ${money(n.p)}${n.q?' × '+fmt(n.q):''}`+(f.nc!==f.c?` · giá gốc về ${money(f.nc)}`+(num(f.nd.price)!==num(f.i.price)?`, giá bán về ${money(f.nd.price)}`:''):''),'Xóa',IC.trash))return;
  nhApply(o,f,[`Nhập hàng: xóa lần ${nhD(n.ts)} ${hhmm(n.ts)} giá ${money(n.p)}${n.q?' × '+fmt(n.q):''}`],null)};
 /* (20/12/2026) Số lượng + NCC thu gọn sau icon mũi tên, mặc định ẩn mỗi lần mở */
