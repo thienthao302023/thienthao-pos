@@ -778,7 +778,7 @@ function mkDB(){
     .on('postgres_changes',{event:'INSERT',schema:'public',table:T,filter:'coll=eq.'+name},p=>apply(p.new))
     .on('postgres_changes',{event:'UPDATE',schema:'public',table:T,filter:'coll=eq.'+name},p=>apply(p.new))
     .on('postgres_changes',{event:'DELETE',schema:'public',table:T},p=>{const o=p.old||{};if((o.coll&&o.coll!==name)||!o.id||busy(o.id))return;if(cache.delete(o.id))emit([{type:'removed',id:o.id}])})
-    .subscribe((s,e)=>{if(!alive||c!==ch)return;lastS=s+(e?': '+String(e.message||e).slice(0,60):'');if(s==='SUBSCRIBED'){/* (18/12/2026) Lần đầu vào kênh bị TIMED_OUT rồi thư viện tự vào lại được → tải phần mới + gọi ok để xóa dòng "Mất kết nối" (trước đây kẹt mãi) */if(subd||(bad&&!lding))load();subd=true;bad=false}else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT'||s==='CLOSED'){bad=true;console.warn('realtime',name,s,e)}});return c};
+    .subscribe((s,e)=>{if(!alive||c!==ch)return;lastS=s+(e?': '+String(e.message||e).slice(0,60):'');setTimeout(()=>{if(api.onq)api.onq()},0);/* (21/12/2026) kênh đổi trạng thái → vẽ lại dòng trạng thái ngay */if(s==='SUBSCRIBED'){/* (18/12/2026) Lần đầu vào kênh bị TIMED_OUT rồi thư viện tự vào lại được → tải phần mới + gọi ok để xóa dòng "Mất kết nối" (trước đây kẹt mãi) */if(subd||(bad&&!lding))load();subd=true;bad=false}else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT'||s==='CLOSED'){bad=true;console.warn('realtime',name,s,e)}});return c};
    let ch=mkCh();
    /* Đồng bộ lại: kênh thời gian thực bị ngắt (app chạy nền, mất mạng…) thì tạo lại kênh, rồi tải lại toàn bộ dữ liệu */
    const sub={diag:()=>name+' '+ch.state+(lastS?' ('+lastS+')':''),now:()=>load(),full(){lastFull=0;load(true)},live:()=>ch.state==='joined'||ch.state==='joining',on:()=>ch.state==='joined',poll(n){if(!alive||sub.on()||lding)return;if(cfg.small&&n%6===0)load(true);else load('p')},resync(o){if(!alive)return;if(!sub.live()){try{sb.removeChannel(ch)}catch(e){}subd=true;ch=mkCh()}else if(!o)load()}};
@@ -842,7 +842,7 @@ function ensureLogin(){return new Promise(async res=>{
     KHÔNG tải lại kênh đang chạy tốt. Chờ vào kênh tối đa 30 giây (mặc định 10 giây dễ TIMED_OUT khi mạng chậm). */
  /* (21/12/2026) App Android + lối tắt iPhone luôn "10 giây": sau khi nằm nền, đường kết nối có thể kẹt ở trạng thái "đang kết nối"/chết ngầm
     mà thư viện không tự nhận ra (connect() bỏ qua khi đang "connecting") → cứ 30 giây chưa nối được thì ngắt hẳn rồi nối lại từ đầu. Không tốn egress. */
- let pn=0;setInterval(()=>{if(document.hidden)return;if(DB.allOn()){if(pn){pn=0;stUpd()}return}pn++;
+ let pn=0;setInterval(()=>{if(document.hidden)return;if(DB.allOn()){pn=0;stUpd();return}pn++;
   if(pn%3===0){let ok=false;try{ok=sb.realtime.isConnected()}catch(e){}if(!ok){try{sb.realtime.disconnect()}catch(e){}setTimeout(()=>{try{sb.realtime.connect()}catch(e){}DB.resync(1)},400);DB.poll(pn);stUpd();return}}
   try{sb.realtime&&sb.realtime.connect()}catch(e){}if(pn%2===0)DB.resync(1);DB.poll(pn);stUpd()},10000);
 })();
