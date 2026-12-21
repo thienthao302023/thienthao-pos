@@ -2269,7 +2269,12 @@ A.snd=()=>{PS.snd=PS.snd===false;psSave();render()};
 A.sndp=v=>{const [k,i]=v.split(',');PS[k==='ok'?'sOk':'sEr']=+i;psSave();playSeq((k==='ok'?SOK:SER)[+i][1]);render()};
 A.kcol=v=>{const [k,c]=v.split(',');PS.kcol={...(PS.kcol||{}),[k]:c};psSave();render()};
 /* (21/12/2026) Quét liên tục: quét xong camera vẫn mở để quét tiếp, kết quả ghi ở dòng dưới khung camera; bấm Quay lại mới tắt camera về màn In tem */
-A.pqscan=()=>scanModal(txt=>{pqScanTxt(txt);if(!scn){const b=$('#rp');if(b)b.style.display='flex'}},'pq',1);
+/* (21/12/2026) Quét được: chớp cả khung camera (xanh lá = có hàng, đỏ = không có mã) + dòng kết quả chữ to đậm cùng màu, để tắt loa vẫn biết */
+function scnFlash(ok){const r=$('#rd');if(!r)return;const w=r.parentNode;let f=w.querySelector('.scfl');
+ if(!f){f=document.createElement('div');f.className='scfl';f.style.cssText='position:absolute;inset:0;z-index:8;pointer-events:none;opacity:0;border:6px solid;border-radius:8px;transition:opacity .45s';w.appendChild(f)}
+ const c=ok?'var(--ok)':'var(--bad)';f.style.borderColor=c;f.style.background='color-mix(in srgb,'+c+' 45%,transparent)';f.style.transition='none';f.style.opacity='1';void f.offsetWidth;f.style.transition='opacity .45s .35s';f.style.opacity='0';
+ const m=$('#rm');if(m){m.style.color=c;m.style.fontWeight='700';m.style.fontSize='17px'}}
+A.pqscan=()=>scanModal(txt=>{pqScanTxt(txt);scnFlash(!!scanItem(String(txt||'').trim()));if(!scn){const b=$('#rp');if(b)b.style.display='flex'}},'pq',1);
 A.pqxl=async()=>{if(!PQ.length)return say('Danh sách in đang trống',1);try{await loadXlsx()}catch(e){return say('Không tải được thư viện Excel',1)}
  const rows=PQ.map(e=>{const c=pqCell(e);return{'Mã hàng':c.code||'','Tên hàng / Nội dung':c.tpl==='text'?c.text:c.name,'Ghi chú':e.note||'','Kiểu tem':KD[pkKind(e)][0],'Khổ tem':prof(e.prof).name,'Số lượng':+e.qty||1}});
  const ws=XLSX.utils.json_to_sheet(rows);ws['!cols']=[{wch:18},{wch:40},{wch:14},{wch:10},{wch:16},{wch:9}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'In tem');
