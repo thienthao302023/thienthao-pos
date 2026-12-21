@@ -2029,7 +2029,7 @@ const prof=id=>PS.profiles.find(p=>p.id===id)||PS.profiles[0];
 const prns=t=>PS.printers.filter(p=>p.type===t);
 const prnOf=(t,id)=>{const l=prns(t);return l.find(p=>p.id===id)||l.find(p=>p.id===PS.def[t])||l[0]||null};
 const headTxt=()=>(PS.head||'').trim()||((S.cfg||{}).name||'').trim()||'PHỤ TÙNG THIÊN THẢO';
-const say=(m,bad)=>{const e=$('#prst');if(e){e.textContent=m;e.style.color=bad?'var(--bad)':''}else toast(m)};
+const say=(m,bad)=>{const e=$('#prst')||$('#rm');if(e){e.textContent=m;e.style.color=bad?'var(--bad)':''}else toast(m)};
 let printing=false;
 
 /* ---- Phông chữ cho tem (vẽ bằng canvas nên in được tiếng Việt có dấu) ---- */
@@ -2268,7 +2268,8 @@ A.snd=()=>{PS.snd=PS.snd===false;psSave();render()};
 /* Bấm 1 tiếng: chọn tiếng đó và phát nghe thử */
 A.sndp=v=>{const [k,i]=v.split(',');PS[k==='ok'?'sOk':'sEr']=+i;psSave();playSeq((k==='ok'?SOK:SER)[+i][1]);render()};
 A.kcol=v=>{const [k,c]=v.split(',');PS.kcol={...(PS.kcol||{}),[k]:c};psSave();render()};
-A.pqscan=()=>scanModal(txt=>{closeM();A.pq();pqScanTxt(txt)},'pq');
+/* (21/12/2026) Quét liên tục: quét xong camera vẫn mở để quét tiếp, kết quả ghi ở dòng dưới khung camera; bấm Quay lại mới tắt camera về màn In tem */
+A.pqscan=()=>scanModal(txt=>{pqScanTxt(txt);if(!scn){const b=$('#rp');if(b)b.style.display='flex'}},'pq',1);
 A.pqxl=async()=>{if(!PQ.length)return say('Danh sách in đang trống',1);try{await loadXlsx()}catch(e){return say('Không tải được thư viện Excel',1)}
  const rows=PQ.map(e=>{const c=pqCell(e);return{'Mã hàng':c.code||'','Tên hàng / Nội dung':c.tpl==='text'?c.text:c.name,'Ghi chú':e.note||'','Kiểu tem':KD[pkKind(e)][0],'Khổ tem':prof(e.prof).name,'Số lượng':+e.qty||1}});
  const ws=XLSX.utils.json_to_sheet(rows);ws['!cols']=[{wch:18},{wch:40},{wch:14},{wch:10},{wch:16},{wch:9}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'In tem');
@@ -2371,14 +2372,16 @@ A.pftest=async()=>{pfGrab();const p=ui.pf2;if(!pfOk(p))return say('Thông số c
 const scanCfg=()=>{const F=window.Html5QrcodeSupportedFormats;return{formatsToSupport:F?[F.QR_CODE,F.CODE_128,F.CODE_39,F.EAN_13]:undefined,experimentalFeatures:{useBarCodeDetectorIfSupported:true},verbose:false}};
 /* Mã vạch (QR nhận ngay) phải đọc ra cùng 1 kết quả nhiều lần liên tiếp, mỗi lần cách nhau < 1,5 giây:
    mã có trong kho 2 lần; mã lạ hoặc CODE39 (không có số kiểm tra) 3 lần; mã lạ ngắn < 4 ký tự bỏ qua (thường là đọc sót) */
-function scanFilter(onCode){let last='',n=0,t=0,done=false;return(txt,res)=>{if(done)return;const f=(res&&res.result&&res.result.format&&res.result.format.formatName)||'';txt=String(txt||'').trim();if(!txt)return;
+/* cont = quét liên tục (In tem): camera giữ mở, quét xong nhận mã tiếp; mã vừa nhận phải rời khung 1,5 giây mới nhận lại, mã khác chờ 0,8 giây */
+function scanFilter(onCode,cont){let last='',n=0,t=0,done=false,ok='',okT=0,okS=0;return(txt,res)=>{if(done)return;const f=(res&&res.result&&res.result.format&&res.result.format.formatName)||'';txt=String(txt||'').trim();if(!txt)return;
+ if(cont){const now=Date.now();if(txt===ok&&now-okS<1500){okS=now;return}if(now-okT<800)return}
  if(!/QR/i.test(f)){const now=Date.now(),known=!!scanItem(txt);if(txt.length<4&&!known)return;n=txt===last&&now-t<1500?n+1:1;last=txt;t=now;if(n<(known&&!/39|93/.test(f)?2:3))return}
- done=true;if(navigator.vibrate)navigator.vibrate(60);onCode(txt)}}
-function scanModal(onCode,backAct){
+ if(cont){ok=txt;okT=okS=Date.now();n=0}else done=true;if(navigator.vibrate)navigator.vibrate(60);onCode(txt)}}
+function scanModal(onCode,backAct,cont){
  M(`<h3>Quét mã vạch / QR</h3><div style="position:relative;margin-top:6px"><div id="rd" style="width:100%"></div><button class="btn" id="rt" data-act="torch" aria-label="Bật/tắt đèn flash" style="display:none;position:absolute;top:10px;right:10px;z-index:9;align-items:center;gap:6px;background:rgba(0,0,0,.6);color:#fff;border-color:rgba(255,255,255,.5)">${ii(IC.zap)} <span>Bật đèn</span></button></div><p class="mu" id="rm">Đang mở camera…</p><button class="btn" id="rp" data-act="scpic" style="display:none;width:100%;margin-bottom:8px;align-items:center;justify-content:center;gap:6px">${ii(IC.cam)} <span>Chụp ảnh để quét</span></button><input id="sf" type="file" accept="image/*" capture="environment" hidden><div class="ac"><button class="btn" data-act="${backAct}">${backAct==='close'?'Đóng':'Quay lại'}</button></div>`);
  const msg=t=>{const r=$('#rm');if(r)r.textContent=t};
  $('#sf').onchange=async e=>{const fl=e.target.files[0];if(!fl)return;msg('Đang đọc mã trong ảnh…');try{await loadLib();if(scn){await scn.stop().catch(()=>{});scn=null}onCode(await scanPic(fl))}catch(x){msg('Không đọc được mã trong ảnh, hãy chụp gần và rõ hơn.')}};
- ui.scOn=onCode;scnRun()}
+ ui.scOn=onCode;ui.scCont=!!cont;scnRun()}
 /* Đọc mã trong ảnh chụp: thư viện chỉ dò vài dòng giữa ảnh nên ảnh điện thoại (mã nằm lệch, nhiều nền) hay không đọc được →
    thu ảnh về rộng tối đa 1600, thử cả ảnh rồi cắt từng dải ngang chồng nhau (cao ~35% bề rộng) từ trên xuống, mỗi dải thử cả bề ngang và 3 khung rộng 70% (mép ảnh như ngón tay, cạnh hộp làm thư viện đọc trượt) */
 async function scanPic(fl){const q=new Html5Qrcode('rd',scanCfg());let im;
@@ -2401,7 +2404,7 @@ async function scnRun(){const msg=t=>{const r=$('#rm');if(r)r.textContent=t};
   /* iPhone mở từ lối tắt màn hình chính (navigator.standalone): chỉ xin camera sau, không đặt độ phân giải/lấy nét (iOS hay hỏng hình với khổ lớn); Safari giữ như cũ */
   const vc=IOS&&navigator.standalone?{facingMode:'environment'}:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080},advanced:[{focusMode:'continuous'}]};
   scn=new Html5Qrcode('rd',scanCfg());
-  await scn.start({facingMode:'environment'},{fps:15,qrbox:(w,h)=>({width:Math.floor(w*.9),height:Math.max(80,Math.floor(Math.min(w,h)*.5))}),videoConstraints:vc},scanFilter(ui.scOn),()=>{});
+  await scn.start({facingMode:'environment'},{fps:15,qrbox:(w,h)=>({width:Math.floor(w*.9),height:Math.max(80,Math.floor(Math.min(w,h)*.5))}),videoConstraints:vc},scanFilter(ui.scOn,ui.scCont),()=>{});
   msg('Đưa mã vào khung hình (để điện thoại cách tem ~20 cm)');ui.tor=false;const e=$('#rt');if(e){e.style.display='none';e.style.color='#fff';e.querySelector('span').textContent='Bật đèn'}scnCam();
   const v=$('#rd video'),tr=scnTr();if(v){v.setAttribute('playsinline','');v.setAttribute('autoplay','');v.muted=true;if(v.paused)v.play().catch(()=>{})}if(tr)tr.addEventListener('ended',scnChk);setTimeout(scnChk,3000)}
  catch(e){scn=null;msg('Không mở được camera. Hãy cho phép quyền camera cho trang này rồi mở lại.');const b=$('#rp');if(b)b.style.display='flex'}}
