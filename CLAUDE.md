@@ -109,3 +109,12 @@ POS một file `index.html` trên GitHub Pages, dữ liệu Supabase (gói miễ
 - (17/12/2026) Bill `drawB` theo mẫu A2 (giống mẫu gộp đơn, KHÔNG bảng kẻ ô, KHÔNG số thứ tự): Khách hàng/Ngày mua canh trái thẳng cột; món: tên đậm TỐI ĐA 2 dòng (dài hơn → "…", `nm2`), dòng dưới "SL x Đ.GIÁ" + thành tiền đậm phải, món cách nét đứt; Tổng đơn/Đơn cũ còn/Đã thanh toán/TỔNG CÔNG NỢ (chữ 40); không nợ cũ + chưa trả → TỔNG CỘNG. Tiền không ghi "VNĐ". Thông tin cửa hàng `shopCard` ở Hệ thống → Máy in. Lời cảm ơn `S.cfg.thanks` (chưa lưu = mặc định, lưu trống = không in).
 - Chia sẻ bill: ảnh/PDF làm sẵn khi mở bảng (`preBill`/`preGet`, `ui.pre`) để bấm là mở app ngay. Máy tính (`PCW`): "Sao chép ảnh" (Ctrl+V vào Zalo PC) và "Tải PDF".
 - Máy tem Xprinter XP-365B 203 dpi 192.168.1.199:9100; máy bill ZyWell Zy-Q822 K80 192.168.1.198:9100.
+
+## QUY TẮC NGHIỆP VỤ & KỸ THUẬT APP POS
+- **Tiền tệ (VNĐ):** Lưu trữ và tính toán hoàn toàn bằng số nguyên (không thập phân). Hiển thị chuẩn dạng `1.250.000đ`.
+- **Thời gian:** Báo cáo doanh thu theo ngày/ca bắt buộc dùng múi giờ Việt Nam (`Asia/Ho_Chi_Minh`), không dùng UTC.
+- **Tồn kho:** Tuân thủ quy tắc tồn kho hiện hành (cho phép tồn âm hay không, xử lý bán đồng thời nhiều máy). Nếu chưa rõ ràng trong tài liệu -> hỏi lại trước khi sửa.
+- **Giao diện & In ấn:** Tuyệt đối không làm vỡ khung mẫu in hóa đơn và bố cục hiển thị trên điện thoại. Giữ nguyên tiêu đề và cảnh báo an toàn; không thêm chú thích thừa hướng dẫn thao tác (như "bấm vào đây...").
+- **Bộ nhớ đệm (Cache):** Nếu dự án có Service Worker, bắt buộc tăng số phiên bản cache sau mỗi lần sửa code/giao diện để máy bán hàng tự cập nhật bản mới.
+- **Tối ưu & Bảo mật Supabase:** Truy vấn luôn có điều kiện, chỉ lấy cột và số dòng cần thiết; báo rõ nếu truy vấn mới làm tăng lưu lượng tải về (Egress). Giữ tương thích dữ liệu cũ, không lộ API key/mật khẩu/token hay thông tin khách hàng.
+- **Nguyên tắc sửa code:** Sửa thẳng vào code cũ, xóa code thừa đã thay thế (nếu chắc chắn không còn dùng) và ghi rõ trong báo cáo. Không tự ý thêm thư viện ngoài hoặc tái cấu trúc lớn khi chưa xin phép.
