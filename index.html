@@ -2037,7 +2037,8 @@ const TFONTS=['Barlow Condensed','Barlow Semi Condensed','Barlow','Be Vietnam Pr
 async function tFont(f,txt){const id='gft_'+f.replace(/ /g,'_');if(!document.getElementById(id)){const l=document.createElement('link');l.id=id;l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+f.replace(/ /g,'+')+':wght@700&display=swap';document.head.appendChild(l);await new Promise(r=>{l.onload=r;l.onerror=r;setTimeout(r,5000)})}
  try{await document.fonts.load(`700 40px "${f}"`,(txt||'')+'AĂẮ0')}catch(e){}}
 /* ex: đo đúng nét chữ thật (dấu tiếng Việt Ắ Ỗ, chân g ạ…) để không lấn ra ngoài khung – dùng cho tên hàng trên tem (17/12/2026) */
-function fitT(x,t,f,W,H,mx,ex){const wd=l=>{const m=x.measureText(l);return ex?Math.max(m.width,m.actualBoundingBoxLeft+m.actualBoundingBoxRight)+2:m.width},ps=String(t||'').split('\n').map(p=>p.trim()).filter(Boolean);if(!ps.length||W<4||H<4)return null;
+/* (21/12/2026) Chữ trên tem LUÔN in hoa (chủ tiệm yêu cầu); mã vạch/QR vẫn giữ đúng mã gốc */
+function fitT(x,t,f,W,H,mx,ex){const wd=l=>{const m=x.measureText(l);return ex?Math.max(m.width,m.actualBoundingBoxLeft+m.actualBoundingBoxRight)+2:m.width},ps=String(t||'').toLocaleUpperCase('vi').split('\n').map(p=>p.trim()).filter(Boolean);if(!ps.length||W<4||H<4)return null;
  for(let s=Math.floor(Math.min(mx||H,H));s>=8;s--){x.font=`700 ${s}px "${f}"`;const lh=Math.ceil(s*1.16),L=[];
   for(const p of ps){let l='';for(const w of p.split(/\s+/)){const q=l?l+' '+w:w;if(wd(q)>W&&l){L.push(l);l=w}else l=q}L.push(l)}
   if(!L.every(l=>wd(l)<=W))continue;
