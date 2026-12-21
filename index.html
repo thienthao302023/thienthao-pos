@@ -519,7 +519,7 @@ const histBtn=(k,h)=>`<button class="btn sm" data-act="hs" data-v="${k}">${ui.hs
 const empty=m=>`<div class="em">${m}</div>`;
 /* Mã hóa đơn: HDyymmdd-xxxx + 2 ký tự ngẫu nhiên (17/12/2026: 4 ký tự theo giờ lặp lại mỗi ~28 phút → 2 đơn cùng ngày có thể trùng mã, đơn sau ghi đè đơn trước). Trùng đơn đang có thì tạo mã khác. Mã đơn cũ giữ nguyên. */
 const newNo=ts=>{const b='HD'+dk(ts).replace(/-/g,'').slice(2)+'-'+ts.toString(36).slice(-4).toUpperCase();let no;do no=b+Math.random().toString(36).slice(2,4).toUpperCase().padEnd(2,'0');while(INV[no]);return no};
-function toast(m){const t=$('#toast');t.textContent=m;t.className='s';clearTimeout(toast.t);toast.t=setTimeout(()=>t.className='',2200)}
+function toast(m,ms){const t=$('#toast');t.textContent=m;t.className='s';clearTimeout(toast.t);toast.t=setTimeout(()=>t.className='',ms||2200)}
 /* Mẫu A (chủ tiệm chọn 17/12/2026): hộp xác nhận askOk thay confirm() của máy; ô chọn selOpen thay danh sách chọn gốc của Android/iOS/PC.
    <select> vẫn giữ nguyên trong trang (đọc .value, onchange như cũ), chỉ chặn bảng chọn gốc rồi mở bảng của app; chọn xong phát sự kiện change. */
 let popEnd=null,popSel=null;
@@ -745,7 +745,7 @@ function mkDB(){
   limit:n=>coll(name,{...cfg,lim:n}),
   small:()=>coll(name,{...cfg,small:true}),
   onSnapshot(cb,err,ok){
-   const cache=new Map();let alive=true,subd=false,bad=false,lding=false;
+   const cache=new Map();let alive=true,subd=false,bad=false,lding=false,lastS='';
    if(!caches.has(name))caches.set(name,new Set());caches.get(name).add(cache);
    const emit=ch=>{if(!alive)return;if(typeof persist==='function')persist();cb({docChanges:()=>ch.map(c=>({type:c.type,doc:{id:c.id,data:()=>c.data}})),docs:[...cache].map(([id,data])=>({id,data:()=>data}))})};
    const busy=id=>pend.get(name+'/'+id)>Date.now();
@@ -778,15 +778,15 @@ function mkDB(){
     .on('postgres_changes',{event:'INSERT',schema:'public',table:T,filter:'coll=eq.'+name},p=>apply(p.new))
     .on('postgres_changes',{event:'UPDATE',schema:'public',table:T,filter:'coll=eq.'+name},p=>apply(p.new))
     .on('postgres_changes',{event:'DELETE',schema:'public',table:T},p=>{const o=p.old||{};if((o.coll&&o.coll!==name)||!o.id||busy(o.id))return;if(cache.delete(o.id))emit([{type:'removed',id:o.id}])})
-    .subscribe((s,e)=>{if(!alive||c!==ch)return;if(s==='SUBSCRIBED'){/* (18/12/2026) Lần đầu vào kênh bị TIMED_OUT rồi thư viện tự vào lại được → tải phần mới + gọi ok để xóa dòng "Mất kết nối" (trước đây kẹt mãi) */if(subd||(bad&&!lding))load();subd=true;bad=false}else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT'||s==='CLOSED'){bad=true;console.warn('realtime',name,s,e)}});return c};
+    .subscribe((s,e)=>{if(!alive||c!==ch)return;lastS=s+(e?': '+String(e.message||e).slice(0,60):'');if(s==='SUBSCRIBED'){/* (18/12/2026) Lần đầu vào kênh bị TIMED_OUT rồi thư viện tự vào lại được → tải phần mới + gọi ok để xóa dòng "Mất kết nối" (trước đây kẹt mãi) */if(subd||(bad&&!lding))load();subd=true;bad=false}else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT'||s==='CLOSED'){bad=true;console.warn('realtime',name,s,e)}});return c};
    let ch=mkCh();
    /* Đồng bộ lại: kênh thời gian thực bị ngắt (app chạy nền, mất mạng…) thì tạo lại kênh, rồi tải lại toàn bộ dữ liệu */
-   const sub={now:()=>load(),full(){lastFull=0;load(true)},live:()=>ch.state==='joined'||ch.state==='joining',on:()=>ch.state==='joined',poll(n){if(!alive||sub.on()||lding)return;if(cfg.small&&n%6===0)load(true);else load('p')},resync(o){if(!alive)return;if(!sub.live()){try{sb.removeChannel(ch)}catch(e){}subd=true;ch=mkCh()}else if(!o)load()}};
+   const sub={diag:()=>name+' '+ch.state+(lastS?' ('+lastS+')':''),now:()=>load(),full(){lastFull=0;load(true)},live:()=>ch.state==='joined'||ch.state==='joining',on:()=>ch.state==='joined',poll(n){if(!alive||sub.on()||lding)return;if(cfg.small&&n%6===0)load(true);else load('p')},resync(o){if(!alive)return;if(!sub.live()){try{sb.removeChannel(ch)}catch(e){}subd=true;ch=mkCh()}else if(!o)load()}};
    subs.add(sub);IDB.get(ck).then(v=>{if(!alive)return;if(v&&v.rows&&v.rows.length){for(const [id,d] of v.rows)if(!cache.has(id))cache.set(id,d);since=v.since||0;lastFull=v.lastFull||0;emit(v.rows.map(([id,data])=>({type:'added',id,data})));if(ok)ok()}load()});
    return()=>{alive=false;subs.delete(sub);const cs=caches.get(name);if(cs)cs.delete(cache);sb.removeChannel(ch)};
   }
  }}
- const api={now:()=>Promise.all([...subs].map(x=>x.now())),qlen:()=>WQ.length,qfail:()=>WF,fdrop:i=>{const o=WF.splice(i,1)[0];fSave();qNote();return o},fretry:i=>{const o=WF.splice(i,1)[0];fSave();if(o){delete o.nf;delete o.er;delete o.ft;enq(o).catch(()=>{})}return o},qerr:()=>qErr,qbusy:()=>qBusy,retry:()=>flush().catch(()=>{}),full:()=>subs.forEach(x=>x.full()),resync:o=>subs.forEach(x=>x.resync(o)),poll:n=>subs.forEach(x=>x.poll(n)),allLive:()=>[...subs].every(x=>x.live()),allOn:()=>[...subs].every(x=>x.on()),collection:n=>coll(n),bulk:async(name,docs)=>{chk(await sb.from(T).upsert(docs.map(d=>row(name,d))))}};
+ const api={now:()=>Promise.all([...subs].map(x=>x.now())),qlen:()=>WQ.length,qfail:()=>WF,fdrop:i=>{const o=WF.splice(i,1)[0];fSave();qNote();return o},fretry:i=>{const o=WF.splice(i,1)[0];fSave();if(o){delete o.nf;delete o.er;delete o.ft;enq(o).catch(()=>{})}return o},qerr:()=>qErr,qbusy:()=>qBusy,retry:()=>flush().catch(()=>{}),full:()=>subs.forEach(x=>x.full()),resync:o=>subs.forEach(x=>x.resync(o)),poll:n=>subs.forEach(x=>x.poll(n)),allLive:()=>[...subs].every(x=>x.live()),allOn:()=>[...subs].every(x=>x.on()),diag:()=>[...subs].filter(x=>!x.on()).map(x=>x.diag()).join(' · '),collection:n=>coll(n),bulk:async(name,docs)=>{chk(await sb.from(T).upsert(docs.map(d=>row(name,d))))}};
  return api;
 }
 function ensureLogin(){return new Promise(async res=>{
@@ -818,7 +818,7 @@ function ensureLogin(){return new Promise(async res=>{
   else if(DB.qfail().length){st.textContent=`${DB.qfail().length} thay đổi không gửi được · bấm để xem`;st.className='st bad'}
   else if(conn===true){st.textContent='Đã đồng bộ'+(DB.allOn()?'':' · tự tải mỗi 10 giây');st.className='st ok'}
   else{st.textContent=conn?'Mất kết nối'+(conn.m?': '+conn.m:''):'Đang đồng bộ…';st.className='st'}};
- DB.onq=stUpd;window.egRef=stUpd;setInterval(()=>{EG.push();stUpd()},15*60e3);setTimeout(()=>EG.push(),60e3);document.addEventListener('visibilitychange',()=>{if(document.hidden)EG.push()});st.onclick=()=>{if(!DB.qlen()&&DB.qfail().length)return A.wqf();DB.retry();resync&&resync(true)};
+ DB.onq=stUpd;window.egRef=stUpd;setInterval(()=>{EG.push();stUpd()},15*60e3);setTimeout(()=>EG.push(),60e3);document.addEventListener('visibilitychange',()=>{if(document.hidden)EG.push()});st.onclick=()=>{if(!DB.qlen()&&DB.qfail().length)return A.wqf();if(conn===true&&!DB.allOn()){let k='?';try{k=sb.realtime.connectionState()}catch(e){}toast('Kênh tức thì: '+k+' · '+DB.diag(),8000)}DB.retry();resync&&resync(true)};
  const ok=()=>{conn=true;stUpd()},er=e=>{const m=e&&(e.message||e.code)?String(e.message||e.code).slice(0,70):'';conn={m};stUpd();console.error('sync',e)};
  DB.retry();setInterval(()=>{if(DB.qlen()&&!DB.qbusy())DB.retry()},15000);
  DB.collection('it').onSnapshot(s=>{s.docChanges().forEach(c=>{const id=c.doc.id;if(c.type==='removed')delete OV[id];else{OV[id]=c.doc.data();nsSet(OV[id])}});rbItems()},er,()=>{if(!ui.ready){ui.ready=true;sched()}ok()});
@@ -840,7 +840,11 @@ function ensureLogin(){return new Promise(async res=>{
  /* (18/12/2026) Kênh tức thì hỏng (TIMED_OUT…): KHÔNG báo "Mất kết nối" nữa (đường lưu/tải vẫn chạy), dòng trạng thái ghi "tự tải mỗi 10 giây".
     Mỗi 10 giây tải dự phòng phần mới của kênh hỏng (`poll`, chỉ dòng mới; carts/cfg/ncc mỗi 60 giây tải đủ để bắt dòng bị xóa); mỗi 20 giây tạo lại đúng kênh hỏng,
     KHÔNG tải lại kênh đang chạy tốt. Chờ vào kênh tối đa 30 giây (mặc định 10 giây dễ TIMED_OUT khi mạng chậm). */
- let pn=0;setInterval(()=>{if(document.hidden)return;if(DB.allOn()){if(pn){pn=0;stUpd()}return}pn++;try{sb.realtime&&sb.realtime.connect()}catch(e){}if(pn%2===0)DB.resync(1);DB.poll(pn);stUpd()},10000);
+ /* (21/12/2026) App Android + lối tắt iPhone luôn "10 giây": sau khi nằm nền, đường kết nối có thể kẹt ở trạng thái "đang kết nối"/chết ngầm
+    mà thư viện không tự nhận ra (connect() bỏ qua khi đang "connecting") → cứ 30 giây chưa nối được thì ngắt hẳn rồi nối lại từ đầu. Không tốn egress. */
+ let pn=0;setInterval(()=>{if(document.hidden)return;if(DB.allOn()){if(pn){pn=0;stUpd()}return}pn++;
+  if(pn%3===0){let ok=false;try{ok=sb.realtime.isConnected()}catch(e){}if(!ok){try{sb.realtime.disconnect()}catch(e){}setTimeout(()=>{try{sb.realtime.connect()}catch(e){}DB.resync(1)},400);DB.poll(pn);stUpd();return}}
+  try{sb.realtime&&sb.realtime.connect()}catch(e){}if(pn%2===0)DB.resync(1);DB.poll(pn);stUpd()},10000);
 })();
 
 /* ---- Sao lưu / khôi phục ---- */
