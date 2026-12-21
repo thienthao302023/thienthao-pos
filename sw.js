@@ -1,4 +1,4 @@
-const C='tt-v100';
+const C='tt-v101';
 self.addEventListener('install',()=>self.skipWaiting());
 /* Kích hoạt bản mới: xóa bộ nhớ đệm của các bản cũ (tt-v1…) cho nhẹ máy */
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
