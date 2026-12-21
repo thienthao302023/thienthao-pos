@@ -781,7 +781,7 @@ function mkDB(){
     .subscribe((s,e)=>{if(!alive||c!==ch)return;lastS=s+(e?': '+String(e.message||e).slice(0,60):'');setTimeout(()=>{if(api.onq)api.onq()},0);/* (21/12/2026) kênh đổi trạng thái → vẽ lại dòng trạng thái ngay */if(s==='SUBSCRIBED'){/* (18/12/2026) Lần đầu vào kênh bị TIMED_OUT rồi thư viện tự vào lại được → tải phần mới + gọi ok để xóa dòng "Mất kết nối" (trước đây kẹt mãi) */if(subd||(bad&&!lding))load();subd=true;bad=false}else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT'||s==='CLOSED'){bad=true;console.warn('realtime',name,s,e)}});return c};
    let ch=mkCh();
    /* Đồng bộ lại: kênh thời gian thực bị ngắt (app chạy nền, mất mạng…) thì tạo lại kênh, rồi tải lại toàn bộ dữ liệu */
-   const sub={diag:()=>name+' '+ch.state+(lastS?' ('+lastS+')':''),now:()=>load(),full(){lastFull=0;load(true)},live:()=>ch.state==='joined'||ch.state==='joining',on:()=>ch.state==='joined',poll(n){if(!alive||sub.on()||lding)return;if(cfg.small&&n%6===0)load(true);else load('p')},resync(o){if(!alive)return;if(!sub.live()){try{sb.removeChannel(ch)}catch(e){}subd=true;ch=mkCh()}else if(!o)load()}};
+   const sub={diag:()=>name+' '+ch.state+(lastS?' ('+lastS+')':''),now:()=>load(),full(){lastFull=0;load(true)},live:()=>ch.state==='joined'||ch.state==='joining',on:()=>ch.state==='joined',poll(n){if(!alive||sub.on()||lding)return;if(cfg.small&&n%6===0)load(true);else load('p')},resync(o){if(!alive)return;if(!sub.live()||o===2){try{sb.removeChannel(ch)}catch(e){}subd=true;ch=mkCh()}else if(!o)load()}};
    subs.add(sub);IDB.get(ck).then(v=>{if(!alive)return;if(v&&v.rows&&v.rows.length){for(const [id,d] of v.rows)if(!cache.has(id))cache.set(id,d);since=v.since||0;lastFull=v.lastFull||0;emit(v.rows.map(([id,data])=>({type:'added',id,data})));if(ok)ok()}load()});
    return()=>{alive=false;subs.delete(sub);const cs=caches.get(name);if(cs)cs.delete(cache);sb.removeChannel(ch)};
   }
@@ -835,7 +835,11 @@ function ensureLogin(){return new Promise(async res=>{
  /* (17/12/2026, tiết kiệm Egress) Quay lại app mà kênh thời gian thực vẫn chạy và app nằm nền < 20 giây (vd PC chuyển qua Zalo rồi về) thì KHÔNG tải lại
     (dữ liệu máy khác vẫn tới ngay qua kênh); chỉ gửi thay đổi còn chờ. Nằm nền lâu hơn / kênh bị ngắt / có mạng lại → đồng bộ lại như cũ. */
  let hidAt=document.hidden?Date.now():0;const back=e=>{if(document.hidden){hidAt=hidAt||Date.now();return}const away=hidAt?Date.now()-hidAt:0;hidAt=0;
-  if(away<20000&&DB.allLive()){DB.retry();return}resync()};
+  if(away<20000&&DB.allLive()){DB.retry();return}
+  /* (21/12/2026) Từ nền mở lại: ống nối chết (hoặc nằm nền ≥ 60 giây, kênh có thể "chết ngầm") → ngắt, nối lại + tạo lại kênh ngay, vẽ lại dòng trạng thái. Chỉ mở lại kênh, không tải thêm gì. */
+  let ok=false;try{ok=sb.realtime.isConnected()}catch(e){}
+  if(!ok||!DB.allLive()||away>=60000){try{sb.realtime.disconnect()}catch(x){}setTimeout(()=>{try{sb.realtime.connect()}catch(x){}DB.resync(2);stUpd()},300);stUpd()}
+  resync()};
  document.addEventListener('visibilitychange',back);addEventListener('focus',back);addEventListener('online',resync);addEventListener('pageshow',resync);
  /* (18/12/2026) Kênh tức thì hỏng (TIMED_OUT…): KHÔNG báo "Mất kết nối" nữa (đường lưu/tải vẫn chạy), dòng trạng thái ghi "tự tải mỗi 10 giây".
     Mỗi 10 giây tải dự phòng phần mới của kênh hỏng (`poll`, chỉ dòng mới; carts/cfg/ncc mỗi 60 giây tải đủ để bắt dòng bị xóa); mỗi 20 giây tạo lại đúng kênh hỏng,
