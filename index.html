@@ -92,7 +92,7 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 .seg .btn.on{background:var(--card);color:var(--tx);border:0;box-shadow:0 1px 2px rgba(0,0,0,.15)}
 /* Nút chọn kiểu cộng thêm (Theo % / Theo tiền): nút đang chọn tô xanh đậm, cùng màu nhãn cộng thêm ở tab Kho */
 .pfd{margin-top:8px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--ok) 8%,transparent);border:1px solid color-mix(in srgb,var(--ok) 30%,transparent)}.pfd td{font-size:13px}.pfd .pfn{max-width:0;width:100%}.pfnm{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pfd td{font-variant-numeric:tabular-nums}.pfd td.pft{white-space:nowrap;padding-left:10px;padding-right:0;text-align:right;color:var(--mu)}.pfd td.pfq{white-space:nowrap;padding-left:1px;padding-right:16px;min-width:2.2em;color:var(--mu)}.pfd tr:last-child td{border-bottom:0}
-.st .egp{color:#c9cdd2}.st .egp.wn{color:var(--wn)}.st .egp.bad{color:#fca5a5;font-weight:700}
+
 .lw{display:inline-flex;vertical-align:middle;margin-left:5px;color:var(--bad)}.lw[hidden]{display:none}.lw svg{width:17px;height:17px}
 .hcn{display:inline-block!important;cursor:pointer}
 .lnb{padding:8px 2px;border-bottom:1px solid var(--bd);cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:8px;align-items:center}.lnb .nm{min-width:0}.lnb .nm b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:600;font-size:14px;line-height:1.3}.lnb .nm small{display:block;font-size:11.5px;color:var(--mu);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lnb .pq{color:var(--mu);font-size:13.5px;white-space:nowrap;font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:3px}.lnb .pq .lw{display:inline-flex}.lnb>.tot{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right;min-width:74px}.lnb .pq{justify-content:flex-end}.lnb .tot{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -666,7 +666,9 @@ function egSum(){const c=EG.cur(),k=c.k;let sm=0,me=false;
 function egUsed(){const sm=egSum(),k=EG.cur().k;return EGB&&EGB.k===k?Math.max(0,(EGB.v||0)+sm-(EGB.off||0)):sm}
 const egPct=()=>egUsed()/EGQ*100,egFmt=b=>b>=1e9?(b/1e9).toFixed(2).replace('.',',')+' GB':Math.round(b/1e6)+' MB';
 const egP=v=>(v<1?v.toFixed(2):v<10?v.toFixed(1):String(Math.round(v))).replace('.',',')+'%';
-const egTxt=()=>{const v=egPct();return `<span class="egp${v>=90?' bad':v>=70?' wn':''}"> · Egress ${egP(v)}</span>`};
+/* (21/12/2026) Bỏ Egress khỏi dòng trạng thái, chỉ hiện ở Cài đặt; egProj = ngày đã qua / tổng ngày chu kỳ + dự kiến cuối chu kỳ theo mức dùng trung bình */
+const egProj=()=>{const k=EG.cur().k.split('-').map(Number),s=new Date(k[0],k[1]-1,k[2]),dim=new Date(k[0],k[1]+1,0).getDate(),e=new Date(k[0],k[1],Math.min((EGB&&EGB.day)||k[2],dim)),
+ tot=Math.round((e-s)/864e5),gone=Math.min(tot,Math.max(.5,(Date.now()-s)/864e5)),u=egUsed(),pr=u/gone*tot;return {s,e,tot,gone,day:u/gone,pr,pp:pr/EGQ*100}};
 /* fetch có đếm: ưu tiên content-length (số byte thật đi qua mạng), không có thì đếm kích thước nội dung; +400 byte phần đầu mỗi lần gọi */
 const egFetch=async(u,o)=>{const r=await fetch(u,o);try{const cl=+r.headers.get('content-length');if(cl)EG.add(cl+400);else r.clone().blob().then(b=>EG.add(b.size+400)).catch(()=>{})}catch(e){}return r};
 class EgWS extends WebSocket{constructor(u,p){p===undefined?super(u):super(u,p);this.addEventListener('message',e=>{const x=e.data;EG.add(typeof x==='string'?x.length:(x&&(x.size||x.byteLength))||0)})}}
@@ -814,7 +816,7 @@ function ensureLogin(){return new Promise(async res=>{
  let conn=null;const stUpd=()=>{const n=DB.qlen();
   if(n){st.textContent=DB.qerr()?`Chưa lưu lên máy chủ ${n} thay đổi · bấm thử lại`:`Đang lưu ${n} thay đổi…`;st.className='st'+(DB.qerr()?' bad':'')}
   else if(DB.qfail().length){st.textContent=`${DB.qfail().length} thay đổi không gửi được · bấm để xem`;st.className='st bad'}
-  else if(conn===true){st.innerHTML='Đã đồng bộ'+(DB.allOn()?'':' · tự tải mỗi 10 giây')+egTxt();st.className='st ok'}
+  else if(conn===true){st.textContent='Đã đồng bộ'+(DB.allOn()?'':' · tự tải mỗi 10 giây');st.className='st ok'}
   else{st.textContent=conn?'Mất kết nối'+(conn.m?': '+conn.m:''):'Đang đồng bộ…';st.className='st'}};
  DB.onq=stUpd;window.egRef=stUpd;setInterval(()=>{EG.push();stUpd()},15*60e3);setTimeout(()=>EG.push(),60e3);document.addEventListener('visibilitychange',()=>{if(document.hidden)EG.push()});st.onclick=()=>{if(!DB.qlen()&&DB.qfail().length)return A.wqf();DB.retry();resync&&resync(true)};
  const ok=()=>{conn=true;stUpd()},er=e=>{const m=e&&(e.message||e.code)?String(e.message||e.code).slice(0,70):'';conn={m};stUpd();console.error('sync',e)};
@@ -1050,6 +1052,8 @@ cd(){const ch=(k,v,t)=>`<button class="btn chip ${String(SET[k])===String(v)?'on
  +`<div class="card" style="padding:12px;margin-bottom:8px"><b style="font-size:15px">${ii(IC.book)}Link giá đề xuất</b><div class="mu" style="margin:3px 0 6px">Mã hàng được ghép vào cuối link. Để trống = ${esc(GDXU0)}</div><input id="gu_u" value="${esc(gdxu())}" placeholder="${esc(GDXU0)}" inputmode="url" style="width:100%"><div class="ac"><button class="btn p" data-act="gdxusave">Lưu</button></div></div>`
  +(()=>{const u=egUsed(),v=egPct(),k=EG.cur().k,dd=k.split('-');return `<div class="card" style="padding:12px;margin-bottom:8px"><b style="font-size:15px">${ii(IC.down)}Egress Supabase (ước tính)</b>
 <div style="margin:6px 0"><b style="font-size:18px;color:${v>=90?'var(--bad)':v>=70?'var(--wn)':'var(--ok)'}">${egP(v)}</b> <span class="mu">· khoảng ${egFmt(u)} / 5 GB · chu kỳ từ ${dd[2]}/${dd[1]}</span></div>
+${(()=>{const j=egProj(),f=d=>p2(d.getDate())+'/'+p2(d.getMonth()+1),c=j.pp>=100?'var(--bad)':j.pp>=70?'var(--wn)':'var(--ok)';return `<div class="mu">Chu kỳ ${f(j.s)} → ${f(j.e)} · đã qua ${Math.floor(j.gone)}/${j.tot} ngày · trung bình ${egFmt(j.day)}/ngày</div>
+<div style="margin:2px 0 6px">Dự kiến hết chu kỳ: <b style="color:${c}">${egFmt(j.pr)} (${egP(j.pp)})</b> <span style="color:${c}">· ${j.pp>=100?'vượt mức miễn phí':j.pp>=70?'hơi cao':'ổn'}</span></div>`})()}
 <div class="mu" style="margin-bottom:6px">App tự cộng dữ liệu các máy tải về, nên chỉ là số gần đúng. Thỉnh thoảng mở trang Supabase xem số chính xác rồi gõ vào đây để app tính tiếp từ đó.</div>
 <div style="display:flex;gap:6px"><div style="flex:1"><label class="mu" style="display:block;margin:0 0 3px">Số trên trang Supabase (GB)</label><input id="eg_v" inputmode="decimal" placeholder="VD: 0,85" style="width:100%"></div><div style="width:110px"><label class="mu" style="display:block;margin:0 0 3px">Ngày đầu chu kỳ</label><input id="eg_d" inputmode="numeric" value="${(EGB&&EGB.day)||1}" style="width:100%"></div></div>
 <div class="ac"><a class="btn" href="https://supabase.com/dashboard/org/_/usage" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">Mở trang Supabase</a><button class="btn p" data-act="egsave">Lưu số này</button></div></div>`})()
