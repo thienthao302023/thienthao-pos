@@ -1331,14 +1331,14 @@ A.sesnote=v=>{const x=SES.find(y=>y.id===v);if(!x)return;ui.sesN=v;
  M(`<h3>Ghi chú máy</h3><p>${esc(x.name||'Máy')}${x.email?' ('+esc(unm(x.email))+')':''}</p><textarea id="ses_n" class="nt" placeholder="Vd: Xiaomi của anh Thiên">${esc(x.note||'')}</textarea>
 <div class="ac"><button class="btn" data-act="close">Hủy</button><button class="btn p" data-act="sesnotesv">Lưu</button></div>`);setTimeout(()=>{const e=$('#ses_n');if(e)e.focus()},50)};
 A.sesnotesv=()=>{const id=ui.sesN,x=SES.find(y=>y.id===id),e=$('#ses_n');if(!x||!e)return;const n=e.value.trim().slice(0,200);
- DB.collection('cfg').doc(id).set({...x,note:n}).catch(wer);
- logAct({k:'cfg',name:'Phiên đăng nhập',ch:['Ghi chú máy '+(x.name||id)+': '+(n||'(xóa)')]});closeM();toast('Đã lưu ghi chú')};
+ SES=SES.map(y=>y.id===id?{...y,note:n}:y);DB.collection('cfg').doc(id).set({...x,note:n}).catch(wer);
+ logAct({k:'cfg',name:'Phiên đăng nhập',ch:['Ghi chú máy '+(x.name||id)+': '+(n||'(xóa)')]});closeM();sched();toast('Đã lưu ghi chú')};
 /* Dọn dòng phiên đã xóa (22/12/2026): xóa hẳn dòng cfg đã đánh dấu kick; tự dọn khi quá 30 ngày (sesCheck) */
 const sesOld=()=>SES.filter(x=>x.kick&&x.id!==sesId()&&Date.now()-(x.kickAt||x.last||0)>30*864e5);
 A.sesclr=async()=>{const k=SES.filter(x=>x.kick&&x.id!==sesId());if(!k.length)return;
  if(!await askOk('Dọn '+k.length+' dòng đã xóa?','Chỉ xóa dòng trong danh sách. Máy nào chưa mở app thì sẽ không còn bị đăng xuất tự động nữa.','Dọn',IC.trash))return;
- k.forEach(x=>DB.collection('cfg').doc(x.id).delete().catch(wer));
- logAct({k:'cfg',name:'Phiên đăng nhập',ch:['Dọn '+k.length+' dòng phiên đã xóa']});toast('Đã dọn '+k.length+' dòng')};
+ SES=SES.filter(y=>!k.includes(y));k.forEach(x=>DB.collection('cfg').doc(x.id).delete().catch(wer));
+ logAct({k:'cfg',name:'Phiên đăng nhập',ch:['Dọn '+k.length+' dòng phiên đã xóa']});sched();toast('Đã dọn '+k.length+' dòng')};
 const sesAll=v=>v==='#'?SES.filter(x=>x.id!==sesId()&&!x.kick&&!x.note):SES.filter(x=>x.id!==sesId()&&!x.kick);
 A.sesdel=v=>{const x=v==='*'||v==='#'?null:SES.find(y=>y.id===v);if(v!=='*'&&v!=='#'&&!x)return;ui.sesDel=v;
  M(`<h3>Xóa phiên đăng nhập</h3><p>${x?`Đăng xuất <b>${esc(x.name||'máy')}</b>${x.email?' ('+esc(unm(x.email))+')':''}.`:v==='#'?'Đăng xuất <b>'+sesAll(v).length+' máy chưa có ghi chú</b> (máy đã ghi chú và máy này được giữ).':'Đăng xuất <b>tất cả máy khác</b>.'} Máy đó phải đăng nhập lại từ đầu (email và mật khẩu).</p>
@@ -1348,10 +1348,10 @@ A.sesok=async()=>{const v=ui.sesDel,pw=($('#ses_p')||{}).value||'',m=$('#ses_m')
  if(m)m.textContent='Đang kiểm tra…';let err=null;try{const r=await sb.auth.signInWithPassword({email:ui.email,password:pw});err=r.error}catch(e){err=e}
  if(err){if(m)m.textContent=/invalid/i.test(err.message||'')?'Sai mật khẩu':'Lỗi: '+(err.message||err);return}
  const ids=v==='*'||v==='#'?sesAll(v).map(x=>x.id):[v];
- for(const id of ids){const x=SES.find(y=>y.id===id);if(x)DB.collection('cfg').doc(id).set({...x,kick:true,kickAt:Date.now(),kickBy:ui.me||''}).catch(wer)}
+ for(const id of ids){const x=SES.find(y=>y.id===id);if(x){const nx={...x,kick:true,kickAt:Date.now(),kickBy:ui.me||''};SES=SES.map(y=>y.id===id?nx:y);DB.collection('cfg').doc(id).set(nx).catch(wer)}}/* (22/12/2026) vẽ lại ngay: tiếng vọng realtime bị bỏ qua 1,5 giây sau khi ghi nên danh sách không tự đổi */
  if(v==='*'){try{await sb.auth.signOut({scope:'others'})}catch(e){}}
  logAct({k:'it',name:'Phiên đăng nhập',ch:ids.map(id=>{const x=SES.find(y=>y.id===id)||{};return 'Xóa phiên: '+(x.name||id)+(x.email?' ('+x.email+')':'')})});
- closeM();toast(ids.length>1?'Đã xóa '+ids.length+' phiên đăng nhập':'Đã xóa phiên đăng nhập')};
+ closeM();sched();;toast(ids.length>1?'Đã xóa '+ids.length+' phiên đăng nhập':'Đã xóa phiên đăng nhập')};
 A.ksok=async()=>{if(ui.cd!=='ks'){ui.cd='ks';return A.ksgo()}ui.cd=null;const k=ksPlan(),y=vd().getUTCFullYear(),now=Date.now();
  M('<h3>Đang kết sổ…</h3><p id="ks_p">Đang tạo hóa đơn nợ cũ…</p><p class="mu">Đừng đóng trang cho đến khi xong.</p>');const pg=t=>{const e=$('#ks_p');if(e)e.textContent=t};
  const pend=S.inv.filter(i=>i.status==='pending'),t0=Math.min(now,...pend.map(i=>i.ts))-60000,made=[];
