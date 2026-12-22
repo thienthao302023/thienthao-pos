@@ -2018,7 +2018,7 @@ async function gdxShow(code,id){const r=await gdx(code),el=$('#gdx');if(!el||ui.
 /* (19/12/2026) Mũi tên so giá đề xuất với giá bán: đề xuất cao hơn → lên xanh lá, thấp hơn → xuống đỏ, bằng/thiếu → không hiện.
    Bấm "Giá đề xuất" ở bảng + Giỏ / Sửa-Thêm hàng = lấy làm giá bán (A.gdpk, data-v = id ô giá) */
 const gdArr=(g,p)=>{g=num(g);p=num(p);return g&&p&&g!==p?`<span class="gda ${g>p?'u':'d'}" aria-label="Giá đề xuất ${g>p?'cao':'thấp'} hơn giá bán">${ico(g>p?IC.arU:IC.dn)}</span>`:''};
-/* (22/12/2026) Nút icon "Cập nhật giá đề xuất từ wiki" (CHỈ app Android) cạnh dòng Giá đề xuất ở + Giỏ / Sửa 1 dòng / Sửa-Thêm hàng: đọc giá lẻ hãng trên wiki.dov.vn (plugin wikiPrice) rồi ghi 1 dòng vào bảng gia_de_xuat (upsert theo mã, chỉ cột ma/ten/gia/updated_at) + logAct. Không tải bảng, ~1 KB. */
+/* (22/12/2026) Nút icon "Cập nhật giá đề xuất từ wiki" (CHỈ app Android) cạnh dòng Giá đề xuất ở + Giỏ / Sửa 1 dòng / Sửa-Thêm hàng: đọc giá trên wiki.dov.vn (plugin wikiPrice) rồi ghi 1 dòng gia_wiki (giá lẻ + C01-C04) + logAct; không đụng giá file gia_de_xuat. Không tải bảng, ~1 KB. */
 const gdwB=k=>WKP?`<button class="btn sm gdw" data-act="gdwk" data-v="${k}" aria-label="Cập nhật giá đề xuất từ wiki" style="padding:2px 6px;margin-left:6px;vertical-align:middle">${io(IC.rfr)}</button>`:'';
 /* (22/12/2026) Chạy thử tra giá hàng loạt (CHỈ app Android, Cài đặt): lấy ngẫu nhiên 50 món có (honda)/(yamaha)/(suzuki)/(sym) trong tên, tra tuần tự trên wiki, CHỈ báo kết quả (đọc được / không có / bị chặn / thời gian), KHÔNG ghi Supabase. */
 A.wkbulk=async()=>{if(ui.gdwBusy)return;const ok=c=>c.length>=4&&!/^\d{12,}$/.test(c),seen=new Set(),pool=[];
@@ -2034,22 +2034,18 @@ A.gdwk=async k=>{if(ui.gdwBusy||!sb)return;let code='',name='';
  const c=String(code||'').replace(/[^0-9a-z]/gi,'').toUpperCase();if(c.length<4||/^\d{12,}$/.test(c))return toast('Mã này không tra được trên wiki');
  ui.gdwBusy=1;toast('Đang lấy giá từ wiki…');
  try{const old=await gdx(code),wkd=wkProg(),r=await natv('wikiPrice',{codes:[c]}).finally(()=>wkd()),x=(r.items||[])[0];
-  const gk=/^C0[1-4]$/.test(SET.gw)?SET.gw:'r',pv=gk==='r'?x&&x.retail:x&&x[gk],gl=gk==='r'?'giá lẻ':gk;
-  if(!x||x.s!=='ok'||!pv)return toast(x&&x.s==='nf'?'Không có trên wiki':'Không đọc được '+gl+' trên wiki');
-  const c4=SET.gw==='r4'?x.C04||0:0;if(old&&old.gia===pv&&(!old.wk||(old.c4||0)===c4))return toast('Giá đề xuất đã đúng: '+money(pv));
-  const row={ma:old?old.ma:c,ten:(old&&old.ten)||name||x.name||c,gia:pv,updated_at:new Date().toISOString()};
-  /* Honda / món đang lấy giá wiki → ghi gia_wiki (kèm lịch sử giá lẻ, C04 như wkAll), không ghi đè giá file */
-  const hg=wkHang(name);let q;
-  if(hg==='honda'||(old&&old.wk)){const o=((await sb.from('gia_wiki').select(WKCOLS).eq('ma',c).limit(1)).data||[])[0],v={r:x.retail||null,c01:x.C01||null,c02:x.C02||null,c03:x.C03||null,c04:x.C04||null},m={ma:c,ten:name||(o&&o.ten)||x.name||c,hang:hg||(o&&o.hang)||''},lg=o?['r','c04'].filter(f=>v[f]&&o[f]&&+o[f]!==v[f]).map(f=>({...m,f,cu:+o[f],moi:v[f],at:row.updated_at})):[];
-   q=await sb.from('gia_wiki').upsert({...m,...v,checked_at:row.updated_at},{onConflict:'ma'});if(!q.error&&lg.length)q=await sb.from('gia_wiki_doi').insert(lg);row.wk=1}
-  else q=await sb.from('gia_de_xuat').upsert(row,{onConflict:'ma'});
-  if(q.error)return toast('Không lưu được: '+q.error.message);
-  const nr={...(old||{}),...row,c4};GDX.set(String(code).trim().toUpperCase(),nr);GDX.set(c,nr);
-  logAct({k:'cfg',name:'Giá đề xuất '+row.ma,ch:['Giá đề xuất: '+(old&&old.gia?money(old.gia)+' → ':'')+money(pv)+' ('+gl+' từ wiki)']});
+  if(!x||x.s!=='ok')return toast(x&&x.s==='nf'?'Không có trên wiki':'Không đọc được giá trên wiki');
+  const v={r:x.retail||null,c01:x.C01||null,c02:x.C02||null,c03:x.C03||null,c04:x.C04||null};if(!WKF.some(f=>v[f]))return toast('Không đọc được giá trên wiki');
+  /* Mọi hãng: CHỈ ghi gia_wiki (giá lẻ + C01-C04, kèm lịch sử giá lẻ/C04 như wkAll). KHÔNG BAO GIỜ ghi gia_de_xuat = giá file của chủ tiệm (chủ tiệm chốt 22/12/2026) */
+  const oq=await sb.from('gia_wiki').select(WKCOLS).eq('ma',c).limit(1);if(oq.error)return toast('Không đọc được bảng giá: '+oq.error.message);
+  const o=(oq.data||[])[0],now=new Date().toISOString(),m={ma:c,ten:name||(o&&o.ten)||x.name||c,hang:wkHang(name)||(o&&o.hang)||''},ch=WKF.filter(f=>(+(o&&o[f])||0)!==(v[f]||0)),lg=o?['r','c04'].filter(f=>v[f]&&o[f]&&+o[f]!==v[f]).map(f=>({...m,f,cu:+o[f],moi:v[f],at:now})):[];
+  if(ch.length){let q=await sb.from('gia_wiki').upsert({...m,...v,checked_at:now},{onConflict:'ma'});if(!q.error&&lg.length)q=await sb.from('gia_wiki_doi').insert(lg);if(q.error)return toast('Không lưu được: '+q.error.message);
+   logAct({k:'cfg',name:'Giá hãng '+c,ch:ch.map(f=>WKL[f]+': '+(o&&o[f]?money(+o[f])+' → ':'')+(v[f]?money(v[f]):'không có')+' (từ wiki)')})}
+  const nr=wkMix(old&&!old.wk?old:null,{...m,...v},String(code).trim().toUpperCase());GDX.set(String(code).trim().toUpperCase(),nr);GDX.set(c,nr);GDQ.clear();
   const sp=k==='ad'?'ad_ga':k==='le'?'le_ga':'f_gda',e=$('#'+(k==='ad'?'ad_g':k==='le'?'le_g':'f_gdx'));
-  if(e){e.innerHTML='Giá đề xuất: <b>'+money(pv)+'</b><span id="'+sp+'"></span>'+gdC4(nr)+gdwB(k);e.dataset.act='gdpk';e.dataset.v=k==='ad'?'ap':k==='le'?'le_p':'f_price'}
-  if(k==='ad'){ui.ad.gd=pv;apWarn()}else if(k==='le'){ui.leGd=pv;leCostShow()}else{ui.fgd=nr;fgdCmp()}
-  toast('Đã cập nhật giá đề xuất ('+gl+'): '+money(pv))
+  if(nr&&nr.gia){if(e){e.innerHTML='Giá đề xuất: <b>'+money(nr.gia)+'</b><span id="'+sp+'"></span>'+gdC4(nr)+gdwB(k);e.dataset.act='gdpk';e.dataset.v=k==='ad'?'ap':k==='le'?'le_p':'f_price'}
+   if(k==='ad'&&ui.ad){ui.ad.gd=nr.gia;apWarn()}else if(k==='le'){ui.leGd=nr.gia;leCostShow()}else if(k==='f'){ui.fgd=nr;fgdCmp()}}
+  toast((ch.length?'Đã cập nhật giá hãng':'Giá hãng không đổi')+(v.r?' · giá lẻ '+money(v.r):'')+(v.c04&&/4$/.test(SET.gw)?' · C04 '+money(v.c04):'')+(nr&&nr.gia&&!nr.wk?' · Giá đề xuất vẫn theo file':''),4000)
  }catch(e){toast(/hủy/i.test(String(e&&e.message||e))?'Đã hủy':'Không lấy được giá: '+(e&&e.message||'cần cài bản app mới'))}finally{ui.gdwBusy=0}};
 /* (22/12/2026) Tra giá hãng TẤT CẢ món (Honda/Yamaha/Suzuki/SYM trong tên, app Windows/Android): chia 10 mã/lượt (đang chạy dở mà tắt thì mất tối đa 10 món), ghi bảng gia_wiki (giá hiện tại C01-C04 + giá lẻ) và gia_wiki_doi (mỗi lần giá đổi: cũ → mới). Lần đầu một mã chỉ ghi mốc, không tính là đổi. App Windows bật "Tự tra mỗi đêm" (SET.wkn, 2 giờ sáng giờ VN, mỗi ngày 1 lần). iPhone/web chỉ ĐỌC kết quả ở Hệ thống → Giá đề xuất → "Giá hãng đổi". */
 const WKF=['r','c01','c02','c03','c04'],WKL={r:'Giá lẻ',c01:'C01',c02:'C02',c03:'C03',c04:'C04'},wkHang=n=>{const m=/\((honda|yamaha|suzuki|sym)\)/i.exec(n||'');return m?m[1].toLowerCase():''};
