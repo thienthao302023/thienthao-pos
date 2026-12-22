@@ -573,9 +573,16 @@ const SUB=GRP.flatMap(g=>g[2]),grpOf=k=>(GRP.find(g=>g[2].some(x=>x[0]===k))||GR
 const tabOf=k=>grpOf(k)[0];
 /* (22/12/2026) Cây tab: mỗi mục {id,p,o} (p = mục cha, null = thanh dưới cùng; o = thứ tự trong cùng cha). Mặc định dựng từ GRP; lưu localStorage tt_tabs.<email> (theo tài khoản, từng máy). Mục có con: bấm mở con đầu tiên (lặp nếu còn sâu hơn). Giữ nguyên id/view cũ; 'hang.l'/'hang.g' = 2 tab con Hàng | Giá đề xuất. */
 const TNM={hang:'Hàng',gio:'Giỏ','hang.l':'Hàng','hang.g':'Giá đề xuất'};
-const tName=id=>TNM[id]||(GRP.find(g=>g[0]===id)||[])[1]||(GRP.flatMap(g=>g[2]).find(x=>x[0]===id)||[])[1]||id;
-const tView=id=>id==='hang.l'?'hang':id==='hang.g'?'gdt':id;
-const tDef=()=>{const L=[],a=(id,p,o)=>L.push({id,p,o});a('hang',null,0);a('hang.l','hang',0);a('hang.g','hang',1);a('gio',null,1);GRP.forEach((g,i)=>{a(g[0],null,2+i);g[2].forEach((x,j)=>a(x[0],g[0],j))});return L};
+const tName=id=>(tfm()[id]||{}).n||TNM[id]||(GRP.find(g=>g[0]===id)||[])[1]||(GRP.flatMap(g=>g[2]).find(x=>x[0]===id)||[])[1]||id;
+const tView=id=>tfm()[id]?tfm()[id].v:id==='hang.l'?'hang':id==='hang.g'?'gdt':id;
+/* Nút lọc cũ của Kho (Tất cả / Mới tạo / Mới sửa [+ loại sửa] / Giá bán đổi) và Cần sửa (ISS) = tab cháu: v = màn hình, a = giá trị ui.* gán khi chọn (tSync) */
+let TFC=null;
+const tfm=()=>{if(TFC)return TFC;const m={},a=(id,n,v,o)=>m[id]={n,v,a:o};
+ a('kho.all','Tất cả','kho',{kf:'',ked:''});a('kho.new','Mới tạo gần đây','kho',{kf:'new',ked:''});a('kho.ed','Mới sửa gần đây','kho',{kf:'ed',ked:''});a('kho.gb','Giá bán đổi','kho',{kf:'gb',ked:''});
+ EDK.forEach(([k,n])=>a('kho.ed.'+(k||'all'),n,'kho',{kf:'ed',ked:k}));ISS.forEach(([k,n])=>a('thieu.'+k,n,'thieu',{iss:k}));return TFC=m};
+let ICN=null;const issCnt=()=>{if(ICN)return ICN;const c={all:0};for(const i of S.items){const r=issues(i);if(r.length){c.all++;r.forEach(k=>c[k]=(c[k]||0)+1)}}return ICN=c};
+const tLbl=id=>id.startsWith('thieu.')?tName(id)+' ('+(issCnt()[id.slice(6)]||0)+')':tName(id);
+const tDef=()=>{const L=[],a=(id,p,o)=>L.push({id,p,o});a('hang',null,0);a('hang.l','hang',0);a('hang.g','hang',1);a('gio',null,1);GRP.forEach((g,i)=>{a(g[0],null,2+i);g[2].forEach((x,j)=>a(x[0],g[0],j))});['kho.all','kho.new','kho.ed','kho.gb'].forEach((id,j)=>a(id,'kho',j));EDK.forEach(([k],j)=>a('kho.ed.'+(k||'all'),'kho.ed',j));ISS.forEach(([k],j)=>a('thieu.'+k,'thieu',j));return L};
 const tNorm=L=>{const g=new Map();for(const x of L){const k=x.p||'';(g.get(k)||g.set(k,[]).get(k)).push(x)}for(const a of g.values()){a.sort((x,y)=>x.o-y.o);a.forEach((x,i)=>x.o=i)}return L};
 const tFix=a=>{if(!Array.isArray(a))return null;const D=tDef(),ids=new Set(D.map(x=>x.id)),m=new Map();for(const x of a)if(x&&ids.has(x.id)&&!m.has(x.id))m.set(x.id,{id:x.id,p:x.p&&ids.has(x.p)&&x.p!==x.id?x.p:null,o:+x.o||0});
  for(const d of D)if(!m.has(d.id))m.set(d.id,{id:d.id,p:m.has(d.p)?d.p:null,o:1e6+d.o});
@@ -587,9 +594,9 @@ const tKids=p=>tAll().filter(x=>x.p===(p||null)).sort((a,b)=>a.o-b.o),tGet=id=>t
 const tFirst=id=>{let k=tKids(id);while(k.length){id=k[0].id;k=tKids(id)}return id};
 const tPath=id=>{const r=[];let x=tGet(id);while(x){r.unshift(x.id);x=x.p&&tGet(x.p)}return r};
 const tDesc=id=>tKids(id).flatMap(k=>[k.id,...tDesc(k.id)]);
-const tNodeOfView=v=>{const L=tAll().slice().sort((a,b)=>a.o-b.o);return (L.find(x=>tView(x.id)===v&&!tKids(x.id).length)||L.find(x=>tView(x.id)===v)||{}).id};
+const tNodeOfView=v=>{if(tGet(v))return tFirst(v);const L=tAll().slice().sort((a,b)=>a.o-b.o);return (L.find(x=>tView(x.id)===v&&!tKids(x.id).length)||L.find(x=>tView(x.id)===v)||{}).id};
 const tSel=()=>{const s=tFirst(ui.sel&&tGet(ui.sel)?ui.sel:'hang');ui.sel=s;return s};
-function tSync(){const s=tSel(),r=tPath(s)[0],v=tView(s);ui.vk=v;ui.tab=['hang','gio','don','bao','cfg'].includes(r)?r:v;ui.hv=r==='hang'&&v==='gdt'?'gdt':'';if(GRP.some(g=>g[2].some(x=>x[0]===v)))ui.sub=v}
+function tSync(){const s=tSel(),r=tPath(s)[0],v=tView(s);ui.vk=v;ui.tab=['hang','gio','don','bao','cfg'].includes(r)?r:v;ui.hv=r==='hang'&&v==='gdt'?'gdt':'';if(GRP.some(g=>g[2].some(x=>x[0]===v)))ui.sub=v;const f=tfm()[s];if(v==='kho'){ui.kf=f?f.a.kf:'';ui.ked=f?f.a.ked:''}if(v==='thieu')ui.iss=f?f.a.iss:'all'}
 const tId=()=>'tabs.'+String(ui.email||'').toLowerCase();
 /* Lưu máy này (dự phòng khi mất mạng) + cfg 'tabs.<email>' trên Supabase (dùng chung mọi máy cùng tài khoản); l=null → mặc định */
 function tSave(L){tAll();TCV=L?tNorm(L):tNorm(tDef());try{L?localStorage.setItem('tt_tabs.'+(ui.email||''),JSON.stringify(TCV)):localStorage.removeItem('tt_tabs.'+(ui.email||''))}catch(e){}
@@ -982,22 +989,22 @@ const privKey=k=>locks().includes(k)?(SUB.some(x=>x[0]===k)?tabOf(k):k):null;
 ui.unl={};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&Object.keys(ui.unl).length){ui.unl={};render()}});
 function render(){
- if(!ui.sel&&ui.ps)ui.sel=ui.ps;tSync();
+ ICN=null;if(!ui.sel&&ui.ps)ui.sel=ui.ps;tSync();
  const P=tPath(ui.sel);
  $('#nav').innerHTML=tKids(null).filter(n=>n.id!=='cfg').map(n=>{const ic=(NAV.find(x=>x[0]===n.id)||[])[1]||ico('M4 6h16M4 12h16M4 18h16');return `<button class="${P[0]===n.id?'on':''}" data-act="tab" data-v="${n.id}"><span>${ic}</span>${esc(tName(n.id))}${tBdH(n.id)}</button>`}).join('');
  /* Mỗi cấp có thanh tab riêng, xếp theo thứ tự; mục đang chọn sáng */
- $('#sub').innerHTML=(P[0]==='cfg'?`<div class="ctl">${ico(IC.gear)} Hệ thống</div>`:'')+P.slice(0,-1).map((id,i)=>`<div class="pl"${i?' style="margin-top:6px"':''}>${tKids(id).map(n=>`<button class="tab ${n.id===P[i+1]?'on':''}" data-act="nav" data-v="${n.id}">${esc(tName(n.id))}${tBdH(n.id)}</button>`).join('')}</div>`).join('');
+ $('#sub').innerHTML=(P[0]==='cfg'?`<div class="ctl">${ico(IC.gear)} Hệ thống</div>`:'')+P.slice(0,-1).map((id,i)=>`<div class="pl"${i?' style="margin-top:6px"':''}>${tKids(id).map(n=>`<button class="tab ${n.id===P[i+1]?'on':''}" data-act="nav" data-v="${n.id}">${esc(tLbl(n.id))}${tBdH(n.id)}</button>`).join('')}</div>`).join('');
  const gb=$('#gear');if(gb)gb.classList.toggle('on',P.includes('cfg'));
  const vk=ui.vk,pk=privKey(vk);if(pk!==ui.curLock){ui.unl={};ui.curLock=pk}
  $('#main').innerHTML=pk&&!ui.unl[pk]?`<div class="lockc" data-act="unlock" data-v="${pk}">${ico(IC.lock)}<b>Nội dung riêng tư</b><small>Bấm để xem</small></div>`:V[vk]?V[vk]():empty('Mục này chưa có nội dung');dirty=false;
  try{sessionStorage.setItem('tt_tab',JSON.stringify({sel:ui.sel}))}catch(e){}}
 const lk=()=>ui.vk||'hang';
 /* (22/12/2026) Cài đặt → Sắp xếp tab: danh sách cây thụt lề 16px/cấp, thu gọn nhánh (ui.tcx), ↑↓ đổi chỗ với tab anh em (con cháu đi theo), chọn "Thuộc mục cha" (ẩn chính nó + con cháu) */
-const tabsCard=()=>{const row=(n,d,i,len)=>{const k=tKids(n.id).length,cl=ui.tcx&&ui.tcx[n.id],ex=new Set([n.id,'cd',...tDesc(n.id)]),
+const tabsCard=()=>{const op=ui.tco,row=(n,d,i,len)=>{const k=tKids(n.id).length,cl=!(ui.tox&&ui.tox[n.id]),ex=new Set([n.id,'cd',...tDesc(n.id)]),
   opt=[`<option value=""${n.p?'':' selected'}>Thanh dưới cùng</option>`,...tAll().filter(x=>!ex.has(x.id)).map(x=>`<option value="${x.id}"${n.p===x.id?' selected':''}>${esc(tPath(x.id).map(tName).join(' › '))}</option>`)].join('');
   return `<div style="margin-left:${d*16}px;border-top:1px solid var(--bd);padding:6px 0"><div style="display:flex;align-items:center;gap:4px">${k?`<button class="btn sm" data-act="tcx" data-v="${n.id}" aria-label="${cl?'Mở rộng':'Thu gọn'} ${esc(tName(n.id))}">${io(cl?IC.chR:IC.chD)}</button>`:'<span style="width:34px;flex:none"></span>'}<b style="flex:1;min-width:0">${esc(tName(n.id))}</b><button class="btn sm" data-act="tmv" data-v="${n.id},-1" aria-label="Lên"${i?'':' disabled'}>${io(IC.arU)}</button><button class="btn sm" data-act="tmv" data-v="${n.id},1" aria-label="Xuống"${i<len-1?'':' disabled'}>${io(IC.dn)}</button></div><div style="display:flex;align-items:center;gap:6px;margin:4px 0 0 38px"><label class="mu" style="flex:none">Thuộc mục cha</label><select data-tp="${n.id}" aria-label="Thuộc mục cha: ${esc(tName(n.id))}" style="flex:1;min-width:0">${opt}</select></div></div>`},
-  rec=(p,d)=>{const K=tKids(p);return K.map((n,i)=>row(n,d,i,K.length)+(ui.tcx&&ui.tcx[n.id]?'':rec(n.id,d+1))).join('')};
- return `<div class="card" style="padding:12px;margin-bottom:8px"><b style="font-size:15px">${ii(IC.hist)}Sắp xếp tab</b><div class="mu" style="margin:3px 0 6px">Tab có mục con: bấm vào sẽ mở mục con đầu tiên.</div>${rec(null,0)}<div class="ac"><button class="btn" data-act="trs">Khôi phục mặc định</button></div></div>`};
+  rec=(p,d)=>{const K=tKids(p);return K.map((n,i)=>row(n,d,i,K.length)+(ui.tox&&ui.tox[n.id]?rec(n.id,d+1):'')).join('')};
+ return `<div class="card" style="padding:12px;margin-bottom:8px"><button class="btn" data-act="tco" aria-expanded="${op?'true':'false'}" style="width:100%;display:flex;align-items:center;justify-content:space-between;font-size:15px;font-weight:700"><span>${ii(IC.hist)}Sắp xếp tab</span>${io(op?IC.chU:IC.chD)}</button>${op?`<div class="mu" style="margin:6px 0">Tab có mục con: bấm vào sẽ mở mục con đầu tiên.</div>${rec(null,0)}<div class="ac"><button class="btn" data-act="trs">Khôi phục mặc định</button></div>`:''}</div>`};
 /* Đo chiều cao thanh trên cùng để thanh tìm kiếm kho dính ngay bên dưới */
 (()=>{const t=document.getElementById('top');if(!t)return;const f=()=>document.documentElement.style.setProperty('--toph',t.offsetHeight+'px');f();try{new ResizeObserver(f).observe(t)}catch(e){addEventListener('resize',f)}})();
 function renderList(){const l=$('#list');if(l)l.innerHTML=L[lk()]()}
@@ -1016,21 +1023,19 @@ const edKind=c=>{const s=String(c),k=[];if(/^Nhập hàng:|\((sửa )?nhập hà
 const edLast=(i,k)=>{const H=i.hist||[];for(let j=H.length-1;j>=0;j--){const x=H[j],ch=x.ch||[];if(ch.some(c=>/^Tạo hàng/.test(c)))continue;const L=k?ch.filter(c=>edKind(c).includes(k)):ch;if(!k||L.length)return [x.ts||0,L]}return null};
 const itEd=i=>{const r=edLast(i,ui.ked);return r?r[0]:0};
 const edTag=i=>{const r=edLast(i,ui.ked);return r&&r[1].length?`<small class="ked">${esc(r[1].map(c=>String(c).replace(/\s*\n\s*/g,' ')).join(' · '))}</small>`:''};
-const kedChips=()=>`<div class="chips wrap">${EDK.map(([k,n])=>`<button class="btn chip sm${(ui.ked||'')===k?' on':''}" data-act="ked" data-v="${k}">${n}</button>`).join('')}</div>`;
-const kfChips=()=>`<div class="chips wrap">${[['','Tất cả'],['new','Mới tạo gần đây'],['ed','Mới sửa gần đây'],['gb','Giá bán đổi']].map(([k,n])=>`<button class="btn chip${(ui.kf||'')===k?' on':''}" data-act="kf" data-v="${k}">${n}</button>`).join('')}</div>`;
 /* (20/12/2026) Giá bán đổi: như mục 'gb' tab Cần sửa (sold3), mới bán nhất ở trên; bấm dòng → Sửa hàng có sẵn gợi ý đổi giá */
 const itGb=i=>i.code&&sold3(i,1)?(s3Map().get(i.code).t0||1):0;
 /* Giá bán gần đây: xanh nếu cao hơn giá mặc định, đỏ nếu thấp hơn; giá bán đổi sau lần bán gần nhất → nhãn Giá mới (chủ tiệm 20/12/2026) */
 const gbUp=i=>sold3(i,1)>num(i.price);
 const gbTag=(i,t)=>`<span class="iss"><span class="${gbUp(i)?'up':''}">Bán gần đây ${fmt(sold3(i,1))}</span>${prT(i)>t?GNW:''}</span>`;
 function khoRecent(){const G=ui.kf==='gb',f=ui.kf==='new'?itCre:G?itGb:itEd,tk=phr(ui.q),all=[];for(const i of S.items){const t=f(i);if(t&&hit(NS.get(i.id)||'',tk))all.push([i,t])}all.sort((a,b)=>b[1]-a[1]);
- const E=ui.kf==='ed',kc=kfChips()+(E?kedChips():''),out=all.slice(0,ui.lim);if(!all.length)return kc+empty(ui.kf==='new'?'Chưa có hàng nào mới tạo':G?'Không có hàng nào đổi giá bán':'Chưa có hàng nào được sửa');
+ const E=ui.kf==='ed',kc='',out=all.slice(0,ui.lim);if(!all.length)return kc+empty(ui.kf==='new'?'Chưa có hàng nào mới tạo':G?'Không có hàng nào đổi giá bán':'Chưa có hàng nào được sửa');
  return kc+`<div class="mu" style="margin:0 2px 4px">${all.length.toLocaleString('vi-VN')} mặt hàng ${ui.kf==='new'?'đã tạo':G?'giá bán đổi':'đã sửa'} · mới nhất ở trên</div><div class="khh"><span>Mặt hàng</span><span>Giá gốc</span><span>Giá bán</span><span></span></div>`+out.map(([i,t])=>khRow(i,G?'':(ui.kf==='new'?'Tạo ':'Sửa ')+dt(t),E,G?gbTag(i,t):E?edTag(i):'')).join('')+(all.length>out.length?moreBtn:'')}
 function itemRows(kho){
  if(kho&&ui.kf&&S.items.length)return khoRecent();
  if(!S.items.length)return ui.ready?empty('Chưa có hàng. Vào <b>Hệ thống → Kho</b> để thêm/import.'):empty('Đang tải…');
- const {out,more}=matchItems(ui.lim);if(!out.length)return (kho?kfChips():'')+empty('Không tìm thấy');
- return (kho?kfChips():'')+`<div class="mu" style="margin:0 2px 4px">${S.items.length.toLocaleString('vi-VN')} mặt hàng</div>`+(kho?`<div class="khh"><span>Mặt hàng</span><span>Giá gốc</span><span>Giá bán</span><span></span></div>`:'')+out.map(i=>kho?khRow(i):`<div class="row" data-act="add" data-v="${esc(i.id)}"><div class="g"><b>${esc(i.name)}</b><small>${esc(i.code)}</small>${i.note?`<small class="knote">${ii(IC.note)}${esc(String(i.note).replace(/\s*\n\s*/g,' · '))}</small>`:''}</div><div class="p">${money(i.price)}</div><button class="btn sm adm" data-act="more" data-v="${esc(i.id)}" aria-label="Tùy chọn" title="Tùy chọn">${io(IC.more)}</button></div>`).join('')+(more?moreBtn:'')}
+ const {out,more}=matchItems(ui.lim);if(!out.length)return empty('Không tìm thấy');
+ return `<div class="mu" style="margin:0 2px 4px">${S.items.length.toLocaleString('vi-VN')} mặt hàng</div>`+(kho?`<div class="khh"><span>Mặt hàng</span><span>Giá gốc</span><span>Giá bán</span><span></span></div>`:'')+out.map(i=>kho?khRow(i):`<div class="row" data-act="add" data-v="${esc(i.id)}"><div class="g"><b>${esc(i.name)}</b><small>${esc(i.code)}</small>${i.note?`<small class="knote">${ii(IC.note)}${esc(String(i.note).replace(/\s*\n\s*/g,' · '))}</small>`:''}</div><div class="p">${money(i.price)}</div><button class="btn sm adm" data-act="more" data-v="${esc(i.id)}" aria-label="Tùy chọn" title="Tùy chọn">${io(IC.more)}</button></div>`).join('')+(more?moreBtn:'')}
 /* (22/12/2026) Tab Hóa đơn gọn: nhóm theo ngày trong 1 khung trắng bo góc, mỗi dòng 2 cột (trái | tiền phải cố định), chỉ hiện giờ; đơn đã gửi ẩn nhãn + nút Gửi; chỉ đơn chưa gửi có nhãn vàng "Chưa gửi" + nút Gửi */
 function invRow2(i,nm){const send=i.status==='pending',d=i.total-i.paid,E=esc(i.id),thu=!(i.lines||[]).length&&!i.total&&i.paid>0,neg=i.total<0;let a,b;
  if(thu){a=`<div class="p bl">+${money(i.paid)}</div>`;b='<small class="pb th">Trả tiền</small>'}
@@ -1065,7 +1070,7 @@ const gbCnt=()=>{let n=0;for(const i of S.items)if(i.code&&sold3(i,1))n++;return
 const issName=k=>(ISS.find(x=>x[0]===k)||[,''])[1];
 function thieuRows(){if(!S.items.length)return ui.ready?empty('Chưa có hàng'):empty('Đang tải…');
  const f=ui.iss||'all',tk=phr(ui.q),all=[],cnt={all:0};for(const i of S.items){const r=issues(i);if(!r.length||!hit(NS.get(i.id)||'',tk))continue;cnt.all++;r.forEach(k=>cnt[k]=(cnt[k]||0)+1);if(f==='all'||r.includes(f))all.push([i,r])}
- const chips=`<div class="chips wrap">${ISS.map(([k,n])=>`<button class="btn sm chip${f===k?' on':''}" data-act="iss" data-v="${k}">${n} (${cnt[k]||0})</button>`).join('')}</div>`;
+ const chips='';
  if(!all.length)return chips+empty(cnt.all||f!=='all'?'Không có hàng nào trong mục này':ii(IC.ok)+'Tất cả hàng đã đủ thông tin');
  const out=all.slice(0,ui.lim);
  return chips+`<div class="mu" style="margin:0 2px 4px">${all.length.toLocaleString('vi-VN')} mặt hàng cần sửa</div><div class="khh"><span>Mặt hàng</span><span>Giá gốc</span><span>Giá bán</span></div>`+out.map(([i,r])=>`<div class="row kh" data-act="edit" data-v="${esc(i.id)}"><div class="g"><b>${i.name?esc(i.name):'<i class="mu">(chưa có tên)</i>'}</b><small>${esc(i.code||'')}</small><small class="iss">${r.map(k=>`<span${k==='gb'&&gbUp(i)?' class="up"':''}>${k==='gb'?'Bán gần đây '+fmt(sold3(i,1)):issName(k)}</span>`).join('')}</small>${r.includes('gc')?`<small class="ntx ncn">${ii(IC.note)}${esc(i.note)}</small>`:''}</div><span class="kq kc" data-act="kq" data-v="${esc(i.id)},cost">${i.cost?fmt(i.cost):'—'}</span><span class="kq kb">${i.price?fmt(i.price):'—'}${mkTag(i)}</span></div>`).join('')+(all.length>out.length?moreBtn:'')}
@@ -1208,10 +1213,11 @@ A.logout=async()=>{closeM();const st=$('#st');if(st)st.textContent='Đang thoát
  try{await Promise.race([sb.auth.signOut({scope:'local'}),new Promise(r=>setTimeout(r,3000))])}catch(e){}
  try{Object.keys(localStorage).filter(k=>/^sb-.*-auth-token/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}location.reload()};
 /* Bấm tab chính luôn vào tab con đầu tiên (chủ tiệm yêu cầu 16/12/2026): Đơn hàng → Hóa đơn, Báo cáo → Lợi nhuận, Hệ thống → Kho */
-A.tcx=v=>{ui.tcx=ui.tcx||{};ui.tcx[v]=!ui.tcx[v];render()};
+A.tco=()=>{ui.tco=!ui.tco;render()};
+A.tcx=v=>{ui.tox=ui.tox||{};ui.tox[v]=!ui.tox[v];render()};
 A.tmv=v=>{const [id,d]=v.split(','),n=tGet(id);if(!n)return;const L=tAll().map(x=>({...x})),S2=L.filter(x=>x.p===n.p).sort((a,b)=>a.o-b.o),i=S2.findIndex(x=>x.id===id),j=i+ +d;if(i<0||j<0||j>=S2.length)return;const t=S2[i].o;S2[i].o=S2[j].o;S2[j].o=t;tSave(L);render()};
-A.trs=async()=>{if(!await askOk('Khôi phục sắp xếp tab mặc định?','Mọi tab về vị trí ban đầu.','Khôi phục'))return;tSave(null);ui.tcx=null;ui.sel=null;ui.ps='cd';render()};
-A.tab=v=>{ui.ncs=null;ui.hc=null;ui.hf='';ui.sel=tFirst(tGet(v)?v:'hang');ui.nc=null;ui.cc=null;ui.q='';ui.lim=60;tSync();render();scrollTo(0,0)};
+A.trs=async()=>{if(!await askOk('Khôi phục sắp xếp tab mặc định?','Mọi tab về vị trí ban đầu.','Khôi phục'))return;tSave(null);ui.tox=null;ui.sel=null;ui.ps='cd';render()};
+A.tab=v=>{ui.tco=false;ui.ncs=null;ui.hc=null;ui.hf='';ui.sel=tFirst(tGet(v)?v:'hang');ui.nc=null;ui.cc=null;ui.q='';ui.lim=60;tSync();render();scrollTo(0,0)};
 A.nav=v=>{if(ui.sel===tFirst(v)&&!ui.nc&&!ui.cc&&!ui.ncs&&!ui.hc)return;A.tab(v);const m=$('#main');m.classList.remove('fin');void m.offsetWidth;m.classList.add('fin')};
 /* Nhóm đơn để gộp: 'du' = khách trả đúng bằng tiền hóa đơn; 'no' = mọi đơn còn lại (thiếu, dư, nợ, chỉ trả tiền…) */
 /* Nhật ký gộp đơn: ghi rõ từng đơn (ngày giờ, tiền đơn, khách trả) và kết quả sau gộp – dựng từ e.snaps nên cả nhật ký cũ cũng hiện đủ (chủ tiệm yêu cầu 16/12/2026) */
@@ -1333,7 +1339,6 @@ A.ksok=async()=>{if(ui.cd!=='ks'){ui.cd='ks';return A.ksgo()}ui.cd=null;const k=
 A.grp=k=>{const g=GRP.find(x=>x[0]===k);if(g)A.sub(g[2][0][0])};
 A.sub=v=>{const n=tNodeOfView(v);if(n)A.nav(n)};
 A.lmore=()=>{ui.lim+=60;renderList()};
-A.kf=v=>{ui.kf=v||'';ui.ked='';ui.lim=60;renderList()};A.ked=v=>{ui.ked=v||'';ui.lim=60;renderList()};
 A.logopen=id=>{const e=S.log.find(x=>x.id===id);if(!e)return;if(e.k==='ncc'){A.sub('ncc');ui.ncs=e.ref;render();return}e.k==='inv'?A.inv(e.ref):A.view(e.ref)};
 /* Hoàn lại thao tác gộp đơn: đưa đơn được gộp vào về như cũ và tạo lại các đơn đã xóa */
 A.logundo=id=>{const e=S.log.find(x=>x.id===id);if(!e||!e.snaps||e.restored)return;if(ui.cd!=='u'+id){ui.cd='u'+id;return renderList()}ui.cd=null;
@@ -1802,7 +1807,6 @@ A.fhstog=(v,t)=>{ui.fhs=!ui.fhs;const d=$('#f_hs');if(d)d.hidden=!ui.fhs;t.class
 /* Sửa hàng: nút − / + giá gốc (bước 1.000), giữ nguyên phần cộng thêm → giá bán tính lại */
 A.fcstep=v=>{const e=$('#f_cost');if(!e)return;const n=Math.max(0,num(e.value)+Number(v));e.value=n?fmt(n):'';A.xcalc()};
 /* Tab Cần sửa: chọn bộ lọc lỗi */
-A.iss=v=>{ui.iss=v;ui.lim=60;renderList()};
 A.frppick=v=>{$('#f_price').value=fmt(v);A.pcalc()};
 /* Kho: bấm vào giá gốc / giá bán để sửa nhanh ngay trên dòng */
 A.kq=(v,t)=>{if(t.querySelector('input'))return;const k=v.lastIndexOf(','),id=v.slice(0,k),f=v.slice(k+1),it=IDX.get(id);if(!it)return;
