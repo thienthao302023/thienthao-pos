@@ -1131,6 +1131,7 @@ cd(){const ch=(k,v,t)=>`<button class="btn chip ${String(SET[k])===String(v)?'on
  +(SET.skin?'':sec(ii(IC.half)+'Sáng / Tối','Dùng cho kiểu Mặc định',ch('theme','auto','Tự động theo máy')+ch('theme','light',ii(IC.sun)+'Sáng')+ch('theme','dark',ii(IC.moon)+'Tối')))
  +sec(ii(IC.font)+'Phông chữ','',(FONTS.forEach(loadFont),FONTS.map(x=>ch('font',x.k,`<span style="font-family:${x.f}">${x.n}</span>`)).join('')))
  +sec(ii(IC.font)+'Cỡ chữ','',ch('zoom',90,'Nhỏ')+ch('zoom',100,'Vừa')+ch('zoom',115,'Lớn')+ch('zoom',130,'Rất lớn'))
+ +(DESK?sec(ii(IC.down)+'App máy tính',`Phiên bản <b>${deskVer()||'không rõ'}</b> · ${window.ttDesktop.wiki?'tra được giá hãng':'<b style="color:var(--bad)">bản cũ, chưa tra được giá hãng, cần cài lại</b>'}`,`<a class="btn" target="_blank" rel="noopener" href="${DESKDL}">Tải bản mới nhất</a>`):'')
  +tabsCard()
  +(WKP?sec(ii(IC.rfr)+'Giá lấy từ wiki','Nút cập nhật cạnh Giá đề xuất sẽ ghi loại giá này',ch('gw','r','Giá lẻ')+ch('gw','C04','C04')+ch('gw','C03','C03')+ch('gw','C02','C02')+ch('gw','C01','C01'))+`<div class="card" style="padding:12px;margin-bottom:8px"><b style="font-size:15px">${ii(IC.rfr)}Thử tra giá hàng loạt</b><div class="mu" style="margin:3px 0 6px">Tra thử 50 món hàng hãng trong kho trên wiki, chỉ đo kết quả, không ghi gì</div><button class="btn" data-act="wkbulk">Chạy thử 50 món</button></div><div class="card" style="padding:12px;margin-bottom:8px"><b style="font-size:15px">${ii(IC.rfr)}Tra giá hãng tất cả món</b><div class="mu" style="margin:3px 0 6px">Tra hết món có (honda)/(yamaha)/(suzuki)/(sym) trong tên, ghi giá C01-C04 + giá lẻ lên Supabase để mọi máy (kể cả iPhone) xem và biết giá lên/xuống. Khoảng 1 tiếng.</div><button class="btn" data-act="wkall">Tra tất cả ngay</button>${DESK?`<div class="mu" style="margin:8px 0 4px">Tự tra mỗi đêm lúc 2 giờ sáng (giữ app Windows mở)</div>${ch('wkn','1','Bật')+ch('wkn','0','Tắt')}`:''}</div>`:'')
  +sec(ii(IC.door)+'Mở app vào','Tab hiện ra mỗi khi mở app',ch('start','hang','Hàng')+ch('start','gio','Giỏ')+ch('start','hd','Hóa đơn'))
@@ -2226,7 +2227,9 @@ A.shpdf=async()=>{const b=await preGet().pdf;
 const APP=/TTPOSApp/.test(navigator.userAgent)||!!(window.Capacitor&&window.Capacitor.getPlatform&&window.Capacitor.getPlatform()==='android');
 /* App máy tính Windows (Electron): user agent có TTPOSDesktop, bộ in là window.ttDesktop */
 const DESK=/TTPOSDesktop/.test(navigator.userAgent)&&!!window.ttDesktop,PRN=APP||DESK;
-const WKP=APP||DESK,natv=(m,o)=>{if(DESK){if(m==='send')return window.ttDesktop.send(o||{});if(m==='wikiPrice'&&window.ttDesktop.wiki)return window.ttDesktop.wiki(o||{});return Promise.reject(new Error('App máy tính không hỗ trợ việc này'))}
+/* Phiên bản app Windows: Electron tự ghi "ThienThaoPOS/1.0.x" trong user agent nên bản cũ cũng đọc được */
+const DESKDL='https://github.com/thienthao302023/thienthao-pos/releases/download/pc-app/ThienThao-POS-Setup.exe',deskVer=()=>(navigator.userAgent.match(/thienthao[\w-]*\/([\d.]+)/i)||[])[1]||'';
+const WKP=APP||DESK,natv=(m,o)=>{if(DESK){if(m==='send')return window.ttDesktop.send(o||{});if(m==='wikiPrice'&&window.ttDesktop.wiki)return window.ttDesktop.wiki(o||{});return Promise.reject(new Error(m==='wikiPrice'?'App máy tính là bản cũ'+(deskVer()?' ('+deskVer()+')':'')+', vào Cài đặt → App máy tính tải bản mới':'App máy tính không hỗ trợ việc này'))}
  const C=window.Capacitor;if(!APP||!C)return Promise.reject(new Error('Chỉ in được trong app Android hoặc app máy tính'));
  if(C.nativePromise)return C.nativePromise('TtPrinter',m,o||{});
  const P=C.Plugins&&C.Plugins.TtPrinter;if(P&&P[m])return P[m](o||{});return Promise.reject(new Error('App chưa có bộ in, hãy cài bản app mới'))};
