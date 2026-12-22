@@ -603,7 +603,7 @@ function tSave(L){tAll();TCV=L?tNorm(L):tNorm(tDef());try{L?localStorage.setItem
  if(DB&&ui.email)DB.collection('cfg').doc(tId()).set({id:tId(),l:L?TCV.map(x=>[x.id,x.p,x.o]):null}).catch(wer)}
 /* Nhận cấu hình từ máy khác (cfg đã tải sẵn, không tốn thêm) */
 function tRemote(d){if(!ui.email)return;tAll();const n=d&&Array.isArray(d.l)?tFix(d.l.map(([id,p,o])=>({id,p,o}))):tNorm(tDef());if(!n||JSON.stringify(n)===JSON.stringify(TCV))return;TCV=n;try{d&&Array.isArray(d.l)?localStorage.setItem('tt_tabs.'+ui.email,JSON.stringify(n)):localStorage.removeItem('tt_tabs.'+ui.email)}catch(e){}if($('#modal').hidden)render()}
-const tBd=id=>{const k=tKids(id);if(k.length){let c=0,r=0;for(const x of k){const b=tBd(x.id);c+=b[0];if(b[0]&&b[1])r=1}return [c,r]}const v=tView(id),pc=S.inv.filter(i=>i.status==='pending').length;return v==='gio'?[cartCount(),0]:v==='cho'?[pc,0]:v==='ncc'?[nccOver(),1]:v==='thieu'?[gbCnt(),0]:[0,0]};
+const tBd=id=>{if(id==='thieu')return [gbCnt(),0];if(id.startsWith('thieu.'))return [0,0];const k=tKids(id);if(k.length){let c=0,r=0;for(const x of k){const b=tBd(x.id);c+=b[0];if(b[0]&&b[1])r=1}return [c,r]}const v=tView(id),pc=S.inv.filter(i=>i.status==='pending').length;return v==='gio'?[cartCount(),0]:v==='cho'?[pc,0]:v==='ncc'?[nccOver(),1]:v==='thieu'?[gbCnt(),0]:[0,0]};
 const tBdH=id=>{const b=tBd(id);return b[0]?`<i${b[1]?' style="background:var(--bad)"':''}>${b[0]}</i>`:''};
 const S={items:[],carts:[],inv:[],log:[],cfg:{}},OV={},INV={},NS=new Map();let IDX=new Map();
 const ui={tab:'hang',sub:'hd',q:'',lim:60,cart:null,lm:'day',d1:dk(Date.now()),d2:dk(Date.now()),mo:dk(Date.now()).slice(0,7),ino:'',tm:'week',ready:false,cd:null,days:1000000,eye:false,ad:null,sk:{},mv:null};
