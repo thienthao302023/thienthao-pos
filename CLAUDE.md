@@ -122,3 +122,4 @@ POS một file `index.html` trên GitHub Pages, dữ liệu Supabase (gói miễ
 - **Bộ nhớ đệm (Cache):** Nếu dự án có Service Worker, bắt buộc tăng số phiên bản cache sau mỗi lần sửa code/giao diện để máy bán hàng tự cập nhật bản mới.
 - **Tối ưu & Bảo mật Supabase:** Truy vấn luôn có điều kiện, chỉ lấy cột và số dòng cần thiết; báo rõ nếu truy vấn mới làm tăng lưu lượng tải về (Egress). Giữ tương thích dữ liệu cũ, không lộ API key/mật khẩu/token hay thông tin khách hàng.
 - **Nguyên tắc sửa code:** Sửa thẳng vào code cũ, xóa code thừa đã thay thế (nếu chắc chắn không còn dùng) và ghi rõ trong báo cáo. Không tự ý thêm thư viện ngoài hoặc tái cấu trúc lớn khi chưa xin phép.
+- (22/12/2026) Nút Đã gửi (`tickBtn`) chuyển từ màn In bill sang Chi tiết hóa đơn (cạnh ngày giờ, thay chữ Chờ gửi/Đã gửi); màn In bill không còn nút này (`doneShare` vẫn tự chuyển Đã gửi). Chân Chi tiết: In bill TRÊN, Đóng DƯỚI, xếp dọc (`.ibc`). SW cache v112.
