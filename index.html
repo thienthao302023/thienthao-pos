@@ -913,6 +913,15 @@ let clkOff=false;function clkChk(sd){if(!sd||clkOff)return;const m=Math.round((D
 async function chkVer(){try{const r=await fetch('./index.html?v='+Date.now(),{method:'HEAD',cache:'no-store'});const lm=Date.parse(r.headers.get('last-modified')||'')||0;clkChk(Date.parse(r.headers.get('date')||'')||0);
  if(myVer&&lm&&lm-myVer>1000&&!$('#upd')){const b=document.createElement('button');b.id='upd';b.type='button';b.textContent='Có bản cập nhật mới · Bấm để tải lại';b.onclick=e=>{e.preventDefault();location.reload()};document.body.appendChild(b)}}catch(e){}}
 chkVer();setInterval(()=>{if(!document.hidden)chkVer()},3*60e3);
+/* (22/12/2026) Tự cập nhật khi máy rảnh: có bản mới (#upd) thì chờ máy rảnh rồi tự tải lại, hiện "Đã cập nhật lên bản mới". Rảnh = không chạm/gõ 90 giây (app ở nền: 15 giây), không bảng/hộp nào đang mở, không ô nào đang chọn, hàng đợi ghi đã gửi hết, không in/quét/đang sửa dở. Không rảnh thì giữ nút bấm tay. Chỉ kiểm tra tại máy, không tải thêm. Chống lặp: tối đa 1 lần/10 phút. */
+let lastIn=Date.now();['pointerdown','keydown','input','wheel','touchstart'].forEach(e=>addEventListener(e,()=>{lastIn=Date.now()},{passive:true,capture:true}));
+function updIdle(){try{const m=$('#modal'),p=$('#pop'),ae=document.activeElement;
+ if(!m.hidden||!p.hidden||(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)))return false;
+ if(printing||scn||ui.dr||ui.ie||ui.cs||ui.pe||(DB&&DB.qlen()))return false;
+ return Date.now()-lastIn>=(document.hidden?15e3:90e3)}catch(e){return false}}
+function updAuto(){if(!$('#upd')||!updIdle())return;try{const t=+sessionStorage.getItem('tt_updat')||0;if(Date.now()-t<6e5)return;sessionStorage.setItem('tt_updat',Date.now());sessionStorage.setItem('tt_updok','1')}catch(e){return}location.reload()}
+setInterval(updAuto,10e3);document.addEventListener('visibilitychange',()=>setTimeout(updAuto,16e3));
+try{if(sessionStorage.getItem('tt_updok')){sessionStorage.removeItem('tt_updok');setTimeout(()=>toast('Đã cập nhật lên bản mới',3500),1500)}}catch(e){}
 /* Cập nhật nhanh: gửi thay đổi còn chờ, lấy phần dữ liệu mới; có bản giao diện mới thì tải lại trang */
 async function softSync(){if(!DB){location.reload();return new Promise(()=>{})}
  await chkVer();if($('#upd')){location.reload();return new Promise(()=>{})}
