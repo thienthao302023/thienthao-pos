@@ -81,6 +81,51 @@ ipcMain.handle('tt-send', async (ev, o) => {
   catch (e) { throw new Error(friendly(e)); }
 });
 
+/* (22/12/2026) Tra giá hãng trên wiki.dov.vn (giống plugin wikiPrice của app Android): mở từng trang sản phẩm trong cửa sổ ẩn của app
+   (như trình duyệt thường, giữ cookie riêng 'persist:wiki'), đọc giá lẻ + C01..C04 hiện trên trang. Trang hiện thử thách "người thật" thì
+   cửa sổ tự hiện ra để người dùng bấm qua. Chỉ đọc, không gửi gì đi. Chỉ nhận lệnh từ trang của tiệm, tối đa 60 mã mỗi lần. */
+const WK_JS = `(function(){try{var t=document.body?document.body.innerText:'';
+if(/Just a moment|Verify you are human/i.test(document.title+' '+t.slice(0,300)))return JSON.stringify({s:'ch'});
+if(/^\\s*404/.test(document.title+' '+t.slice(0,80)))return JSON.stringify({s:'nf'});
+var o={s:'ok'};var h=document.querySelector('h1');o.n=h?h.innerText.trim():'';
+var f=function(re){var m=t.match(re);return m?parseInt(m[1].replace(/\\./g,''),10):0};
+o.r=f(/(\\d{1,3}(?:\\.\\d{3})+)\\s*\\u0111\\s*[\\u2014\\-\\u2013]\\s*gi\\u00e1 l\\u1ebb/i);
+['C01','C02','C03','C04'].forEach(function(k){o[k]=f(new RegExp(k+'[\\\\s\\\\S]{0,40}?(\\\\d{1,3}(?:\\\\.\\\\d{3})+)\\\\s*\\u0111'))});
+if(!o.C01&&!o.C02&&!o.C03&&!o.C04)o.s='no';return JSON.stringify(o)}catch(e){return JSON.stringify({s:'er'})}})()`;
+let wk = null, wkStop = false;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+ipcMain.handle('tt-wiki-cancel', (ev) => { if (!fromSite(ev.senderFrame && ev.senderFrame.url)) return; wkStop = true; });
+ipcMain.handle('tt-wiki', async (ev, o) => {
+  if (!fromSite(ev.senderFrame && ev.senderFrame.url)) throw new Error('Lệnh không đến từ trang của tiệm');
+  if (wk) throw new Error('Đang tra giá, đợi xong rồi thử lại');
+  const codes = ((o && o.codes) || []).slice(0, 60).map((c) => String(c || '').replace(/[^0-9A-Za-z]/g, '').toUpperCase());
+  if (!codes.length) throw new Error('Chưa có mã hàng');
+  wkStop = false;
+  const sender = ev.sender, out = [];
+  wk = new BrowserWindow({ width: 900, height: 700, show: false, title: 'Tra giá hãng', autoHideMenuBar: true,
+    webPreferences: { partition: 'persist:wiki', contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false } });
+  wk.on('close', () => { wkStop = true; });
+  try {
+    for (let i = 0; i < codes.length && !wkStop; i++) {
+      const code = codes[i];
+      try { sender.send('tt-wiki-prog', { i: i + 1, n: codes.length, code }); } catch (e) {}
+      let x = { s: 'er' };
+      try { await wk.loadURL('https://wiki.dov.vn/san-pham/' + code); } catch (e) { /* 404 hoặc lỗi tải: vẫn đọc trang */ }
+      for (let t = 0; t < 120 && !wkStop; t++) {
+        await sleep(t === 0 ? 1500 : 700);
+        let j = '';
+        try { j = await wk.webContents.executeJavaScript(WK_JS); } catch (e) { j = ''; }
+        try { x = JSON.parse(j); } catch (e) { x = { s: 'er' }; }
+        if (x.s === 'ch') { if (t >= 6 && !wk.isVisible()) wk.show(); }
+        else { if (wk.isVisible()) wk.hide(); if (x.s === 'ok' || x.s === 'nf' || t >= 12) break; }
+      }
+      out.push({ code, s: x.s, name: x.n || '', retail: x.r || 0, C01: x.C01 || 0, C02: x.C02 || 0, C03: x.C03 || 0, C04: x.C04 || 0 });
+    }
+  } finally { try { if (wk && !wk.isDestroyed()) wk.destroy(); } catch (e) {} wk = null; }
+  if (wkStop && out.length < codes.length) throw new Error('Đã hủy');
+  return { items: out };
+});
+
 let win = null;
 function createWindow() {
   win = new BrowserWindow({

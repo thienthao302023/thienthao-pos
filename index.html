@@ -910,8 +910,10 @@ const myVer=Date.parse(document.lastModified)||0;
 let clkOff=false;function clkChk(sd){if(!sd||clkOff)return;const m=Math.round((Date.now()-sd)/6e4),e=$('#clk');
  if(Math.abs(m)<=5){if(e)e.remove();return}const t=`Giờ máy ${m>0?'nhanh':'chậm'} ${Math.abs(m)>=120?Math.round(Math.abs(m)/60)+' giờ':Math.abs(m)+' phút'} · hãy chỉnh lại giờ máy`;
  if(e){e.textContent=t;return}const b=document.createElement('button');b.id='clk';b.type='button';b.textContent=t;b.onclick=x=>{x.preventDefault();clkOff=true;b.remove()};document.body.appendChild(b)}
+/* (22/12/2026) Tải lại bản mới: vào địa chỉ có ?v=giờ để chắc chắn lấy bản mới từ máy chủ (location.reload() có thể lấy lại bản cũ trong bộ nhớ đệm vài phút → nút "Có bản cập nhật mới" hiện lại mãi). */
+const reloadNew=()=>{try{const u=new URL(location.href);u.searchParams.set('v',Date.now());location.replace(u.pathname+u.search+u.hash)}catch(e){location.reload()}};
 async function chkVer(){try{const r=await fetch('./index.html?v='+Date.now(),{method:'HEAD',cache:'no-store'});const lm=Date.parse(r.headers.get('last-modified')||'')||0;clkChk(Date.parse(r.headers.get('date')||'')||0);
- if(myVer&&lm&&lm-myVer>1000&&!$('#upd')){const b=document.createElement('button');b.id='upd';b.type='button';b.textContent='Có bản cập nhật mới · Bấm để tải lại';b.onclick=e=>{e.preventDefault();location.reload()};document.body.appendChild(b)}}catch(e){}}
+ if(myVer&&lm&&lm-myVer>1000&&!$('#upd')){const b=document.createElement('button');b.id='upd';b.type='button';b.textContent='Có bản cập nhật mới · Bấm để tải lại';b.onclick=e=>{e.preventDefault();reloadNew()};document.body.appendChild(b)}}catch(e){}}
 chkVer();setInterval(()=>{if(!document.hidden)chkVer()},3*60e3);
 /* (22/12/2026) Tự cập nhật khi máy rảnh: có bản mới (#upd) thì chờ máy rảnh rồi tự tải lại, hiện "Đã cập nhật lên bản mới". Rảnh = không chạm/gõ 90 giây (app ở nền: 15 giây), không bảng/hộp nào đang mở, không ô nào đang chọn, hàng đợi ghi đã gửi hết, không in/quét/đang sửa dở. Không rảnh thì giữ nút bấm tay. Chỉ kiểm tra tại máy, không tải thêm. Chống lặp: tối đa 1 lần/10 phút. */
 let lastIn=Date.now();['pointerdown','keydown','input','wheel','touchstart'].forEach(e=>addEventListener(e,()=>{lastIn=Date.now()},{passive:true,capture:true}));
@@ -919,12 +921,12 @@ function updIdle(){try{const m=$('#modal'),p=$('#pop'),ae=document.activeElement
  if(!m.hidden||!p.hidden||(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)))return false;
  if(printing||scn||ui.dr||ui.ie||ui.cs||ui.pe||(DB&&DB.qlen()))return false;
  return Date.now()-lastIn>=(document.hidden?15e3:90e3)}catch(e){return false}}
-function updAuto(){if(!$('#upd')||!updIdle())return;try{const t=+sessionStorage.getItem('tt_updat')||0;if(Date.now()-t<6e5)return;sessionStorage.setItem('tt_updat',Date.now());sessionStorage.setItem('tt_updok','1')}catch(e){return}location.reload()}
+function updAuto(){if(!$('#upd')||!updIdle())return;try{const t=+sessionStorage.getItem('tt_updat')||0;if(Date.now()-t<6e5)return;sessionStorage.setItem('tt_updat',Date.now());sessionStorage.setItem('tt_updok','1')}catch(e){return}reloadNew()}
 setInterval(updAuto,10e3);document.addEventListener('visibilitychange',()=>setTimeout(updAuto,16e3));
 try{if(sessionStorage.getItem('tt_updok')){sessionStorage.removeItem('tt_updok');setTimeout(()=>toast('Đã cập nhật lên bản mới',3500),1500)}}catch(e){}
 /* Cập nhật nhanh: gửi thay đổi còn chờ, lấy phần dữ liệu mới; có bản giao diện mới thì tải lại trang */
 async function softSync(){if(!DB){location.reload();return new Promise(()=>{})}
- await chkVer();if($('#upd')){location.reload();return new Promise(()=>{})}
+ await chkVer();if($('#upd')){reloadNew();return new Promise(()=>{})}
  const t0=Date.now();try{await DB.retry();if(!DB.allLive())DB.resync();await DB.now()}catch(e){}
  await new Promise(r=>setTimeout(r,Math.max(0,400-(Date.now()-t0))));
  toast(DB.qlen()?'Còn '+DB.qlen()+' thay đổi chưa lưu lên máy chủ':'Đã cập nhật dữ liệu mới nhất')}
@@ -1122,7 +1124,7 @@ cd(){const ch=(k,v,t)=>`<button class="btn chip ${String(SET[k])===String(v)?'on
  +sec(ii(IC.font)+'Phông chữ','',(FONTS.forEach(loadFont),FONTS.map(x=>ch('font',x.k,`<span style="font-family:${x.f}">${x.n}</span>`)).join('')))
  +sec(ii(IC.font)+'Cỡ chữ','',ch('zoom',90,'Nhỏ')+ch('zoom',100,'Vừa')+ch('zoom',115,'Lớn')+ch('zoom',130,'Rất lớn'))
  +tabsCard()
- +(APP?sec(ii(IC.rfr)+'Giá lấy từ wiki','Nút cập nhật cạnh Giá đề xuất sẽ ghi loại giá này',ch('gw','r','Giá lẻ')+ch('gw','C04','C04')+ch('gw','C03','C03')+ch('gw','C02','C02')+ch('gw','C01','C01'))+`<div class="card" style="padding:12px;margin-bottom:8px"><b style="font-size:15px">${ii(IC.rfr)}Thử tra giá hàng loạt</b><div class="mu" style="margin:3px 0 6px">Tra thử 50 món hàng hãng trong kho trên wiki, chỉ đo kết quả, không ghi gì</div><button class="btn" data-act="wkbulk">Chạy thử 50 món</button></div>`:'')
+ +(WKP?sec(ii(IC.rfr)+'Giá lấy từ wiki','Nút cập nhật cạnh Giá đề xuất sẽ ghi loại giá này',ch('gw','r','Giá lẻ')+ch('gw','C04','C04')+ch('gw','C03','C03')+ch('gw','C02','C02')+ch('gw','C01','C01'))+`<div class="card" style="padding:12px;margin-bottom:8px"><b style="font-size:15px">${ii(IC.rfr)}Thử tra giá hàng loạt</b><div class="mu" style="margin:3px 0 6px">Tra thử 50 món hàng hãng trong kho trên wiki, chỉ đo kết quả, không ghi gì</div><button class="btn" data-act="wkbulk">Chạy thử 50 món</button></div>`:'')
  +sec(ii(IC.door)+'Mở app vào','Tab hiện ra mỗi khi mở app',ch('start','hang','Hàng')+ch('start','gio','Giỏ')+ch('start','hd','Hóa đơn'))
 
  +accCard()+sesCard()
@@ -1151,7 +1153,7 @@ gio(){const c=curCart();
  const LN=c.lines.length?c.lines.map((l,i)=>lineCard(l,{a:['rmline','cpp','qty'],v:i,e:'cedit'})).join(''):empty('Giỏ trống.');
  return chips+`<div class="card cbox">
 <label class="mu">Ghi chú đơn</label><textarea class="nte nt" data-cf="note" rows="1" placeholder="Ghi chú (in trên bill)">${esc(c.note||'')}</textarea></div>
-<div class="sec"><span>Sản phẩm</span><span style="display:flex;align-items:center;gap:8px"><small>${lnCnt(c.lines)}</small>${c.lines.length&&APP?`<button class="btn sm" data-act="wikip">${ii(IC.book)}Giá hãng</button>`:''}${c.lines.length?`<button class="btn sm" data-act="csplit">${ii(IC.cut)}Tách giỏ</button>`:''}</span></div>`+LN+
+<div class="sec"><span>Sản phẩm</span><span style="display:flex;align-items:center;gap:8px"><small>${lnCnt(c.lines)}</small>${c.lines.length&&WKP?`<button class="btn sm" data-act="wikip">${ii(IC.book)}Giá hãng</button>`:''}${c.lines.length?`<button class="btn sm" data-act="csplit">${ii(IC.cut)}Tách giỏ</button>`:''}</span></div>`+LN+
 `<button class="delc" data-act="delcart">${ui.cd===c.id?'Bấm lần nữa để xóa giỏ này':'Xóa giỏ này'}</button>
 <div class="cbar"><div><small>Tổng cộng</small><b>${money(tot)}</b></div><div class="cw"><input data-cf="cust" type="search" autocomplete="off" value="${esc(c.cust)}" placeholder="Khách hàng" aria-label="Khách hàng"><div class="cl" hidden></div></div><button class="btn p" data-act="order">Lưu</button></div>`},
 no(){if(ui.nc){const c=ui.nc,a=S.inv.filter(i=>i.cust===c),d=bal(c);
@@ -1619,9 +1621,14 @@ A.order=()=>{const c=curCart();if(!c||!c.lines.length)return toast('Giỏ trốn
 const csSig=c=>JSON.stringify(c.lines.map(l=>[l.code,l.name,l.price,l.qty]));
 const csSrc=()=>{const c=ui.cs&&S.carts.find(x=>x.id===ui.cs.id);return c&&csSig(c)===ui.cs.sig?c:null};
 /* (22/12/2026) Tra giá hãng C01-C04 (CHỈ app Android): mở từng trang wiki.dov.vn trong cửa sổ của app, đọc giá hiện trên trang (plugin `wikiPrice`). Web/iPhone không đọc được (trang chặn). Không lưu, không tốn Supabase. */
+/* App máy tính: hộp "Đang tra giá hãng i/n" (không có cửa sổ riêng như Android) + nút Hủy; tiến độ từ main (onWiki). */
+const wkProg=()=>{if(!DESK)return()=>{};const mo=$('#modal');let open=false;if(mo&&mo.hidden){M('<h3>Đang tra giá hãng</h3><p id="wk_st">Đang mở trang wiki…</p><div class="ac"><button class="btn" data-act="wkx">Hủy</button></div>');open=true}
+ window.ttDesktop.onWiki&&(window.__wkcb=d=>{const e=$('#wk_st');if(e)e.textContent=d.i+'/'+d.n+': '+d.code});return()=>{window.__wkcb=null;if(open)closeM()}};
+if(DESK&&window.ttDesktop&&window.ttDesktop.onWiki)window.ttDesktop.onWiki(d=>{if(window.__wkcb)window.__wkcb(d)});
+A.wkx=()=>{try{window.ttDesktop.wikiCancel()}catch(e){}};
 A.wikip=async()=>{const c=curCart();if(!c||!c.lines.length)return;const seen=new Set(),ls=[];for(const l of c.lines){const k=String(l.code||'').replace(/[^0-9a-z]/gi,'').toUpperCase();if(k.length<4||/^\d{12,}$/.test(k)||seen.has(k))continue;seen.add(k);ls.push({k,l})}
  if(!ls.length)return toast('Không có mã hàng để tra');if(ls.length>20)return toast('Tra tối đa 20 món một lần');
- let r;try{r=await natv('wikiPrice',{codes:ls.map(x=>x.k)})}catch(e){return toast(/hủy/i.test(String(e&&e.message||e))?'Đã hủy tra giá':'Tra giá không được: '+(e&&e.message||'cần cài bản app mới'))}
+ let r;const wkd=wkProg();try{r=await natv('wikiPrice',{codes:ls.map(x=>x.k)});wkd()}catch(e){wkd();return toast(/hủy/i.test(String(e&&e.message||e))?'Đã hủy tra giá':'Tra giá không được: '+(e&&e.message||'cần cài bản app mới'))}
  const by={};(r.items||[]).forEach(x=>by[x.code]=x);
  M(`<h3>Giá hãng</h3>${ls.map(({k,l})=>{const x=by[k]||{};const ok=x.s==='ok';return `<div style="padding:8px 0;border-top:1px solid var(--bd)"><b>${esc(l.name)}</b><div class="mu">${esc(l.code)} · Giá bán ${money(l.price)}${ok&&x.retail?' · Lẻ hãng '+money(x.retail):''}</div>${ok?`<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:4px">${['C04','C03','C02','C01'].map(n=>`<div style="text-align:center"><small class="mu">${n}</small><br><b>${x[n]?money(x[n]):'-'}</b></div>`).join('')}</div>`:`<div class="mu" style="color:var(--bad)">${x.s==='ch'?'Trang chưa cho đọc (thử thách người thật)':x.s==='nf'?'Không có trên wiki':'Không đọc được giá'}</div>`}</div>`}).join('')}<div class="ac"><button class="btn p" data-act="close">Xong</button></div>`)};
 A.csplit=v=>{const c=curCart();if(!c||!c.lines.length)return;if(v!=='1'||!ui.cs||ui.cs.id!==c.id){ui.cs={id:c.id,sig:csSig(c),s:new Map()};ui.csTo=''}
@@ -1978,21 +1985,21 @@ async function gdxShow(code,id){const r=await gdx(code),el=$('#gdx');if(!el||ui.
    Bấm "Giá đề xuất" ở bảng + Giỏ / Sửa-Thêm hàng = lấy làm giá bán (A.gdpk, data-v = id ô giá) */
 const gdArr=(g,p)=>{g=num(g);p=num(p);return g&&p&&g!==p?`<span class="gda ${g>p?'u':'d'}" aria-label="Giá đề xuất ${g>p?'cao':'thấp'} hơn giá bán">${ico(g>p?IC.arU:IC.dn)}</span>`:''};
 /* (22/12/2026) Nút icon "Cập nhật giá đề xuất từ wiki" (CHỈ app Android) cạnh dòng Giá đề xuất ở + Giỏ / Sửa 1 dòng / Sửa-Thêm hàng: đọc giá lẻ hãng trên wiki.dov.vn (plugin wikiPrice) rồi ghi 1 dòng vào bảng gia_de_xuat (upsert theo mã, chỉ cột ma/ten/gia/updated_at) + logAct. Không tải bảng, ~1 KB. */
-const gdwB=k=>APP?`<button class="btn sm gdw" data-act="gdwk" data-v="${k}" aria-label="Cập nhật giá đề xuất từ wiki" style="padding:2px 6px;margin-left:6px;vertical-align:middle">${io(IC.rfr)}</button>`:'';
+const gdwB=k=>WKP?`<button class="btn sm gdw" data-act="gdwk" data-v="${k}" aria-label="Cập nhật giá đề xuất từ wiki" style="padding:2px 6px;margin-left:6px;vertical-align:middle">${io(IC.rfr)}</button>`:'';
 /* (22/12/2026) Chạy thử tra giá hàng loạt (CHỈ app Android, Cài đặt): lấy ngẫu nhiên 50 món có (honda)/(yamaha)/(suzuki)/(sym) trong tên, tra tuần tự trên wiki, CHỈ báo kết quả (đọc được / không có / bị chặn / thời gian), KHÔNG ghi Supabase. */
 A.wkbulk=async()=>{if(ui.gdwBusy)return;const ok=c=>c.length>=4&&!/^\d{12,}$/.test(c),seen=new Set(),pool=[];
  for(const it of S.items){if(!/\((honda|yamaha|suzuki|sym)\)/i.test(it.name||''))continue;const c=String(it.code||'').replace(/[^0-9a-z]/gi,'').toUpperCase();if(!ok(c)||seen.has(c))continue;seen.add(c);pool.push(c)}
  if(!pool.length)return toast('Không có món hàng hãng trong kho');
  for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
  const codes=pool.slice(0,50),t0=Date.now();ui.gdwBusy=1;
- try{const r=await natv('wikiPrice',{codes}),it=r.items||[],n=k=>it.filter(x=>x.s===k).length,sec=Math.round((Date.now()-t0)/1000);
+ const wkd=wkProg();try{const r=await natv('wikiPrice',{codes}).finally(()=>wkd()),it=r.items||[],n=k=>it.filter(x=>x.s===k).length,sec=Math.round((Date.now()-t0)/1000);
   M(`<h3>Kết quả chạy thử</h3><p>Tra <b>${it.length}</b> món trong <b>${sec}</b> giây (~${it.length?(sec/it.length).toFixed(1):0} giây/món).</p><p>Đọc được giá: <b>${n('ok')}</b><br>Không có trên wiki: <b>${n('nf')}</b><br>Bị chặn (thử thách người thật): <b>${n('ch')}</b><br>Không đọc được: <b>${n('no')+n('er')}</b></p><div class="mu">Không ghi gì vào dữ liệu.</div><div class="ac"><button class="btn p" data-act="close">Xong</button></div>`)
  }catch(e){toast(/hủy/i.test(String(e&&e.message||e))?'Đã hủy':'Không chạy được: '+(e&&e.message||'cần cài bản app mới'))}finally{ui.gdwBusy=0}};
 A.gdwk=async k=>{if(ui.gdwBusy||!sb)return;let code='',name='';
  if(k==='ad'){const t=ui.ad&&IDX.get(ui.ad.id);if(t){code=t.code;name=t.name}}else if(k==='le'){const l=ui.le&&ui.le.l;if(l){code=l.code;name=l.name}}else{code=String(ui.fgdC||'').trim();name=(($('#f_name')||{}).value||'').trim()}
  const c=String(code||'').replace(/[^0-9a-z]/gi,'').toUpperCase();if(c.length<4||/^\d{12,}$/.test(c))return toast('Mã này không tra được trên wiki');
  ui.gdwBusy=1;toast('Đang lấy giá từ wiki…');
- try{const old=await gdx(code),r=await natv('wikiPrice',{codes:[c]}),x=(r.items||[])[0];
+ try{const old=await gdx(code),wkd=wkProg(),r=await natv('wikiPrice',{codes:[c]}).finally(()=>wkd()),x=(r.items||[])[0];
   const gk=/^C0[1-4]$/.test(SET.gw)?SET.gw:'r',pv=gk==='r'?x&&x.retail:x&&x[gk],gl=gk==='r'?'giá lẻ':gk;
   if(!x||x.s!=='ok'||!pv)return toast(x&&x.s==='nf'?'Không có trên wiki':'Không đọc được '+gl+' trên wiki');
   if(old&&old.gia===pv)return toast('Giá đề xuất đã đúng: '+money(pv));
@@ -2147,7 +2154,7 @@ A.shpdf=async()=>{const b=await preGet().pdf;
 const APP=/TTPOSApp/.test(navigator.userAgent)||!!(window.Capacitor&&window.Capacitor.getPlatform&&window.Capacitor.getPlatform()==='android');
 /* App máy tính Windows (Electron): user agent có TTPOSDesktop, bộ in là window.ttDesktop */
 const DESK=/TTPOSDesktop/.test(navigator.userAgent)&&!!window.ttDesktop,PRN=APP||DESK;
-const natv=(m,o)=>{if(DESK){if(m==='send')return window.ttDesktop.send(o||{});return Promise.reject(new Error('App máy tính không hỗ trợ việc này'))}
+const WKP=APP||DESK,natv=(m,o)=>{if(DESK){if(m==='send')return window.ttDesktop.send(o||{});if(m==='wikiPrice'&&window.ttDesktop.wiki)return window.ttDesktop.wiki(o||{});return Promise.reject(new Error('App máy tính không hỗ trợ việc này'))}
  const C=window.Capacitor;if(!APP||!C)return Promise.reject(new Error('Chỉ in được trong app Android hoặc app máy tính'));
  if(C.nativePromise)return C.nativePromise('TtPrinter',m,o||{});
  const P=C.Plugins&&C.Plugins.TtPrinter;if(P&&P[m])return P[m](o||{});return Promise.reject(new Error('App chưa có bộ in, hãy cài bản app mới'))};
