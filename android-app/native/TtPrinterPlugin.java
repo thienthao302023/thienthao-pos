@@ -5,6 +5,21 @@ import android.annotation.SuppressLint;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothSocket;
+import android.app.Dialog;
+import android.graphics.Color;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Gravity;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.webkit.CookieManager;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import org.json.JSONArray;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
@@ -209,5 +224,127 @@ public class TtPrinterPlugin extends Plugin {
         } catch (Exception e) {
             call.reject(e.getMessage() == null ? e.toString() : e.getMessage());
         }
+    }
+
+    /* ---------- Tra giá hãng (wiki.dov.vn) ----------
+       Mở từng trang sản phẩm trong cửa sổ nhỏ của app (như trình duyệt thường, giữ cookie), chờ trang tải xong rồi đọc
+       giá lẻ + C01..C04 hiện trên trang. Trang hiện thử thách "người thật" thì cửa sổ vẫn mở để người dùng tự qua bước đó.
+       Chỉ đọc, không gửi gì đi. Tối đa 20 mã mỗi lần. */
+    private static final String WK_JS = "(function(){try{var t=document.body?document.body.innerText:'';"
+        + "if(/Just a moment|Verify you are human/i.test(document.title+' '+t.slice(0,300)))return JSON.stringify({s:'ch'});"
+        + "var o={s:'ok'};var h=document.querySelector('h1');o.n=h?h.innerText.trim():'';"
+        + "var f=function(re){var m=t.match(re);return m?parseInt(m[1].replace(/\\./g,''),10):0};"
+        + "o.r=f(/(\\d{1,3}(?:\\.\\d{3})+)\\s*\u0111\\s*[\\u2014\\-\\u2013]\\s*gi\u00e1 l\u1ebb/i);"
+        + "['C01','C02','C03','C04'].forEach(function(k){o[k]=f(new RegExp(k+'[\\\\s\\\\S]{0,40}?(\\\\d{1,3}(?:\\\\.\\\\d{3})+)\\\\s*\u0111'))});"
+        + "if(!o.C01&&!o.C02&&!o.C03&&!o.C04)o.s='no';return JSON.stringify(o)}catch(e){return JSON.stringify({s:'er'})}})()";
+
+    private Dialog wkDlg;
+    private WebView wkWv;
+    private TextView wkTv;
+    private final Handler wkH = new Handler(Looper.getMainLooper());
+    private PluginCall wkCall;
+    private JSONArray wkCodes, wkOut;
+    private int wkIdx, wkTry;
+    private boolean wkStop;
+
+    @PluginMethod
+    public void wikiPrice(final PluginCall call) {
+        final JSArray arr = call.getArray("codes");
+        if (arr == null || arr.length() == 0) { call.reject("Chưa có mã hàng"); return; }
+        if (wkCall != null) { call.reject("Đang tra giá, đợi xong rồi thử lại"); return; }
+        wkCall = call; wkCodes = arr; wkOut = new JSONArray(); wkIdx = 0; wkTry = 0; wkStop = false;
+        getActivity().runOnUiThread(this::wkOpen);
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private void wkOpen() {
+        try {
+            LinearLayout box = new LinearLayout(getActivity());
+            box.setOrientation(LinearLayout.VERTICAL);
+            box.setBackgroundColor(Color.WHITE);
+            LinearLayout bar = new LinearLayout(getActivity());
+            bar.setOrientation(LinearLayout.HORIZONTAL);
+            bar.setGravity(Gravity.CENTER_VERTICAL);
+            bar.setBackgroundColor(0xFF22262B);
+            bar.setPadding(24, 12, 24, 12);
+            wkTv = new TextView(getActivity());
+            wkTv.setTextColor(Color.WHITE);
+            wkTv.setTextSize(15);
+            bar.addView(wkTv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            Button b = new Button(getActivity());
+            b.setText("Hủy");
+            b.setOnClickListener(v -> wkFinish("Đã hủy"));
+            bar.addView(b);
+            box.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            wkWv = new WebView(getActivity());
+            WebSettings st = wkWv.getSettings();
+            st.setJavaScriptEnabled(true);
+            st.setDomStorageEnabled(true);
+            CookieManager.getInstance().setAcceptCookie(true);
+            CookieManager.getInstance().setAcceptThirdPartyCookies(wkWv, true);
+            wkWv.setWebViewClient(new WebViewClient());
+            box.addView(wkWv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+            wkDlg = new Dialog(getActivity(), android.R.style.Theme_DeviceDefault_NoActionBar);
+            wkDlg.requestWindowFeature(Window.FEATURE_NO_TITLE);
+            wkDlg.setContentView(box);
+            wkDlg.setOnCancelListener(d -> wkFinish("Đã hủy"));
+            wkDlg.show();
+            wkNext();
+        } catch (Exception e) {
+            wkFinish(e.getMessage() == null ? e.toString() : e.getMessage());
+        }
+    }
+
+    private void wkNext() {
+        if (wkStop) return;
+        if (wkIdx >= wkCodes.length()) { wkFinish(null); return; }
+        String code = wkCodes.optString(wkIdx, "").replaceAll("[^0-9A-Za-z]", "").toUpperCase();
+        wkTry = 0;
+        wkTv.setText("Đang tra giá hãng " + (wkIdx + 1) + "/" + wkCodes.length() + ": " + code);
+        wkWv.loadUrl("https://wiki.dov.vn/san-pham/" + code);
+        wkH.postDelayed(() -> wkPoll(code, wkIdx), 2500);
+    }
+
+    private void wkPoll(final String code, final int idx) {
+        if (wkStop || idx != wkIdx) return;
+        wkWv.evaluateJavascript(WK_JS, r -> {
+            if (wkStop || idx != wkIdx) return;
+            String j = r == null ? "" : r;
+            try {
+                if (j.startsWith("\"")) j = new org.json.JSONTokener(j).nextValue().toString();
+                JSONObject o = new JSONObject(j);
+                String sv = o.optString("s");
+                wkTry++;
+                boolean last = wkTry >= ("ch".equals(sv) ? 80 : 12);
+                if ("ok".equals(sv) || ("no".equals(sv) && last) || ("er".equals(sv) && last) || ("ch".equals(sv) && last)) {
+                    JSONObject x = new JSONObject();
+                    x.put("code", code);
+                    x.put("s", sv);
+                    x.put("name", o.optString("n"));
+                    x.put("retail", o.optInt("r"));
+                    for (String k : new String[] { "C01", "C02", "C03", "C04" }) x.put(k, o.optInt(k));
+                    wkOut.put(x);
+                    wkIdx++;
+                    wkNext();
+                    return;
+                }
+            } catch (Exception ignored) { }
+            wkH.postDelayed(() -> wkPoll(code, idx), 700);
+        });
+    }
+
+    private void wkFinish(String err) {
+        if (wkStop) return;
+        wkStop = true;
+        final PluginCall c = wkCall;
+        wkCall = null;
+        try { if (wkDlg != null) wkDlg.dismiss(); } catch (Exception ignored) { }
+        try { if (wkWv != null) { wkWv.stopLoading(); wkWv.destroy(); } } catch (Exception ignored) { }
+        wkDlg = null; wkWv = null;
+        if (c == null) return;
+        if (err != null) { c.reject(err); return; }
+        JSObject res = new JSObject();
+        res.put("items", wkOut);
+        c.resolve(res);
     }
 }
