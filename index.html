@@ -587,8 +587,9 @@ const tFix=a=>{if(!Array.isArray(a))return null;const D=tDef(),ids=new Set(D.map
  for(const d of D)if(!m.has(d.id))m.set(d.id,{id:d.id,p:m.has(d.p)?d.p:null,o:1e6+d.o});
  for(const x of m.values()){const s=new Set([x.id]);let c=x;while(c.p){if(s.has(c.p)){x.p=null;break}s.add(c.p);c=m.get(c.p)}}
  return tNorm([...m.values()])};
-let TCK=null,TCV=null;
-const tAll=()=>{const e=ui.email||'';if(TCK!==e){TCK=e;TCV=null;TLK=null;try{TCV=tFix(JSON.parse(localStorage.getItem('tt_tabs.'+e)||'null'))}catch(x){}try{const k=JSON.parse(localStorage.getItem('tt_lk.'+e)||'null');if(Array.isArray(k))TLK=k}catch(x){}}return TCV||(TCV=tNorm(tDef()))};
+let TCK=null,TCV=null,TDEF=null;
+const tDefL=()=>{const n=TDEF&&Array.isArray(TDEF.l)?tFix(TDEF.l.map(([id,p,o])=>({id,p,o}))):null;return n||tNorm(tDef())};
+const tAll=()=>{const e=ui.email||'';if(TCK!==e){TCK=e;TCV=null;TLK=null;try{TCV=tFix(JSON.parse(localStorage.getItem('tt_tabs.'+e)||'null'))}catch(x){}try{const k=JSON.parse(localStorage.getItem('tt_lk.'+e)||'null');if(Array.isArray(k))TLK=k}catch(x){}}return TCV||(TCV=tDefL())};
 const tKids=p=>tAll().filter(x=>x.p===(p||null)).sort((a,b)=>a.o-b.o),tGet=id=>tAll().find(x=>x.id===id);
 const tFirst=id=>{let k=tKids(id);while(k.length){id=k[0].id;k=tKids(id)}return id};
 const tPath=id=>{const r=[];let x=tGet(id);while(x){r.unshift(x.id);x=x.p&&tGet(x.p)}return r};
@@ -598,13 +599,14 @@ const tSel=()=>{const s=tFirst(ui.sel&&tGet(ui.sel)?ui.sel:'hang');ui.sel=s;retu
 function tSync(){const s=tSel(),r=tPath(s)[0],v=tView(s);ui.vk=v;ui.tab=['hang','gio','don','bao','cfg'].includes(r)?r:v;ui.hv=r==='hang'&&v==='gdt'?'gdt':'';if(GRP.some(g=>g[2].some(x=>x[0]===v)))ui.sub=v;const f=tfm()[s];if(v==='kho'){ui.kf=f?f.a.kf:'';ui.ked=f?f.a.ked:''}if(v==='thieu')ui.iss=f?f.a.iss:'all'}
 const tId=()=>'tabs.'+String(ui.email||'').toLowerCase();
 /* Lưu máy này (dự phòng khi mất mạng) + cfg 'tabs.<email>' trên Supabase (dùng chung mọi máy cùng tài khoản); l=null → mặc định */
-function tSave(L){tAll();TCV=L?tNorm(L):tNorm(tDef());try{L?localStorage.setItem('tt_tabs.'+(ui.email||''),JSON.stringify(TCV)):localStorage.removeItem('tt_tabs.'+(ui.email||''))}catch(e){}
+function tSave(L){tAll();TCV=L?tNorm(L):tDefL();try{L?localStorage.setItem('tt_tabs.'+(ui.email||''),JSON.stringify(TCV)):localStorage.removeItem('tt_tabs.'+(ui.email||''))}catch(e){}
  if(DB&&ui.email)DB.collection('cfg').doc(tId()).set({id:tId(),l:L?TCV.map(x=>[x.id,x.p,x.o]):null,k:TLK}).catch(wer)}
 /* Tab cần bảo mật: cùng cfg 'tabs.<email>' (trường k; null = chưa chọn → dùng mặc định) */
-let TLK=null;
-function tLkSave(a){TLK=a;try{localStorage.setItem('tt_lk.'+(ui.email||''),JSON.stringify(a))}catch(e){}if(DB&&ui.email)DB.collection('cfg').doc(tId()).set({id:tId(),l:TCV&&JSON.stringify(TCV)!==JSON.stringify(tNorm(tDef()))?TCV.map(x=>[x.id,x.p,x.o]):null,k:a}).catch(wer)}
+let TLK=null,TDJ=null;
+function tLkSave(a){TLK=a;try{localStorage.setItem('tt_lk.'+(ui.email||''),JSON.stringify(a))}catch(e){}if(DB&&ui.email)DB.collection('cfg').doc(tId()).set({id:tId(),l:TCV&&JSON.stringify(TCV)!==JSON.stringify(tDefL())?TCV.map(x=>[x.id,x.p,x.o]):null,k:a}).catch(wer)}
 /* Nhận cấu hình từ máy khác (cfg đã tải sẵn, không tốn thêm) */
-function tRemote(d){if(!ui.email)return;tAll();const k=d&&Array.isArray(d.k)?d.k:null,kc=JSON.stringify(k)!==JSON.stringify(TLK);if(kc){TLK=k;try{k?localStorage.setItem('tt_lk.'+ui.email,JSON.stringify(k)):localStorage.removeItem('tt_lk.'+ui.email)}catch(e){}}const n=d&&Array.isArray(d.l)?tFix(d.l.map(([id,p,o])=>({id,p,o}))):tNorm(tDef());if(!n||JSON.stringify(n)===JSON.stringify(TCV)){if(kc&&$('#modal').hidden)render();return}TCV=n;try{d&&Array.isArray(d.l)?localStorage.setItem('tt_tabs.'+ui.email,JSON.stringify(n)):localStorage.removeItem('tt_tabs.'+ui.email)}catch(e){}if($('#modal').hidden)render()}
+function tDefRemote(d){TDEF=d&&Array.isArray(d.l)?d:null;let own=null;try{own=localStorage.getItem('tt_tabs.'+(ui.email||''))}catch(e){}if(!own){TCV=null;if($('#modal').hidden)render()}}
+function tRemote(d){if(!ui.email)return;tAll();const k=d&&Array.isArray(d.k)?d.k:null,kc=JSON.stringify(k)!==JSON.stringify(TLK);if(kc){TLK=k;try{k?localStorage.setItem('tt_lk.'+ui.email,JSON.stringify(k)):localStorage.removeItem('tt_lk.'+ui.email)}catch(e){}}const n=d&&Array.isArray(d.l)?tFix(d.l.map(([id,p,o])=>({id,p,o}))):tDefL();if(!n||JSON.stringify(n)===JSON.stringify(TCV)){if(kc&&$('#modal').hidden)render();return}TCV=n;try{d&&Array.isArray(d.l)?localStorage.setItem('tt_tabs.'+ui.email,JSON.stringify(n)):localStorage.removeItem('tt_tabs.'+ui.email)}catch(e){}if($('#modal').hidden)render()}
 const tBd=id=>{if(id==='thieu'||id.startsWith('thieu.'))return [0,0];const k=tKids(id);if(k.length){let c=0,r=0;for(const x of k){const b=tBd(x.id);c+=b[0];if(b[0]&&b[1])r=1}return [c,r]}const v=tView(id),pc=S.inv.filter(i=>i.status==='pending').length;return v==='gio'?[cartCount(),0]:v==='cho'?[pc,0]:[0,0]};
 const tBdH=id=>{const b=tBd(id);return b[0]?`<i${b[1]?' style="background:var(--bad)"':''}>${b[0]}</i>`:''};
 const S={items:[],carts:[],inv:[],log:[],cfg:{}},OV={},INV={},NS=new Map();let IDX=new Map();
@@ -872,7 +874,7 @@ function ensureLogin(){return new Promise(async res=>{
   /* Hóa đơn bị xóa / gộp ở máy khác: dựa vào nhật ký để bỏ khỏi máy này (tải phần mới không thấy được dòng đã xóa) */
   logPrune();
   if(ui.tab==='cfg'&&ui.sub==='log')sched()},()=>{});
- DB.collection('cfg').small().onSnapshot(s=>{const d=s.docs.find(x=>x.id==='shop');S.cfg=d?d.data():{};EGD=s.docs.filter(x=>x.id.startsWith('eg.')).map(x=>x.data());{const b=s.docs.find(x=>x.id==='egbase');EGB=b?b.data():null;try{localStorage.setItem('tt_egb',JSON.stringify(EGB))}catch(e){}}SES=s.docs.filter(x=>x.id.startsWith('ses.')).map(x=>x.data());{const w=s.docs.find(x=>x.id==='gdxurl');GDXU=w&&w.data().u||''}{const lc=s.docs.find(x=>x.id==='logcut');LOGCUT=lc?lc.data().ts||0:0;if(LOGCUT)S.log=S.log.filter(e=>(e.ts||0)>=LOGCUT)}{const tb=s.docs.find(x=>x.id===tId());if(tb)tRemote(tb.data())}sesCheck();stUpd();const ep=s.docs.find(x=>x.id==='epoch'),et=ep?ep.data().ts||0:0;if(et>(+localStorage.getItem('tt_epoch')||0)){try{localStorage.setItem('tt_epoch',et)}catch(e){}DB.full()}if(ui.tab==='cfg'&&ui.sub==='cd')sched()},()=>{});
+ DB.collection('cfg').small().onSnapshot(s=>{const d=s.docs.find(x=>x.id==='shop');S.cfg=d?d.data():{};EGD=s.docs.filter(x=>x.id.startsWith('eg.')).map(x=>x.data());{const b=s.docs.find(x=>x.id==='egbase');EGB=b?b.data():null;try{localStorage.setItem('tt_egb',JSON.stringify(EGB))}catch(e){}}SES=s.docs.filter(x=>x.id.startsWith('ses.')).map(x=>x.data());{const w=s.docs.find(x=>x.id==='gdxurl');GDXU=w&&w.data().u||''}{const lc=s.docs.find(x=>x.id==='logcut');LOGCUT=lc?lc.data().ts||0:0;if(LOGCUT)S.log=S.log.filter(e=>(e.ts||0)>=LOGCUT)}{const td=s.docs.find(x=>x.id==='tabsdef'),dj=td?JSON.stringify(td.data()):'';if(dj!==TDJ){TDJ=dj;tDefRemote(td?td.data():null)}}{const tb=s.docs.find(x=>x.id===tId());if(tb)tRemote(tb.data())}sesCheck();stUpd();const ep=s.docs.find(x=>x.id==='epoch'),et=ep?ep.data().ts||0:0;if(et>(+localStorage.getItem('tt_epoch')||0)){try{localStorage.setItem('tt_epoch',et)}catch(e){}DB.full()}if(ui.tab==='cfg'&&ui.sub==='cd')sched()},()=>{});
  DB.collection('carts').small().onSnapshot(s=>{S.carts=s.docs.map(d=>({id:d.id,...d.data()}));sched()},er,ok);
  DB.collection('ncc').small().onSnapshot(s=>{S.ncc=s.docs.map(d=>d.data()).filter(x=>x&&!x.del);sched()},()=>{});
  subInv();render();
@@ -987,7 +989,7 @@ const IC={more:'M5 12h.01M12 12h.01M19 12h.01',plus:'M12 5v14M5 12h14',chU:'M6 1
 const NAV=[['hang',ico('M3 7l9-4 9 4-9 4-9-4zM3 7v10l9 4 9-4V7M12 11v10'),'Hàng'],['gio',ico('M3 4h2l2.4 11h10.2l2-8H6.2M9 20a1 1 0 100-2 1 1 0 000 2zM17 20a1 1 0 100-2 1 1 0 000 2z'),'Giỏ'],['don',ico('M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3'),'Đơn hàng'],['bao',ico('M4 20V10M10 20V4M16 20v-7M22 20H2'),'Báo cáo']];
 /* Tab riêng tư (Kho và nhóm Báo cáo): che lại, bấm mới xem; tự che lại khi rời tab hoặc thoát app */
 /* SET.lock = danh sách tab cần che (chọn ở Cài đặt). Máy cũ chưa chọn thì giữ như trước: Báo cáo, Nợ NCC, Hệ thống (trừ Kho) */
-const LOCK0=['loi','top','no','ncc','thieu','log','du','cd'],locks=()=>Array.isArray(TLK)?TLK:Array.isArray(SET.lock)?SET.lock:SET.priv===false?[]:LOCK0;
+const LOCK0=['loi','top','no','ncc','thieu','log','du','cd'],locks=()=>Array.isArray(TLK)?TLK:TDEF&&Array.isArray(TDEF.k)?TDEF.k:Array.isArray(SET.lock)?SET.lock:SET.priv===false?[]:LOCK0;
 /* Mở khóa theo nhóm: đã bấm xem 1 tab trong nhóm (Đơn hàng / Báo cáo / Hệ thống) thì các tab bị che khác trong nhóm cũng mở */
 const privKey=k=>locks().includes(k)?(SUB.some(x=>x[0]===k)?tabOf(k):k):null;
 ui.unl={};
@@ -1009,7 +1011,7 @@ const tabsCard=()=>{const op=ui.tco,LK=new Set(['hang','gio',...GRP.flatMap(g=>g
   lk=LK.has(n.id)?`<label class="btn chip${L0.includes(n.id)?' on':''}" style="cursor:pointer;flex:none"><input type="checkbox" data-lk="${n.id}"${L0.includes(n.id)?' checked':''} hidden>${ii(L0.includes(n.id)?IC.check:'M5 5h14v14H5z')}Cần bảo mật</label>`:'';
   return `<div style="margin-left:${d*16}px;border-top:1px solid var(--bd);padding:5px 0"><div style="display:flex;align-items:center;gap:4px">${k?`<button class="btn sm" data-act="tcx" data-v="${n.id}" aria-label="${cl?'Mở rộng':'Thu gọn'} ${esc(tName(n.id))}">${io(cl?IC.chR:IC.chD)}</button>`:'<span style="width:34px;flex:none"></span>'}${ic?`<span style="display:flex;flex:none">${ic}</span>`:''}<b style="flex:1;min-width:0;${d?'font-weight:500':''}">${esc(tName(n.id))}</b><button class="btn sm" data-act="tmv" data-v="${n.id},-1" aria-label="Lên"${i?'':' disabled'}>${io(IC.arU)}</button><button class="btn sm" data-act="tmv" data-v="${n.id},1" aria-label="Xuống"${i<len-1?'':' disabled'}>${io(IC.dn)}</button><button class="btn sm${pe?' on':''}" data-act="tpe" data-v="${n.id}" aria-label="Sửa ${esc(tName(n.id))}">${io(IC.pen)}</button></div>${pe?`<div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:4px 0 2px 38px"><label class="mu" style="flex:none">Thuộc mục cha</label><select data-tp="${n.id}" aria-label="Thuộc mục cha: ${esc(tName(n.id))}" style="flex:1;min-width:140px">${opt}</select>${lk}</div>`:''}</div>`},
   rec=(p,d)=>{const K=tKids(p);return K.map((n,i)=>row(n,d,i,K.length)+(ui.tox&&ui.tox[n.id]?rec(n.id,d+1):'')).join('')};
- return `<div class="card" style="padding:12px;margin-bottom:8px"><button class="btn" data-act="tco" aria-expanded="${op?'true':'false'}" style="width:100%;display:flex;align-items:center;justify-content:space-between;font-size:15px;font-weight:700"><span>${ii(IC.hist)}Sắp xếp tab</span>${io(op?IC.chU:IC.chD)}</button>${op?`<div style="margin-top:6px">${rec(null,0)}</div><div class="ac"><button class="btn" data-act="trs">Khôi phục mặc định</button></div>`:''}</div>`};
+ return `<div class="card" style="padding:12px;margin-bottom:8px"><button class="btn" data-act="tco" aria-expanded="${op?'true':'false'}" style="width:100%;display:flex;align-items:center;justify-content:space-between;font-size:15px;font-weight:700"><span>${ii(IC.hist)}Sắp xếp tab</span>${io(op?IC.chU:IC.chD)}</button>${op?`<div style="margin-top:6px">${rec(null,0)}</div><div class="ac"><button class="btn" data-act="trs">Khôi phục mặc định</button>${isOwn()?'<button class="btn" data-act="tdset">Đặt làm mặc định</button>':''}</div>`:''}</div>`};
 /* Đo chiều cao thanh trên cùng để thanh tìm kiếm kho dính ngay bên dưới */
 (()=>{const t=document.getElementById('top');if(!t)return;const f=()=>document.documentElement.style.setProperty('--toph',t.offsetHeight+'px');f();try{new ResizeObserver(f).observe(t)}catch(e){addEventListener('resize',f)}})();
 function renderList(){const l=$('#list');if(l)l.innerHTML=L[lk()]()}
@@ -1220,6 +1222,16 @@ A.tco=()=>{ui.tco=!ui.tco;ui.tpe=null;render()};
 A.tpe=v=>{ui.tpe=ui.tpe===v?null:v;render()};
 A.tcx=v=>{ui.tox=ui.tox||{};ui.tox[v]=!ui.tox[v];render()};
 A.tmv=v=>{const [id,d]=v.split(','),n=tGet(id);if(!n)return;const L=tAll().map(x=>({...x})),S2=L.filter(x=>x.p===n.p).sort((a,b)=>a.o-b.o),i=S2.findIndex(x=>x.id===id),j=i+ +d;if(i<0||j<0||j>=S2.length)return;const t=S2[i].o;S2[i].o=S2[j].o;S2[j].o=t;tSave(L);render()};
+A.tdset=()=>{if(!isOwn())return;
+ M(`<h3>Đặt làm mặc định?</h3><p>Lấy thứ tự tab, mục cha và Cần bảo mật hiện tại làm <b>mặc định mới</b> cho cả tiệm: nút Khôi phục mặc định và tài khoản chưa tự sắp xếp sẽ dùng bản này.</p>
+<label>Nhập mật khẩu để xác nhận</label><input id="td_p" type="password" autocomplete="current-password" style="width:100%"><div id="td_m" style="color:var(--bad);min-height:18px;font-size:13px;margin-top:4px"></div>
+<div class="ac"><button class="btn" data-act="close">Hủy</button><button class="btn p" data-act="tdok">Xác nhận</button></div>`);setTimeout(()=>{const e=$('#td_p');if(e)e.focus()},50)};
+A.tdok=async()=>{const pw=($('#td_p')||{}).value||'',m=$('#td_m');if(!pw){if(m)m.textContent='Chưa nhập mật khẩu';return}
+ if(m)m.textContent='Đang kiểm tra…';let err=null;try{const r=await sb.auth.signInWithPassword({email:ui.email,password:pw});err=r.error}catch(e){err=e}
+ if(err){if(m)m.textContent=/invalid/i.test(err.message||'')?'Sai mật khẩu':'Lỗi: '+(err.message||err);return}
+ const d={id:'tabsdef',l:tAll().map(x=>[x.id,x.p,x.o]),k:locks().slice()};TDEF=d;TDJ=JSON.stringify(d);
+ try{await DB.collection('cfg').doc('tabsdef').set(d)}catch(e){wer(e);if(m)m.textContent='Lưu không được, thử lại';return}
+ logAct({k:'cfg',name:'Sắp xếp tab',ch:['Đặt thứ tự tab hiện tại làm mặc định']});closeM();toast('Đã đặt làm mặc định')};
 A.trs=async()=>{if(!await askOk('Khôi phục sắp xếp tab mặc định?','Mọi tab về vị trí ban đầu.','Khôi phục'))return;tSave(null);ui.tox=null;ui.sel=null;ui.ps='cd';render()};
 A.tab=v=>{ui.tco=false;ui.tpe=null;ui.ncs=null;ui.hc=null;ui.hf='';ui.sel=tFirst(tGet(v)?v:'hang');ui.nc=null;ui.cc=null;ui.q='';ui.lim=60;tSync();render();scrollTo(0,0)};
 A.nav=v=>{if(ui.sel===tFirst(v)&&!ui.nc&&!ui.cc&&!ui.ncs&&!ui.hc)return;A.tab(v);const m=$('#main');m.classList.remove('fin');void m.offsetWidth;m.classList.add('fin')};
