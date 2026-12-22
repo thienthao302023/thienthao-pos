@@ -915,26 +915,28 @@ let clkOff=false;function clkChk(sd){if(!sd||clkOff)return;const m=Math.round((D
 /* (22/12/2026) Tải lại bản mới: vào địa chỉ có ?v=giờ để chắc chắn lấy bản mới từ máy chủ (location.reload() có thể lấy lại bản cũ trong bộ nhớ đệm vài phút → nút "Có bản cập nhật mới" hiện lại mãi). */
 const reloadNew=()=>{try{sessionStorage.setItem('tt_updlm',JSON.stringify({lm:newLm,t:Date.now()}))}catch(e){}try{const u=new URL(location.href);u.searchParams.set('v',Date.now());location.replace(u.pathname+u.search+u.hash)}catch(e){location.reload()}};
 /* Chỉ hiện nút khi máy chủ ĐANG trả nội dung khác bản đang chạy (tải trang từ GitHub để so, chỉ khi giờ sửa file mới hơn; không tốn Supabase). Vừa tải lại vì bản đó mà vẫn nhận bản cũ (bộ nhớ đệm GitHub tới 10 phút) → im 10 phút, không hiện lại nút. */
+/* Đang tra giá hãng mà không được tải lại trang: lượt không nhớ được chỗ dở (tra lẻ, chạy thử, app Android) hoặc đang ghi kết quả */
+const wkHold=()=>!!ui.gdwBusy&&(!ui.wkr||!!ui.wksv);
 let newLm=0,verBusy=false;
 async function chkVer(){if(verBusy)return;verBusy=true;try{const r=await fetch('./index.html?v='+Date.now(),{method:'HEAD',cache:'no-store'});if(!r.ok)return;const lm=Date.parse(r.headers.get('last-modified')||'')||0;clkChk(Date.parse(r.headers.get('date')||'')||0);
  if(!myVer||!lm||lm-myVer<=1000||$('#upd'))return;
  let k=null;try{k=JSON.parse(sessionStorage.getItem('tt_updlm')||'null')}catch(e){}if(k&&lm-k.lm<=1000&&Date.now()-k.t<6e5)return;
  const g=await fetch('./index.html?v='+Date.now(),{cache:'no-store'});if(!g.ok)return;const x=await g.text();if(!/<\/html>\s*$/i.test(x))return;
  if(mySrc.length&&mySrc.every(t=>x.includes(t))){myVer=lm;return}
- newLm=lm;const b=document.createElement('button');b.id='upd';b.type='button';b.textContent='Có bản cập nhật mới · Bấm để tải lại';b.onclick=e=>{e.preventDefault();if(ui.gdwBusy)return toast('Đang tra giá hãng, tra xong sẽ tự cập nhật');reloadNew()};document.body.appendChild(b)}catch(e){}finally{verBusy=false}}
+ newLm=lm;const b=document.createElement('button');b.id='upd';b.type='button';b.textContent='Có bản cập nhật mới · Bấm để tải lại';b.onclick=e=>{e.preventDefault();const go=()=>{if(!wkHold())return reloadNew();if(ui.wksv)return setTimeout(go,400);toast('Đang tra giá hãng, tra xong sẽ tự cập nhật')};go()};document.body.appendChild(b)}catch(e){}finally{verBusy=false}}
 chkVer();setInterval(()=>{if(!document.hidden)chkVer()},3*60e3);
 /* (22/12/2026) Tự cập nhật khi máy rảnh: có bản mới (#upd) thì chờ máy rảnh rồi tự tải lại, hiện "Đã cập nhật lên bản mới". Rảnh = không chạm/gõ 90 giây (app ở nền: 15 giây), không bảng/hộp nào đang mở, không ô nào đang chọn, hàng đợi ghi đã gửi hết, không in/quét/đang sửa dở. Không rảnh thì giữ nút bấm tay. Chỉ kiểm tra tại máy, không tải thêm. Chống lặp: tối đa 1 lần/10 phút. */
 let lastIn=Date.now();['pointerdown','keydown','input','wheel','touchstart'].forEach(e=>addEventListener(e,()=>{lastIn=Date.now()},{passive:true,capture:true}));
 function updIdle(){try{const m=$('#modal'),p=$('#pop'),ae=document.activeElement;
  if(!m.hidden||!p.hidden||(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)))return false;
- if(printing||scn||ui.gdwBusy||ui.dr||ui.ie||ui.cs||ui.pe||(DB&&DB.qlen()))return false;
+ if(printing||scn||wkHold()||ui.dr||ui.ie||ui.cs||ui.pe||(DB&&DB.qlen()))return false;
  return Date.now()-lastIn>=(document.hidden?15e3:90e3)}catch(e){return false}}
 function updAuto(){if(!$('#upd')||!updIdle())return;try{const t=+sessionStorage.getItem('tt_updat')||0;if(Date.now()-t<6e5)return;sessionStorage.setItem('tt_updat',Date.now());sessionStorage.setItem('tt_updok','1')}catch(e){return}reloadNew()}
 setInterval(updAuto,10e3);document.addEventListener('visibilitychange',()=>setTimeout(updAuto,16e3));
 try{if(sessionStorage.getItem('tt_updok')){sessionStorage.removeItem('tt_updok');setTimeout(()=>toast('Đã cập nhật lên bản mới',3500),1500)}}catch(e){}
 /* Cập nhật nhanh: gửi thay đổi còn chờ, lấy phần dữ liệu mới; có bản giao diện mới thì tải lại trang */
 async function softSync(){if(!DB){location.reload();return new Promise(()=>{})}
- await chkVer();if($('#upd')&&!ui.gdwBusy){reloadNew();return new Promise(()=>{})}
+ await chkVer();if($('#upd')&&!wkHold()){reloadNew();return new Promise(()=>{})}
  const t0=Date.now();try{await DB.retry();if(!DB.allLive())DB.resync();await DB.now()}catch(e){}
  await new Promise(r=>setTimeout(r,Math.max(0,400-(Date.now()-t0))));
  toast(DB.qlen()?'Còn '+DB.qlen()+' thay đổi chưa lưu lên máy chủ':'Đã cập nhật dữ liệu mới nhất')}
@@ -2025,17 +2027,21 @@ A.gdwk=async k=>{if(ui.gdwBusy||!sb)return;let code='',name='';
 const WKF=['r','c01','c02','c03','c04'],WKL={r:'Giá lẻ',c01:'C01',c02:'C02',c03:'C03',c04:'C04'},wkHang=n=>{const m=/\((honda|yamaha|suzuki|sym)\)/i.exec(n||'');return m?m[1].toLowerCase():''};
 /* Chỉ báo tiến độ nhỏ góc trên trái (#wkb): % + nút dừng; app vẫn dùng bình thường trong lúc tra (cửa sổ wiki chạy ẩn). */
 function wkBadge(d,n){let e=$('#wkb');if(d<0){if(e)e.remove();return}if(!e){e=document.createElement('div');e.id='wkb';e.style.cssText='position:fixed;left:8px;top:calc(var(--sat,0px) + 6px);z-index:9998;background:var(--card,#222);color:var(--tx,#fff);border:1px solid var(--bd,#555);border-radius:16px;padding:3px 4px 3px 10px;font-size:12px;display:flex;align-items:center;gap:6px;box-shadow:0 2px 8px rgba(0,0,0,.3)';e.innerHTML='<span id="wkb_t"></span><button class="btn sm" data-act="wkaX" aria-label="Dừng tra giá" style="padding:0 8px;min-height:22px">Dừng</button>';document.body.appendChild(e)}$('#wkb_t').textContent='Tra giá hãng '+Math.round(d*100/Math.max(1,n))+'% ('+d+'/'+n+')'}
-async function wkAll(silent){if(ui.gdwBusy||!sb||!WKP)return;ui.gdwBusy=1;ui.wkaStop=0;const ok=c=>c.length>=4&&!/^\d{12,}$/.test(c),seen=new Map();
+/* App Windows: nhớ chỗ đang tra ở localStorage tt_wkq (danh sách mã + số đã xong), tải lại trang / cập nhật / mở lại app trong 6 tiếng thì tự tra tiếp (q); xong, bấm Dừng hoặc lỗi thì xóa. Lượt đang dở (≤10 món) tra lại từ đầu lượt */
+const wkqGet=()=>{try{const q=JSON.parse(localStorage.getItem('tt_wkq')||'null');if(q&&Array.isArray(q.codes)&&Date.now()-q.t<216e5&&(q.n||0)<4)return q;if(q)localStorage.removeItem('tt_wkq')}catch(e){}return null};
+async function wkAll(silent,q){if(ui.gdwBusy||!sb||!WKP)return;ui.gdwBusy=1;ui.wkaStop=0;ui.wkaPH=0;const ok=c=>c.length>=4&&!/^\d{12,}$/.test(c),seen=new Map();
  for(const it of S.items){const h=wkHang(it.name);if(!h)continue;const c=String(it.code||'').replace(/[^0-9a-z]/gi,'').toUpperCase();if(!ok(c)||seen.has(c))continue;seen.set(c,{ten:it.name,hang:h})}
- const codes=[...seen.keys()],t0=Date.now();let done=0,got=0,chg=0,nf=0,bad=0,er='';
+ const codes=q?[...q.codes.slice(0,q.done),...q.codes.slice(q.done).filter(c=>seen.has(c))]:[...seen.keys()],t0=q?q.t0:Date.now();let{done=0,got=0,chg=0,nf=0,bad=0}=q||{},er='',tries=q?(q.n||0)+1:0;
+ const sv=()=>{if(DESK)try{localStorage.setItem('tt_wkq',JSON.stringify({codes,done,got,chg,nf,bad,t0,n:tries,silent:!!silent,t:Date.now()}));ui.wkr=1}catch(e){ui.wkr=0}};
  if(!codes.length){ui.gdwBusy=0;if(!silent)toast('Không có món hàng hãng trong kho');return}
- wkBadge(0,codes.length);if(!silent)toast('Đang tra giá hãng ở nền, anh vẫn dùng app bình thường');
+ sv();wkBadge(done,codes.length);if(q)toast('Tra giá hãng tiếp từ món '+(done+1)+'/'+codes.length);else if(!silent)toast('Đang tra giá hãng ở nền, anh vẫn dùng app bình thường');
  const wkd=()=>{window.__wkcb=null};
  if(DESK&&window.ttDesktop.onWiki){if(!window.__wkon){window.__wkon=1;window.ttDesktop.onWiki(d=>{if(window.__wkcb)window.__wkcb(d)})}window.__wkcb=d=>wkBadge(done+d.i-1,codes.length)}
- try{for(let i=0;i<codes.length&&!ui.wkaStop;i+=10){const part=codes.slice(i,i+10);let r;
+ try{for(let i=done;i<codes.length&&!ui.wkaStop;i+=10){const part=codes.slice(i,i+10);let r;
    /* Lượt cũ còn chạy trong app Windows (trang vừa tải lại giữa chừng) → ra lệnh dừng lượt cũ rồi chờ, tối đa 60 giây. Lỗi khác: dừng và báo rõ lý do, KHÔNG đếm là "không đọc được" */
    for(const t1=Date.now();;){try{r=await natv('wikiPrice',{codes:part});break}catch(e){const m=String(e&&e.message||e).replace(/^Error invoking remote method '[^']*': (Error: )?/,'');if(ui.wkaStop)break;if(DESK&&/Đang tra giá/.test(m)&&Date.now()-t1<6e4){A.wkx();await new Promise(k=>setTimeout(k,1500));continue}er=/Đang tra giá/.test(m)?'lượt tra cũ chưa dừng, hãy tắt hẳn app rồi mở lại':m;break}}
-   if(!r)break;
+   if(!r||ui.wkaPH)break;
+   ui.wksv=1;
    const it=(r.items||[]).filter(x=>x.s==='ok'),oldq=await sb.from('gia_wiki').select('ma,'+WKF.join(',')).in('ma',it.map(x=>x.code)),old=new Map((oldq.data||[]).map(o=>[o.ma,o])),rows=[],logs=[],now=new Date().toISOString();
    for(const x of r.items||[]){if(x.s==='nf')nf++;else if(x.s!=='ok')bad++}
    for(const x of it){const m=seen.get(x.code)||{},v={r:x.retail||null,c01:x.C01||null,c02:x.C02||null,c03:x.C03||null,c04:x.C04||null},o=old.get(x.code);
@@ -2045,12 +2051,15 @@ async function wkAll(silent){if(ui.gdwBusy||!sb||!WKP)return;ui.gdwBusy=1;ui.wka
    if(oldq.error){er='không đọc được bảng giá: '+oldq.error.message;break}
    if(rows.length){const q=await sb.from('gia_wiki').upsert(rows,{onConflict:'ma'});if(q.error){er='không lưu được: '+q.error.message;break}}
    if(logs.length){const q=await sb.from('gia_wiki_doi').insert(logs);if(q.error){er='không lưu được: '+q.error.message;break}chg+=logs.length}
-   done+=part.length;wkBadge(done,codes.length)}
- }catch(e){er=String(e&&e.message||e)}finally{wkd();ui.gdwBusy=0;wkBadge(-1)}
+   done+=part.length;tries=0;sv();ui.wksv=0;wkBadge(done,codes.length)}
+ }catch(e){er=String(e&&e.message||e)}finally{wkd();ui.gdwBusy=ui.wkr=ui.wksv=0;wkBadge(-1)}
+ if(ui.wkaPH)return;/* trang đang tải lại: giữ tt_wkq để tra tiếp */
+ try{localStorage.removeItem('tt_wkq')}catch(e){}
  const sec=Math.round((Date.now()-t0)/1000);logAct({k:'cfg',name:'Tra giá hãng',ch:[`Tra giá hãng ${done}/${codes.length} món: đọc được ${got}, không có wiki ${nf}, không đọc được ${bad}, giá đổi ${chg} dòng (${sec} giây)${silent?' · tự chạy ban đêm':''}${er?' · dừng vì '+er:''}`]});
  try{localStorage.setItem('tt_wkr',JSON.stringify({t:Date.now(),done,got,chg}))}catch(e){}
  toast(er?`Tra giá hãng dừng ở ${done}/${codes.length}: ${er}`:`${ui.wkaStop?'Đã dừng tra giá hãng':'Xong tra giá hãng'}: tra ${done}/${codes.length}, đọc được ${got}, giá đổi ${chg} dòng (${Math.round(sec/60)} phút)`,er?9000:5000)}
-window.addEventListener('pagehide',()=>{if(ui.gdwBusy)A.wkx()});
+window.addEventListener('pagehide',()=>{if(ui.gdwBusy){if(ui.wkr)ui.wkaPH=1;A.wkx()}});
+setInterval(()=>{if(!DESK||!sb||ui.gdwBusy||!ui.ready||!S.items.length)return;const q=wkqGet();if(q)wkAll(q.silent,q)},4000);
 A.wkall=()=>wkAll(false);
 A.wkaX=()=>{ui.wkaStop=1;A.wkx()};
 /* tự chạy mỗi đêm (chỉ app Windows, máy bật + đã đăng nhập): 2 giờ sáng giờ VN, 1 lần/ngày, chỉ khi máy rảnh (không mở bảng) */
