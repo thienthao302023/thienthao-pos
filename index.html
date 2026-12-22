@@ -580,8 +580,7 @@ let TFC=null;
 const tfm=()=>{if(TFC)return TFC;const m={},a=(id,n,v,o)=>m[id]={n,v,a:o};
  a('kho.all','Tất cả','kho',{kf:'',ked:''});a('kho.new','Mới tạo gần đây','kho',{kf:'new',ked:''});a('kho.ed','Mới sửa gần đây','kho',{kf:'ed',ked:''});a('kho.gb','Giá bán đổi','kho',{kf:'gb',ked:''});
  EDK.forEach(([k,n])=>a('kho.ed.'+(k||'all'),n,'kho',{kf:'ed',ked:k}));ISS.forEach(([k,n])=>a('thieu.'+k,n,'thieu',{iss:k}));return TFC=m};
-let ICN=null;const issCnt=()=>{if(ICN)return ICN;const c={all:0};for(const i of S.items){const r=issues(i);if(r.length){c.all++;r.forEach(k=>c[k]=(c[k]||0)+1)}}return ICN=c};
-const tLbl=id=>id.startsWith('thieu.')?tName(id)+' ('+(issCnt()[id.slice(6)]||0)+')':tName(id);
+const tLbl=tName;
 const tDef=()=>{const L=[],a=(id,p,o)=>L.push({id,p,o});a('hang',null,0);a('hang.l','hang',0);a('hang.g','hang',1);a('gio',null,1);GRP.forEach((g,i)=>{a(g[0],null,2+i);g[2].forEach((x,j)=>a(x[0],g[0],j))});['kho.all','kho.new','kho.ed','kho.gb'].forEach((id,j)=>a(id,'kho',j));EDK.forEach(([k],j)=>a('kho.ed.'+(k||'all'),'kho.ed',j));ISS.forEach(([k],j)=>a('thieu.'+k,'thieu',j));return L};
 const tNorm=L=>{const g=new Map();for(const x of L){const k=x.p||'';(g.get(k)||g.set(k,[]).get(k)).push(x)}for(const a of g.values()){a.sort((x,y)=>x.o-y.o);a.forEach((x,i)=>x.o=i)}return L};
 const tFix=a=>{if(!Array.isArray(a))return null;const D=tDef(),ids=new Set(D.map(x=>x.id)),m=new Map();for(const x of a)if(x&&ids.has(x.id)&&!m.has(x.id))m.set(x.id,{id:x.id,p:x.p&&ids.has(x.p)&&x.p!==x.id?x.p:null,o:+x.o||0});
@@ -603,7 +602,7 @@ function tSave(L){tAll();TCV=L?tNorm(L):tNorm(tDef());try{L?localStorage.setItem
  if(DB&&ui.email)DB.collection('cfg').doc(tId()).set({id:tId(),l:L?TCV.map(x=>[x.id,x.p,x.o]):null}).catch(wer)}
 /* Nhận cấu hình từ máy khác (cfg đã tải sẵn, không tốn thêm) */
 function tRemote(d){if(!ui.email)return;tAll();const n=d&&Array.isArray(d.l)?tFix(d.l.map(([id,p,o])=>({id,p,o}))):tNorm(tDef());if(!n||JSON.stringify(n)===JSON.stringify(TCV))return;TCV=n;try{d&&Array.isArray(d.l)?localStorage.setItem('tt_tabs.'+ui.email,JSON.stringify(n)):localStorage.removeItem('tt_tabs.'+ui.email)}catch(e){}if($('#modal').hidden)render()}
-const tBd=id=>{if(id==='thieu')return [gbCnt(),0];if(id.startsWith('thieu.'))return [0,0];const k=tKids(id);if(k.length){let c=0,r=0;for(const x of k){const b=tBd(x.id);c+=b[0];if(b[0]&&b[1])r=1}return [c,r]}const v=tView(id),pc=S.inv.filter(i=>i.status==='pending').length;return v==='gio'?[cartCount(),0]:v==='cho'?[pc,0]:v==='ncc'?[nccOver(),1]:v==='thieu'?[gbCnt(),0]:[0,0]};
+const tBd=id=>{if(id==='thieu'||id.startsWith('thieu.'))return [0,0];const k=tKids(id);if(k.length){let c=0,r=0;for(const x of k){const b=tBd(x.id);c+=b[0];if(b[0]&&b[1])r=1}return [c,r]}const v=tView(id),pc=S.inv.filter(i=>i.status==='pending').length;return v==='gio'?[cartCount(),0]:v==='cho'?[pc,0]:[0,0]};
 const tBdH=id=>{const b=tBd(id);return b[0]?`<i${b[1]?' style="background:var(--bad)"':''}>${b[0]}</i>`:''};
 const S={items:[],carts:[],inv:[],log:[],cfg:{}},OV={},INV={},NS=new Map();let IDX=new Map();
 const ui={tab:'hang',sub:'hd',q:'',lim:60,cart:null,lm:'day',d1:dk(Date.now()),d2:dk(Date.now()),mo:dk(Date.now()).slice(0,7),ino:'',tm:'week',ready:false,cd:null,days:1000000,eye:false,ad:null,sk:{},mv:null};
@@ -989,7 +988,7 @@ const privKey=k=>locks().includes(k)?(SUB.some(x=>x[0]===k)?tabOf(k):k):null;
 ui.unl={};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&Object.keys(ui.unl).length){ui.unl={};render()}});
 function render(){
- ICN=null;if(!ui.sel&&ui.ps)ui.sel=ui.ps;tSync();
+ if(!ui.sel&&ui.ps)ui.sel=ui.ps;tSync();
  const P=tPath(ui.sel);
  $('#nav').innerHTML=tKids(null).filter(n=>n.id!=='cfg').map(n=>{const ic=(NAV.find(x=>x[0]===n.id)||[])[1]||ico('M4 6h16M4 12h16M4 18h16');return `<button class="${P[0]===n.id?'on':''}" data-act="tab" data-v="${n.id}"><span>${ic}</span>${esc(tName(n.id))}${tBdH(n.id)}</button>`}).join('');
  /* Mỗi cấp có thanh tab riêng, xếp theo thứ tự; mục đang chọn sáng */
