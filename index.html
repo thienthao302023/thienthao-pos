@@ -1623,8 +1623,8 @@ const csSrc=()=>{const c=ui.cs&&S.carts.find(x=>x.id===ui.cs.id);return c&&csSig
 /* (22/12/2026) Tra giá hãng C01-C04 (CHỈ app Android): mở từng trang wiki.dov.vn trong cửa sổ của app, đọc giá hiện trên trang (plugin `wikiPrice`). Web/iPhone không đọc được (trang chặn). Không lưu, không tốn Supabase. */
 /* App máy tính: hộp "Đang tra giá hãng i/n" (không có cửa sổ riêng như Android) + nút Hủy; tiến độ từ main (onWiki). */
 const wkProg=()=>{if(!DESK)return()=>{};const mo=$('#modal');let open=false;if(mo&&mo.hidden){M('<h3>Đang tra giá hãng</h3><p id="wk_st">Đang mở trang wiki…</p><div class="ac"><button class="btn" data-act="wkx">Hủy</button></div>');open=true}
+ if(!window.__wkon&&window.ttDesktop.onWiki){window.__wkon=1;window.ttDesktop.onWiki(d=>{if(window.__wkcb)window.__wkcb(d)})}
  window.ttDesktop.onWiki&&(window.__wkcb=d=>{const e=$('#wk_st');if(e)e.textContent=d.i+'/'+d.n+': '+d.code});return()=>{window.__wkcb=null;if(open)closeM()}};
-if(DESK&&window.ttDesktop&&window.ttDesktop.onWiki)window.ttDesktop.onWiki(d=>{if(window.__wkcb)window.__wkcb(d)});
 A.wkx=()=>{try{window.ttDesktop.wikiCancel()}catch(e){}};
 A.wikip=async()=>{const c=curCart();if(!c||!c.lines.length)return;const seen=new Set(),ls=[];for(const l of c.lines){const k=String(l.code||'').replace(/[^0-9a-z]/gi,'').toUpperCase();if(k.length<4||/^\d{12,}$/.test(k)||seen.has(k))continue;seen.add(k);ls.push({k,l})}
  if(!ls.length)return toast('Không có mã hàng để tra');if(ls.length>20)return toast('Tra tối đa 20 món một lần');
