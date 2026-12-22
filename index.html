@@ -2050,7 +2050,7 @@ async function freshCur(){const i=ui.cur;if(i&&i.id){await refreshInv(i.id);if(I
 A.bill=async(id,auto)=>{auto=auto===true;await refreshInv(id);const i=S.inv.find(x=>x.id===id);if(i){shareModal(i,'HÓA ĐƠN BÁN HÀNG',auto);ui.autoSend=auto}};
 /* Gửi & in bill: chia sẻ bill xong thì tự chuyển đơn sang Đã gửi */
 /* Bấm Gửi / In bill: mở thẳng màn In bill, KHÔNG hỏi "Chuyển sang đã gửi?" (chủ tiệm chốt 18/12/2026); chuyển trạng thái bằng ô tick Đã gửi, hoặc tự chuyển khi chia sẻ/in xong (doneShare) */
-A.sendbill=id=>A.billask(id);
+A.sendbill=id=>A.bill(id,true);
 A.billask=id=>A.bill(id);
 /* In PC: in ảnh bill ra máy in nhiệt khổ 72mm bằng hộp thoại in của trình duyệt */
 A.shpc=async()=>{const u=preGet().c.toDataURL('image/png');let d=$('#prt');if(!d){d=document.createElement('div');d.id='prt';document.body.appendChild(d)}
