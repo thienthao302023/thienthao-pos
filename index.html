@@ -1059,7 +1059,7 @@ function invRow2(i,nm){const send=i.status==='pending',d=i.total-i.paid,E=esc(i.
  return `<div class="row inv inv2" data-act="inv" data-v="${E}"><div class="g"><b${nm?` class="hcn" data-act="hdcust" data-v="${esc(i.cust||'Khách lẻ')}"`:''}>${esc(i.cust)}</b><small>${hhmm(i.ts)}${send?` <span class="ns">Chưa gửi</span><button class="btn sm gb" data-act="sendbill" data-v="${E}">Gửi</button>`:''}</small>${invNote(i)&&!thu?`<div class="nt">${ii(IC.note)}${esc(invNote(i))}</div>`:''}</div><div class="r2">${a}${b}</div></div>`}
 const dSep2=(a,row,ts=x=>x.ts)=>{let p='',o='';a.forEach(x=>{const k=dk(ts(x));if(k!==p){if(p)o+='</div>';o+=`<div class="dsep">${dLbl(ts(x))}</div><div class="dcard">`;p=k}o+=row(x)});return o+(p?'</div>':'')};
 function invRow(i,act,nm){const send=i.status==='pending',d=i.total-i.paid,E=esc(i.id);return `<div class="row inv" data-act="${typeof act==='string'?act:'inv'}" data-v="${E}"><div class="g"><b${nm?` class="hcn" data-act="${typeof nm==='string'?nm:'hdcust'}" data-v="${esc(i.cust||'Khách lẻ')}"`:''}>${esc(i.cust)}</b><small>${dt(i.ts)}${send?'':' · <span class="sent">'+ii(IC.check)+'Đã gửi</span>'}</small>${invNote(i)?`<div class="nt">${ii(IC.note)}${esc(invNote(i))}</div>`:''}</div><div class="r2"><div class="p">${money(i.total)}</div>${i.paid>0&&i.paid===i.total?'<small class="pb ok">Trả đủ</small>':i.paid>0?`<small class="pb ${i.paid>i.total?'in':'wn'}">Trả: ${money(i.paid)}</small>`:d>0?'<small class="debt">Nợ</small>':''}</div>${send?`<button class="btn sm" data-act="sendbill" data-v="${E}">Gửi</button>`:`<button class="btn sm" style="opacity:.4" data-act="sendbill" data-v="${E}">Gửi</button>`}</div>`}
-const fi=i=>hit(nrm(i.no+' '+i.cust).replace(/\s+/g,' '),phr(ui.q))&&(!ui.hf||ifk(i)===ui.hf);
+const fi=i=>hit(nrm(i.no+' '+i.cust+' '+(i.note||'')).replace(/\s+/g,' '),phr(ui.q))&&(!ui.hf||ifk(i)===ui.hf);
 /* (19/12/2026) Lọc đơn theo tiền trả (nút icon lọc cạnh ô tìm ở Hóa đơn/Chờ xử lý, ui.hf) + dòng phân cách ngày (dSep) */
 const IFK=[['','Tất cả'],['no','Còn nợ'],['du','Trả đủ'],['tr','Trả dư']],ifk=i=>i.paid>i.total?'tr':i.paid<i.total?'no':'du';
 const hfBtn=()=>`<button class="btn${ui.hf?' p':''}" data-act="hfm" aria-label="Lọc đơn">${ui.hf?ii(IC.fil)+IFK.find(x=>x[0]===ui.hf)[1]:io(IC.fil)}</button>`;
@@ -1154,7 +1154,7 @@ gio(){const c=curCart();
 `<button class="delc" data-act="delcart">${ui.cd===c.id?'Bấm lần nữa để xóa giỏ này':'Xóa giỏ này'}</button>
 <div class="cbar"><div><small>Tổng cộng</small><b>${money(tot)}</b></div><div class="cw"><input data-cf="cust" type="search" autocomplete="off" value="${esc(c.cust)}" placeholder="Khách hàng" aria-label="Khách hàng"><div class="cl" hidden></div></div><button class="btn p" data-act="order">Lưu</button></div>`},
 no(){if(ui.nc){const c=ui.nc,a=S.inv.filter(i=>i.cust===c),d=bal(c);
-  return `<div class="bar"><button class="btn" data-act="ncust" data-v="">${ii(IC.back)}Tất cả khách nợ</button></div><div class="row" style="cursor:default"><div class="g"><b style="font-size:16px">${esc(c)}</b><small>${a.length} hóa đơn</small></div><div class="r2" style="text-align:right"><small>Đang nợ</small><div class="p" style="color:${d>0?'var(--bad)':'var(--ok)'}">${money(d)}</div></div><button class="btn sm p" data-act="pay" data-v="${esc(c)}">Thu tiền</button></div>`+(a.length?a.map(invRow).join(''):empty('Không có hóa đơn'))}
+  return `<div class="bar"><button class="btn" data-act="ncust" data-v="">${ii(IC.back)}${ui.ncFrom?'Quay lại Hóa đơn':'Tất cả khách nợ'}</button></div><div class="row" style="cursor:default"><div class="g"><b style="font-size:16px">${esc(c)}</b><small>${a.length} hóa đơn</small></div><div class="r2" style="text-align:right"><small>Đang nợ</small><div class="p" style="color:${d>0?'var(--bad)':'var(--ok)'}">${money(d)}</div></div><button class="btn sm p" data-act="pay" data-v="${esc(c)}">Thu tiền</button></div>`+(a.length?a.map(invRow).join(''):empty('Không có hóa đơn'))}
  const m={};S.inv.forEach(i=>{(m[i.cust]=m[i.cust]||{d:0,n:[]});m[i.cust].d+=i.total-i.paid;if(i.total>i.paid)m[i.cust].n.push(i.no)});
  const a=Object.entries(m).filter(x=>x[1].d>0).sort((x,y)=>y[1].d-x[1].d);
  return `<div class="k"><div><small>Tổng công nợ</small><b>${money(sum(a,x=>x[1].d))}</b></div><div><small>Số khách nợ</small><b>${a.length}</b></div></div>`+
@@ -1242,7 +1242,7 @@ A.tdok=async()=>{const pw=($('#td_p')||{}).value||'',m=$('#td_m');if(!pw){if(m)m
  try{await DB.collection('cfg').doc('tabsdef').set(d)}catch(e){wer(e);if(m)m.textContent='Lưu không được, thử lại';return}
  logAct({k:'cfg',name:'Sắp xếp tab',ch:['Đặt thứ tự tab hiện tại làm mặc định']});closeM();toast('Đã đặt làm mặc định')};
 A.trs=async()=>{if(!await askOk('Khôi phục sắp xếp tab mặc định?','Mọi tab về vị trí ban đầu.','Khôi phục'))return;tSave(null);ui.tox=null;ui.sel=null;ui.ps='cd';render()};
-A.tab=v=>{ui.tco=false;ui.tpe=null;ui.ncs=null;ui.hc=null;ui.hf='';ui.sel=tFirst(tGet(v)?v:'hang');ui.nc=null;ui.cc=null;ui.q='';ui.lim=60;tSync();render();scrollTo(0,0)};
+A.tab=v=>{ui.ncFrom=null;ui.tco=false;ui.tpe=null;ui.ncs=null;ui.hc=null;ui.hf='';ui.sel=tFirst(tGet(v)?v:'hang');ui.nc=null;ui.cc=null;ui.q='';ui.lim=60;tSync();render();scrollTo(0,0)};
 A.nav=v=>{if(ui.sel===tFirst(v)&&!ui.nc&&!ui.cc&&!ui.ncs&&!ui.hc)return;A.tab(v);const m=$('#main');m.classList.remove('fin');void m.offsetWidth;m.classList.add('fin')};
 /* Nhóm đơn để gộp: 'du' = khách trả đúng bằng tiền hóa đơn; 'no' = mọi đơn còn lại (thiếu, dư, nợ, chỉ trả tiền…) */
 /* Nhật ký gộp đơn: ghi rõ từng đơn (ngày giờ, tiền đơn, khách trả) và kết quả sau gộp – dựng từ e.snaps nên cả nhật ký cũ cũng hiện đủ (chủ tiệm yêu cầu 16/12/2026) */
@@ -1259,8 +1259,8 @@ A.mrg=v=>{if(ui.cd!=='m'+v){ui.cd='m'+v;return renderList()}ui.cd=null;const k=v
  {const m=mrgLines(l);logAct({k:'inv',ref:tg.id,name:c,mrg:1,ch:[`Gộp ${l.length} đơn chờ:`,...m.items,m.after+' ('+m.keep+')'],snaps:l.map(i=>({...i}))})}
  for(const b of rest)rmInv(b.id);
  toast(`Đã gộp ${l.length} đơn ${k==='no'?'còn lại':'trả đủ'} của ${c}`)};
-A.ncust=v=>{ui.nc=v||null;render();scrollTo(0,0)};
-A.hdcust=c=>{if(c){navGo('bao','no');ui.nc=c;render();scrollTo(0,0);return}ui.hc=null;ui.lim=60;render();scrollTo(0,0)};
+A.ncust=v=>{const f=!v&&ui.ncFrom;ui.ncFrom=null;if(f){ui.sel=f.sel;tSync();Object.assign(ui,{nc:null,q:f.q,hf:f.hf,lim:f.lim,hc:f.hc});render();scrollTo(0,f.y||0);return}ui.nc=v||null;render();scrollTo(0,0)};
+A.hdcust=c=>{if(c){const f={sel:ui.sel,q:ui.q,hf:ui.hf,lim:ui.lim,hc:ui.hc,y:scrollY};navGo('bao','no');ui.nc=c;ui.ncFrom=f;render();scrollTo(0,0);return}ui.hc=null;ui.lim=60;render();scrollTo(0,0)};
 A.chocust=c=>{ui.cc=c||null;render();scrollTo(0,0)};
 A.hfm=(v,t)=>{popClose(false);const P=$('#pop');P.className='pmn';P.innerHTML=`<div class="pmb" role="menu">${IFK.map(([k,n])=>`<button type="button" data-act="hf" data-v="${k}">${ico((ui.hf||'')===k?IC.check:'')}<span>${n}</span></button>`).join('')}</div>`;P.hidden=false;
  const b=P.firstChild,rc=t.getBoundingClientRect(),h=b.offsetHeight,w=b.offsetWidth,nv=$('#nav'),lim=(nv?nv.getBoundingClientRect().top:innerHeight)-8;
