@@ -876,7 +876,7 @@ function ensureLogin(){return new Promise(async res=>{
   /* Hóa đơn bị xóa / gộp ở máy khác: dựa vào nhật ký để bỏ khỏi máy này (tải phần mới không thấy được dòng đã xóa) */
   logPrune();
   if(ui.tab==='cfg'&&ui.sub==='log')sched()},()=>{});
- DB.collection('cfg').small().onSnapshot(s=>{const d=s.docs.find(x=>x.id==='shop');S.cfg=d?d.data():{};EGD=s.docs.filter(x=>x.id.startsWith('eg.')).map(x=>x.data());{const b=s.docs.find(x=>x.id==='egbase');EGB=b?b.data():null;try{localStorage.setItem('tt_egb',JSON.stringify(EGB))}catch(e){}}SES=s.docs.filter(x=>x.id.startsWith('ses.')).map(x=>x.data());{const w=s.docs.find(x=>x.id==='gdxurl');GDXU=w&&w.data().u||''}{const w=s.docs.find(x=>x.id==='wkp');WKPR=w?w.data():null;wkpShow()}{const lc=s.docs.find(x=>x.id==='logcut');LOGCUT=lc?lc.data().ts||0:0;if(LOGCUT)S.log=S.log.filter(e=>(e.ts||0)>=LOGCUT)}{const td=s.docs.find(x=>x.id==='tabsdef'),dj=td?JSON.stringify(td.data()):'';if(dj!==TDJ){TDJ=dj;tDefRemote(td?td.data():null)}}{const tb=s.docs.find(x=>x.id===tId());if(tb)tRemote(tb.data())}sesCheck();stUpd();const ep=s.docs.find(x=>x.id==='epoch'),et=ep?ep.data().ts||0:0;if(et>(+localStorage.getItem('tt_epoch')||0)){try{localStorage.setItem('tt_epoch',et)}catch(e){}DB.full()}if(ui.tab==='cfg'&&ui.sub==='cd')sched()},()=>{});
+ DB.collection('cfg').small().onSnapshot(s=>{const d=s.docs.find(x=>x.id==='shop');S.cfg=d?d.data():{};EGD=s.docs.filter(x=>x.id.startsWith('eg.')).map(x=>x.data());{const b=s.docs.find(x=>x.id==='egbase');EGB=b?b.data():null;try{localStorage.setItem('tt_egb',JSON.stringify(EGB))}catch(e){}}SES=s.docs.filter(x=>x.id.startsWith('ses.')).map(x=>x.data());{const w=s.docs.find(x=>x.id==='gdxurl');GDXU=w&&w.data().u||''}{const w=s.docs.find(x=>x.id==='gw'),v=w&&w.data().v;if(v&&v!==SET.gw){SET.gw=v;saveSet();GDX.clear();GDQ.clear()}}{const w=s.docs.find(x=>x.id==='wkp');WKPR=w?w.data():null;wkpShow()}{const lc=s.docs.find(x=>x.id==='logcut');LOGCUT=lc?lc.data().ts||0:0;if(LOGCUT)S.log=S.log.filter(e=>(e.ts||0)>=LOGCUT)}{const td=s.docs.find(x=>x.id==='tabsdef'),dj=td?JSON.stringify(td.data()):'';if(dj!==TDJ){TDJ=dj;tDefRemote(td?td.data():null)}}{const tb=s.docs.find(x=>x.id===tId());if(tb)tRemote(tb.data())}sesCheck();stUpd();const ep=s.docs.find(x=>x.id==='epoch'),et=ep?ep.data().ts||0:0;if(et>(+localStorage.getItem('tt_epoch')||0)){try{localStorage.setItem('tt_epoch',et)}catch(e){}DB.full()}if(ui.tab==='cfg'&&ui.sub==='cd')sched()},()=>{});
  DB.collection('carts').small().onSnapshot(s=>{S.carts=s.docs.map(d=>({id:d.id,...d.data()}));sched()},er,ok);
  DB.collection('ncc').small().onSnapshot(s=>{S.ncc=s.docs.map(d=>d.data()).filter(x=>x&&!x.del);sched()},()=>{});
  subInv();render();
@@ -1136,11 +1136,14 @@ const mo=`<div class="card" style="padding:12px;margin-bottom:8px"><b style="fon
  +sec(ii(IC.font)+'Phông chữ','',(FONTS.forEach(loadFont),FONTS.map(x=>ch('font',x.k,`<span style="font-family:${x.f}">${x.n}</span>`)).join('')))
  +sec(ii(IC.font)+'Cỡ chữ','',ch('zoom',90,'Nhỏ')+ch('zoom',100,'Vừa')+ch('zoom',115,'Lớn')+ch('zoom',130,'Rất lớn'))
  +(DESK?sec(ii(IC.down)+'App máy tính',`Phiên bản <b>${deskVer()||'không rõ'}</b> · ${window.ttDesktop.wiki?'tra được giá hãng':'<b style="color:var(--bad)">bản cũ, chưa tra được giá hãng, cần cài lại</b>'}`,`<a class="btn" target="_blank" rel="noopener" href="${DESKDL}">Tải bản mới nhất</a>`):'')
- +sec(ii(IC.rfr)+'Giá lấy từ wiki','Loại giá hiện ở dòng Giá đề xuất của máy này (hàng Honda và hàng không có trong file)',ch('gw','r','Giá lẻ')+ch('gw','r4','Giá lẻ + C04')+ch('gw','C04','C04')+ch('gw','C03','C03')+ch('gw','C02','C02')+ch('gw','C01','C01'))
  +(WKP?`<div class="card" style="padding:12px;margin-bottom:8px"><b style="font-size:15px">${ii(IC.rfr)}Thử tra giá hàng loạt</b><div class="mu" style="margin:3px 0 6px">Tra thử 50 món hàng hãng trong kho trên wiki, chỉ đo kết quả, không ghi gì</div><button class="btn" data-act="wkbulk">Chạy thử 50 món</button></div><div class="card" style="padding:12px;margin-bottom:8px"><b style="font-size:15px">${ii(IC.rfr)}Tra giá hãng tất cả món</b><div class="mu" style="margin:3px 0 6px">Tra hết món có (honda)/(yamaha)/(suzuki)/(sym) trong tên, ghi giá C01-C04 + giá lẻ lên Supabase để mọi máy (kể cả iPhone) xem và biết giá lên/xuống. Khoảng 1 tiếng.</div><button class="btn" data-act="wkall">Tra tất cả ngay</button>${DESK?`<div class="mu" style="margin:8px 0 4px">Tự tra mỗi đêm lúc 2 giờ sáng (giữ app Windows mở)</div>${ch('wkn','1','Bật')+ch('wkn','0','Tắt')}`:''}</div>`:'')
- +sec(ii(IC.door)+'Mở app vào','Tab hiện ra mỗi khi mở app',ch('start','hang','Hàng')+ch('start','gio','Giỏ')+ch('start','hd','Hóa đơn'));
+ +sec(ii(IC.door)+'Mở app vào','Tab hiện ra mỗi khi mở app',ch('start','hang','Hàng')+ch('start','gio','Giỏ')+ch('start','hd','Hóa đơn'))
+ +V.mi()
+ +`<div class="ac"><button class="btn" data-act="mrst">Khôi phục mặc định</button></div>`;
  const gn=tabsCard()
- +accCard()+sesCard()
+
+ +sec(ii(IC.rfr)+'Giá lấy từ wiki','Loại giá hiện ở dòng Giá đề xuất của mọi máy (hàng Honda và hàng không có trong file)',ch('gw','r','Giá lẻ')+ch('gw','r4','Giá lẻ + C04')+ch('gw','C04','C04')+ch('gw','C03','C03')+ch('gw','C02','C02')+ch('gw','C01','C01'))
++shopCard() +accCard()+sesCard()
  +`<div class="card" style="padding:12px;margin-bottom:8px"><b style="font-size:15px">${ii(IC.book)}Link giá đề xuất</b><div class="mu" style="margin:3px 0 6px">Mã hàng được ghép vào cuối link. Để trống = ${esc(GDXU0)}</div><input id="gu_u" value="${esc(gdxu())}" placeholder="${esc(GDXU0)}" inputmode="url" style="width:100%"><div class="ac"><button class="btn p" data-act="gdxusave">Lưu</button></div></div>`
  +(()=>{const u=egUsed(),v=egPct(),k=EG.cur().k,dd=k.split('-');return `<div class="card" style="padding:12px;margin-bottom:8px"><b style="font-size:15px">${ii(IC.down)}Egress Supabase (ước tính)</b>
 <div style="margin:6px 0"><b style="font-size:18px;color:${v>=90?'var(--bad)':v>=70?'var(--wn)':'var(--ok)'}">${egP(v)}</b> <span class="mu">· khoảng ${egFmt(u)} / 5 GB · chu kỳ từ ${dd[2]}/${dd[1]}</span></div>
@@ -1149,8 +1152,9 @@ ${(()=>{const j=egProj(),f=d=>p2(d.getDate())+'/'+p2(d.getMonth()+1),c=j.pp>=100
 <div class="mu" style="margin-bottom:6px">App tự cộng dữ liệu các máy tải về, nên chỉ là số gần đúng. Thỉnh thoảng mở trang Supabase xem số chính xác rồi gõ vào đây để app tính tiếp từ đó.</div>
 <div style="display:flex;gap:6px"><div style="flex:1"><label class="mu" style="display:block;margin:0 0 3px">Số trên trang Supabase (GB)</label><input id="eg_v" inputmode="decimal" placeholder="VD: 0,85" style="width:100%"></div><div style="width:110px"><label class="mu" style="display:block;margin:0 0 3px">Ngày đầu chu kỳ</label><input id="eg_d" inputmode="numeric" value="${(EGB&&EGB.day)||1}" style="width:100%"></div></div>
 <div class="ac"><a class="btn" href="https://supabase.com/dashboard/org/_/usage" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">Mở trang Supabase</a><button class="btn p" data-act="egsave">Lưu số này</button></div></div>`})()
+ const gr=`<div class="ac"><button class="btn" data-act="grst">Khôi phục mặc định</button></div>`;
  ;const tb=`<div class="chips" style="margin:0 0 8px"><button class="btn chip ${ui.cdt==='may'?'':'on'}" data-act="cdt" data-v="chung">Cài đặt chung</button><button class="btn chip ${ui.cdt==='may'?'on':''}" data-act="cdt" data-v="may">Cài đặt theo máy</button></div>`;
- return tb+(ui.cdt==='may'?`<div class="mu" style="margin:0 2px 8px">Chỉ áp dụng cho máy này, máy khác không đổi.</div>`+mo:`<div class="mu" style="margin:0 2px 8px">Đổi ở 1 máy thì các máy khác tự nhận.</div>`+gn)},
+ return tb+(ui.cdt==='may'?`<div class="mu" style="margin:0 2px 8px">Chỉ áp dụng cho máy này, máy khác không đổi.</div>`+mo:`<div class="mu" style="margin:0 2px 8px">Đổi ở 1 máy thì các máy khác tự nhận.</div>`+gn+gr)},
 du(){const k=ksPlan(),y=vd().getUTCFullYear();
  return `<div class="card" style="padding:12px"><b style="font-size:15px">${ii(IC.save)}Sao lưu</b><div class="mu" style="margin:4px 0 8px">Tải toàn bộ dữ liệu (hàng, hóa đơn, công nợ, nợ NCC) về máy: 1 file <b>.zip</b> gồm file <b>.json</b> (đầy đủ, dùng để khôi phục) và file <b>Excel</b> (để xem). Khôi phục: chọn file .zip (app tự đối chiếu 2 file), file .json cũ vẫn dùng được.</div><div class="ac" style="margin:0"><button class="btn p" data-act="bkup">Sao lưu</button><button class="btn" data-act="rsup">${ii(IC.up)}Khôi phục từ file</button></div></div>
 <div class="card" style="padding:12px;margin-top:8px"><b style="font-size:15px">${ii(IC.book)}Kết sổ cuối năm</b><div class="mu" style="margin:4px 0 6px">Xóa các hóa đơn <b>đã gửi</b> để bắt đầu năm mới. Khách còn nợ sẽ có 1 hóa đơn <b>"Nợ cũ chuyển sang"</b> ghi đúng số tiền còn thiếu. Hóa đơn <b>chờ xử lý</b>, danh sách hàng và giá giữ nguyên.<br><b>Nợ NCC</b>: xóa lịch sử lấy hàng / trả tiền, công ty còn nợ có 1 dòng <b>"Nợ cũ chuyển sang"</b>; hạn trả và ghi chú giữ nguyên.</div>
@@ -1244,6 +1248,8 @@ A.logout=async()=>{closeM();const st=$('#st');if(st)st.textContent='Đang thoát
  try{await Promise.race([sb.auth.signOut({scope:'local'}),new Promise(r=>setTimeout(r,3000))])}catch(e){}
  try{Object.keys(localStorage).filter(k=>/^sb-.*-auth-token/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}location.reload()};
 /* Bấm tab chính luôn vào tab con đầu tiên (chủ tiệm yêu cầu 16/12/2026): Đơn hàng → Hóa đơn, Báo cáo → Lợi nhuận, Hệ thống → Kho */
+A.mrst=async()=>{if(!await askOk('Khôi phục mặc định cho máy này?','Giao diện, phông, cỡ chữ, tab mở app, máy in và khổ tem về ban đầu. Danh sách tem chờ in giữ nguyên.','Khôi phục'))return;Object.assign(SET,{theme:'auto',skin:'',font:'',zoom:100,start:'hang'});saveSet();applySet();PS=PDEF();psSave();logAct({k:'cfg',name:'Khôi phục mặc định cài đặt theo máy',ch:[]});toast('Đã khôi phục mặc định');render()};
+A.grst=async()=>{if(!await askOk('Khôi phục mặc định cài đặt chung?','Loại giá wiki về Giá lẻ, link giá đề xuất về mặc định. Thứ tự tab và thông tin cửa hàng giữ nguyên.','Khôi phục'))return;SET.gw='r';saveSet();GDX.clear();GDQ.clear();GDXU='';if(DB){DB.collection('cfg').doc('gw').set({id:'gw',v:'r'}).catch(wer);DB.collection('cfg').doc('gdxurl').set({id:'gdxurl',u:''}).catch(wer)}logAct({k:'cfg',name:'Khôi phục mặc định cài đặt chung',ch:[]});toast('Đã khôi phục mặc định');render()};
 A.cdt=v=>{ui.cdt=v==='may'?'may':'chung';render()};
 A.tco=()=>{ui.tco=!ui.tco;ui.tpe=null;render()};
 A.tpe=v=>{ui.tpe=ui.tpe===v?null:v;render()};
@@ -1285,7 +1291,7 @@ A.hfm=(v,t)=>{popClose(false);const P=$('#pop');P.className='pmn';P.innerHTML=`<
  b.style.left=Math.max(8,Math.min(rc.right-w,innerWidth-w-8))+'px';b.style.top=(rc.bottom+4+h>lim?Math.max(8,rc.top-4-h):rc.bottom+4)+'px'};
 A.hf=v=>{popClose(false);ui.hf=v||'';ui.lim=60;render()};
 ui.gs={};
-A.set=v=>{const i=v.indexOf(':'),k=v.slice(0,i),x=v.slice(i+1);SET[k]=k==='zoom'?+x:k==='priv'?x==='true':x;saveSet();applySet();if(k==='gw'){GDX.clear();GDQ.clear()}if(k==='priv'){ui.unl={cfg:true};ui.curLock=SET.priv?'cfg':null}render()};
+A.set=v=>{const i=v.indexOf(':'),k=v.slice(0,i),x=v.slice(i+1);if(k==='gw'){const o=SET.gw;SET.gw=x;saveSet();GDX.clear();GDQ.clear();if(o!==x)logAct({k:'cfg',name:'Giá lấy từ wiki',ch:[o+' → '+x]});if(DB)DB.collection('cfg').doc('gw').set({id:'gw',v:x}).catch(wer);return render()}SET[k]=k==='zoom'?+x:k==='priv'?x==='true':x;saveSet();applySet();if(k==='gw'){GDX.clear();GDQ.clear()}if(k==='priv'){ui.unl={cfg:true};ui.curLock=SET.priv?'cfg':null}render()};
 A.egsave=()=>{const v=parseFloat(String(($('#eg_v')||{}).value||'').replace(',','.')),day=Math.min(31,Math.max(1,num(($('#eg_d')||{}).value)||1));
  if(isNaN(v)||v<0||v>100)return toast('Gõ số GB đang thấy trên trang Supabase, VD 0,85');
  const k=egKey(day),old=EGB;EGB={id:'egbase',k,v:Math.round(v*1e9),off:0,day,ts:Date.now()};EGB.off=egSum();/* off = tổng các máy lúc này (cùng chu kỳ mới) */
@@ -2562,7 +2568,6 @@ A.shbill=async(v,t)=>{const pr=prnOf('bill');if(!pr)return toast('Chưa cài má
  catch(e){toast(errMsg(e))}finally{printing=false}};
 
 /* ---- Trang Hệ thống → Máy in ---- */
-GRP.find(g=>g[0]==='cfg')[2].push(['mi','Máy in']);
 /* Thông tin cửa hàng trên bill: nằm ở Hệ thống → Máy in (chủ tiệm chuyển 16/12/2026) */
 const shopCard=()=>{const sh=S.cfg||{},fi=(k,l,ph)=>`<label class="mu" style="display:block;margin:6px 0 3px">${l}</label><input id="sh_${k}" value="${esc(sh[k]||'')}" placeholder="${ph}" style="width:100%">`;
  return `<div class="card" style="padding:12px;margin-bottom:8px"><b style="font-size:15px">${ii(IC.store)}Thông tin cửa hàng trên bill</b><div class="mu" style="margin:3px 0 4px">In ở đầu và cuối bill. Dùng chung cho mọi máy.</div>${fi('name','Tên cửa hàng','VD: Phụ tùng Thiên Thảo')}${fi('addr','Địa chỉ','Để trống nếu không in')}${fi('phone','Số điện thoại','Để trống nếu không in')}${fi('thanks','Lời cảm ơn cuối bill','Để trống nếu không in')}<div class="ac"><button class="btn p" data-act="shopsave">Lưu thông tin</button></div></div>`};
@@ -2571,7 +2576,6 @@ V.mi=()=>{const lab=t=>t==='bill'?'Bill':'Tem';
  +`<div class="card" style="padding:12px;margin-bottom:8px"><b style="font-size:15px">${ii(IC.print)}Máy in</b><div class="mu" style="margin:3px 0 6px">Máy loại Bill chỉ nhận lệnh in bill. Máy loại Tem chỉ nhận lệnh in tem.</div>
 ${PS.printers.map(p=>`<div class="row" style="cursor:default"><div class="g"><b>${esc(p.name)}${PS.def[p.type]===p.id?' <small class="pb ok">Mặc định</small>':''}</b><small>${lab(p.type)}${p.type==='bill'?' · K'+p.paper+(p.cut!==false?' · cắt giấy':''):''} · ${p.conn==='bt'?'Bluetooth '+esc(p.bname||p.addr||'(chưa chọn)'):esc(p.host)+':'+(p.port||9100)}</small></div><button class="btn sm" data-act="prtest" data-v="${esc(p.id)}">In thử</button><button class="btn sm" data-act="predit" data-v="${esc(p.id)}">Sửa</button></div>`).join('')}
 <div class="ac"><button class="btn" data-act="predit" data-v="">+ Thêm máy in</button></div></div>
-${shopCard()}
 <div class="card" style="padding:12px;margin-bottom:8px"><b style="font-size:15px">${ii(IC.rcpt)}Khổ tem</b>
 ${PS.profiles.map(p=>`<div class="row" style="cursor:default"><div class="g"><b>${esc(p.name)}</b><small>${p.w}×${p.h} mm · ${p.cols} tem/hàng · khe ${p.gap} mm${+p.rot?' · xoay '+p.rot+'°':''}${+p.off?' · dừng '+(p.off>0?'+':'')+p.off+' mm':''}</small></div><button class="btn sm" data-act="pfedit" data-v="${esc(p.id)}">Sửa</button></div>`).join('')}
 <div class="ac"><button class="btn" data-act="pfedit" data-v="">+ Thêm khổ tem</button></div></div>
@@ -2581,8 +2585,7 @@ ${kcolCard()}<div class="card" style="padding:12px;margin-bottom:8px"><b style="
 <label>Phông chữ tem chữ</label>${fontSel(PS.fText,'PS.fText=this.value;psSave()')}
 <label>Khổ mặc định cho tem mã vạch</label>${profSel('',PS.pBar,'PS.pBar=this.value;psSave()')}
 <label>Khổ mặc định cho tem chữ</label>${profSel('',PS.pText,'PS.pText=this.value;psSave()')}
-<div class="ac"><button class="btn p" data-act="pq">${ii(IC.print)}Mở danh sách in</button></div></div>
-<div class="mu" style="margin:8px 2px">Máy in, khổ tem và danh sách in chỉ lưu trên máy này.</div>`};
+<div class="ac"><button class="btn p" data-act="pq">${ii(IC.print)}Mở danh sách in</button></div></div>`};
 const fontSel=(v,on)=>`<select onchange="${on}" style="width:100%">${TFONTS.map(f=>`<option${f===v?' selected':''}>${f}</option>`).join('')}</select>`;
 /* Sửa / thêm máy in */
 A.predit=id=>{const p=id?PS.printers.find(x=>x.id===id):null;ui.pe2=p?{...p}:{id:'',name:'',conn:'lan',host:'',port:9100,addr:'',bname:'',type:'label',paper:80,cut:true,inv:false};ui.pe2.mkdef=!p||PS.def[ui.pe2.type]===ui.pe2.id;prEdit()};
