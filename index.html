@@ -905,15 +905,23 @@ function ensureLogin(){return new Promise(async res=>{
 let resync=null;
 /* Hỏi GitHub (chỉ lấy phần đầu, không tải cả trang) xem trang có bản mới hơn bản đang chạy không.
    Dùng ?v= để không bị bộ nhớ đệm 10 phút của GitHub Pages trả bản cũ. Không tốn Supabase. */
-const myVer=Date.parse(document.lastModified)||0;
+let myVer=Date.parse(document.lastModified)||0;
+/* (22/12/2026) Nội dung bản đang chạy (chữ trong các thẻ script/style của trang), để so thẳng với bản trên máy chủ: giờ sửa file khác nhau chưa chắc là bản mới */
+const mySrc=[...document.querySelectorAll('script:not([src]),style')].map(e=>e.textContent).filter(t=>t.length>500);
 /* (17/12/2026) Giờ trên máy lệch > 5 phút so với giờ máy chủ GitHub (lấy từ lần hỏi bản mới, không tốn Supabase) → hiện dòng đỏ nhắc chỉnh giờ; bấm để ẩn tới lần mở app sau */
 let clkOff=false;function clkChk(sd){if(!sd||clkOff)return;const m=Math.round((Date.now()-sd)/6e4),e=$('#clk');
  if(Math.abs(m)<=5){if(e)e.remove();return}const t=`Giờ máy ${m>0?'nhanh':'chậm'} ${Math.abs(m)>=120?Math.round(Math.abs(m)/60)+' giờ':Math.abs(m)+' phút'} · hãy chỉnh lại giờ máy`;
  if(e){e.textContent=t;return}const b=document.createElement('button');b.id='clk';b.type='button';b.textContent=t;b.onclick=x=>{x.preventDefault();clkOff=true;b.remove()};document.body.appendChild(b)}
 /* (22/12/2026) Tải lại bản mới: vào địa chỉ có ?v=giờ để chắc chắn lấy bản mới từ máy chủ (location.reload() có thể lấy lại bản cũ trong bộ nhớ đệm vài phút → nút "Có bản cập nhật mới" hiện lại mãi). */
-const reloadNew=()=>{try{const u=new URL(location.href);u.searchParams.set('v',Date.now());location.replace(u.pathname+u.search+u.hash)}catch(e){location.reload()}};
-async function chkVer(){try{const r=await fetch('./index.html?v='+Date.now(),{method:'HEAD',cache:'no-store'});const lm=Date.parse(r.headers.get('last-modified')||'')||0;clkChk(Date.parse(r.headers.get('date')||'')||0);
- if(myVer&&lm&&lm-myVer>1000&&!$('#upd')){const b=document.createElement('button');b.id='upd';b.type='button';b.textContent='Có bản cập nhật mới · Bấm để tải lại';b.onclick=e=>{e.preventDefault();reloadNew()};document.body.appendChild(b)}}catch(e){}}
+const reloadNew=()=>{try{sessionStorage.setItem('tt_updlm',JSON.stringify({lm:newLm,t:Date.now()}))}catch(e){}try{const u=new URL(location.href);u.searchParams.set('v',Date.now());location.replace(u.pathname+u.search+u.hash)}catch(e){location.reload()}};
+/* Chỉ hiện nút khi máy chủ ĐANG trả nội dung khác bản đang chạy (tải trang từ GitHub để so, chỉ khi giờ sửa file mới hơn; không tốn Supabase). Vừa tải lại vì bản đó mà vẫn nhận bản cũ (bộ nhớ đệm GitHub tới 10 phút) → im 10 phút, không hiện lại nút. */
+let newLm=0,verBusy=false;
+async function chkVer(){if(verBusy)return;verBusy=true;try{const r=await fetch('./index.html?v='+Date.now(),{method:'HEAD',cache:'no-store'});if(!r.ok)return;const lm=Date.parse(r.headers.get('last-modified')||'')||0;clkChk(Date.parse(r.headers.get('date')||'')||0);
+ if(!myVer||!lm||lm-myVer<=1000||$('#upd'))return;
+ let k=null;try{k=JSON.parse(sessionStorage.getItem('tt_updlm')||'null')}catch(e){}if(k&&lm-k.lm<=1000&&Date.now()-k.t<6e5)return;
+ const g=await fetch('./index.html?v='+Date.now(),{cache:'no-store'});if(!g.ok)return;const x=await g.text();if(!/<\/html>\s*$/i.test(x))return;
+ if(mySrc.length&&mySrc.every(t=>x.includes(t))){myVer=lm;return}
+ newLm=lm;const b=document.createElement('button');b.id='upd';b.type='button';b.textContent='Có bản cập nhật mới · Bấm để tải lại';b.onclick=e=>{e.preventDefault();if(ui.gdwBusy)return toast('Đang tra giá hãng, tra xong sẽ tự cập nhật');reloadNew()};document.body.appendChild(b)}catch(e){}finally{verBusy=false}}
 chkVer();setInterval(()=>{if(!document.hidden)chkVer()},3*60e3);
 /* (22/12/2026) Tự cập nhật khi máy rảnh: có bản mới (#upd) thì chờ máy rảnh rồi tự tải lại, hiện "Đã cập nhật lên bản mới". Rảnh = không chạm/gõ 90 giây (app ở nền: 15 giây), không bảng/hộp nào đang mở, không ô nào đang chọn, hàng đợi ghi đã gửi hết, không in/quét/đang sửa dở. Không rảnh thì giữ nút bấm tay. Chỉ kiểm tra tại máy, không tải thêm. Chống lặp: tối đa 1 lần/10 phút. */
 let lastIn=Date.now();['pointerdown','keydown','input','wheel','touchstart'].forEach(e=>addEventListener(e,()=>{lastIn=Date.now()},{passive:true,capture:true}));
@@ -926,7 +934,7 @@ setInterval(updAuto,10e3);document.addEventListener('visibilitychange',()=>setTi
 try{if(sessionStorage.getItem('tt_updok')){sessionStorage.removeItem('tt_updok');setTimeout(()=>toast('Đã cập nhật lên bản mới',3500),1500)}}catch(e){}
 /* Cập nhật nhanh: gửi thay đổi còn chờ, lấy phần dữ liệu mới; có bản giao diện mới thì tải lại trang */
 async function softSync(){if(!DB){location.reload();return new Promise(()=>{})}
- await chkVer();if($('#upd')){reloadNew();return new Promise(()=>{})}
+ await chkVer();if($('#upd')&&!ui.gdwBusy){reloadNew();return new Promise(()=>{})}
  const t0=Date.now();try{await DB.retry();if(!DB.allLive())DB.resync();await DB.now()}catch(e){}
  await new Promise(r=>setTimeout(r,Math.max(0,400-(Date.now()-t0))));
  toast(DB.qlen()?'Còn '+DB.qlen()+' thay đổi chưa lưu lên máy chủ':'Đã cập nhật dữ liệu mới nhất')}
@@ -2022,6 +2030,7 @@ async function wkAll(silent){if(ui.gdwBusy||!sb||!WKP)return;ui.gdwBusy=1;ui.wka
  if(!codes.length){ui.gdwBusy=0;if(!silent)toast('Không có món hàng hãng trong kho');return}
  wkBadge(0,codes.length);if(!silent)toast('Đang tra giá hãng ở nền, anh vẫn dùng app bình thường');
  const wkd=()=>{window.__wkcb=null};
+ if(DESK&&window.ttDesktop.onWiki){if(!window.__wkon){window.__wkon=1;window.ttDesktop.onWiki(d=>{if(window.__wkcb)window.__wkcb(d)})}window.__wkcb=d=>wkBadge(done+d.i-1,codes.length)}
  try{for(let i=0;i<codes.length&&!ui.wkaStop;i+=50){const part=codes.slice(i,i+50);let r;
    try{r=await natv('wikiPrice',{codes:part})}catch(e){if(/hủy/i.test(String(e&&e.message||e)))break;bad+=part.length;done+=part.length;continue}
    const it=(r.items||[]).filter(x=>x.s==='ok'),oldq=await sb.from('gia_wiki').select('ma,'+WKF.join(',')).in('ma',it.map(x=>x.code)),old=new Map((oldq.data||[]).map(o=>[o.ma,o])),rows=[],logs=[],now=new Date().toISOString();
