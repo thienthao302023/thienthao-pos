@@ -188,6 +188,65 @@ public class TtPrinterPlugin extends Plugin {
         call.resolve(r);
     }
 
+    /* ---------- Cập nhật app: xem số phiên bản + tải APK mới rồi mở màn hình cài đặt của Android ----------
+       Chỉ tải từ địa chỉ github.com của tiệm (Releases). Android luôn tự hỏi người dùng bấm Cài đặt; lần đầu còn hỏi cho phép
+       "cài app từ nguồn này". Cùng khóa ký nên cài đè, giữ nguyên dữ liệu. */
+    @PluginMethod
+    public void appVersion(PluginCall call) {
+        try {
+            android.content.pm.PackageInfo pi = getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), 0);
+            JSObject r = new JSObject();
+            r.put("v", pi.versionName == null ? "" : pi.versionName);
+            call.resolve(r);
+        } catch (Exception e) {
+            call.reject(e.getMessage() == null ? e.toString() : e.getMessage());
+        }
+    }
+
+    @PluginMethod
+    public void installApk(final PluginCall call) {
+        final String url = call.getString("url", "");
+        if (!url.startsWith("https://github.com/thienthao302023/thienthao-pos/releases/")) { call.reject("Địa chỉ cập nhật không hợp lệ"); return; }
+        if (Build.VERSION.SDK_INT >= 26 && !getContext().getPackageManager().canRequestPackageInstalls()) {
+            try {
+                Intent st = new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getContext().getPackageName()));
+                st.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(st);
+            } catch (Exception e) { /* bỏ qua */ }
+            JSObject r = new JSObject();
+            r.put("perm", true);
+            call.resolve(r);
+            return;
+        }
+        worker.execute(() -> {
+            try {
+                File dir = new File(getContext().getCacheDir(), "update");
+                if (!dir.exists() && !dir.mkdirs()) throw new IOException("Không tạo được thư mục tạm");
+                File out = new File(dir, "ThienThao-POS.apk");
+                java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+                c.setConnectTimeout(15000);
+                c.setReadTimeout(30000);
+                c.setInstanceFollowRedirects(true);
+                if (c.getResponseCode() != 200) throw new IOException("Máy chủ trả lỗi " + c.getResponseCode());
+                try (java.io.InputStream in = c.getInputStream(); FileOutputStream fo = new FileOutputStream(out)) {
+                    byte[] b = new byte[65536];
+                    int n;
+                    long tot = 0;
+                    while ((n = in.read(b)) > 0) { fo.write(b, 0, n); tot += n; }
+                    if (tot < 1000000) throw new IOException("File tải về quá nhỏ");
+                }
+                Uri u = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", out);
+                Intent it = new Intent(Intent.ACTION_VIEW);
+                it.setDataAndType(u, "application/vnd.android.package-archive");
+                it.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(it);
+                call.resolve();
+            } catch (Exception e) {
+                call.reject(e.getMessage() == null ? e.toString() : e.getMessage());
+            }
+        });
+    }
+
     /* ---------- Chia sẻ / lưu file (Excel, PDF, ảnh bill) qua bảng chia sẻ của điện thoại ---------- */
     @PluginMethod
     public void share(PluginCall call) {
