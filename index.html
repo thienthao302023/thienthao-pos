@@ -590,7 +590,12 @@ const tDesc=id=>tKids(id).flatMap(k=>[k.id,...tDesc(k.id)]);
 const tNodeOfView=v=>{const L=tAll().slice().sort((a,b)=>a.o-b.o);return (L.find(x=>tView(x.id)===v&&!tKids(x.id).length)||L.find(x=>tView(x.id)===v)||{}).id};
 const tSel=()=>{const s=tFirst(ui.sel&&tGet(ui.sel)?ui.sel:'hang');ui.sel=s;return s};
 function tSync(){const s=tSel(),r=tPath(s)[0],v=tView(s);ui.vk=v;ui.tab=['hang','gio','don','bao','cfg'].includes(r)?r:v;ui.hv=r==='hang'&&v==='gdt'?'gdt':'';if(GRP.some(g=>g[2].some(x=>x[0]===v)))ui.sub=v}
-function tSave(L){TCV=tNorm(L);try{localStorage.setItem('tt_tabs.'+(ui.email||''),JSON.stringify(TCV))}catch(e){}}
+const tId=()=>'tabs.'+String(ui.email||'').toLowerCase();
+/* Lưu máy này (dự phòng khi mất mạng) + cfg 'tabs.<email>' trên Supabase (dùng chung mọi máy cùng tài khoản); l=null → mặc định */
+function tSave(L){tAll();TCV=L?tNorm(L):tNorm(tDef());try{L?localStorage.setItem('tt_tabs.'+(ui.email||''),JSON.stringify(TCV)):localStorage.removeItem('tt_tabs.'+(ui.email||''))}catch(e){}
+ if(DB&&ui.email)DB.collection('cfg').doc(tId()).set({id:tId(),l:L?TCV.map(x=>[x.id,x.p,x.o]):null}).catch(wer)}
+/* Nhận cấu hình từ máy khác (cfg đã tải sẵn, không tốn thêm) */
+function tRemote(d){if(!ui.email)return;tAll();const n=d&&Array.isArray(d.l)?tFix(d.l.map(([id,p,o])=>({id,p,o}))):tNorm(tDef());if(!n||JSON.stringify(n)===JSON.stringify(TCV))return;TCV=n;try{d&&Array.isArray(d.l)?localStorage.setItem('tt_tabs.'+ui.email,JSON.stringify(n)):localStorage.removeItem('tt_tabs.'+ui.email)}catch(e){}if($('#modal').hidden)render()}
 const tBd=id=>{const k=tKids(id);if(k.length){let c=0,r=0;for(const x of k){const b=tBd(x.id);c+=b[0];if(b[0]&&b[1])r=1}return [c,r]}const v=tView(id),pc=S.inv.filter(i=>i.status==='pending').length;return v==='gio'?[cartCount(),0]:v==='cho'?[pc,0]:v==='ncc'?[nccOver(),1]:v==='thieu'?[gbCnt(),0]:[0,0]};
 const tBdH=id=>{const b=tBd(id);return b[0]?`<i${b[1]?' style="background:var(--bad)"':''}>${b[0]}</i>`:''};
 const S={items:[],carts:[],inv:[],log:[],cfg:{}},OV={},INV={},NS=new Map();let IDX=new Map();
@@ -856,7 +861,7 @@ function ensureLogin(){return new Promise(async res=>{
   /* Hóa đơn bị xóa / gộp ở máy khác: dựa vào nhật ký để bỏ khỏi máy này (tải phần mới không thấy được dòng đã xóa) */
   logPrune();
   if(ui.tab==='cfg'&&ui.sub==='log')sched()},()=>{});
- DB.collection('cfg').small().onSnapshot(s=>{const d=s.docs.find(x=>x.id==='shop');S.cfg=d?d.data():{};EGD=s.docs.filter(x=>x.id.startsWith('eg.')).map(x=>x.data());{const b=s.docs.find(x=>x.id==='egbase');EGB=b?b.data():null;try{localStorage.setItem('tt_egb',JSON.stringify(EGB))}catch(e){}}SES=s.docs.filter(x=>x.id.startsWith('ses.')).map(x=>x.data());{const w=s.docs.find(x=>x.id==='gdxurl');GDXU=w&&w.data().u||''}{const lc=s.docs.find(x=>x.id==='logcut');LOGCUT=lc?lc.data().ts||0:0;if(LOGCUT)S.log=S.log.filter(e=>(e.ts||0)>=LOGCUT)}sesCheck();stUpd();const ep=s.docs.find(x=>x.id==='epoch'),et=ep?ep.data().ts||0:0;if(et>(+localStorage.getItem('tt_epoch')||0)){try{localStorage.setItem('tt_epoch',et)}catch(e){}DB.full()}if(ui.tab==='cfg'&&ui.sub==='cd')sched()},()=>{});
+ DB.collection('cfg').small().onSnapshot(s=>{const d=s.docs.find(x=>x.id==='shop');S.cfg=d?d.data():{};EGD=s.docs.filter(x=>x.id.startsWith('eg.')).map(x=>x.data());{const b=s.docs.find(x=>x.id==='egbase');EGB=b?b.data():null;try{localStorage.setItem('tt_egb',JSON.stringify(EGB))}catch(e){}}SES=s.docs.filter(x=>x.id.startsWith('ses.')).map(x=>x.data());{const w=s.docs.find(x=>x.id==='gdxurl');GDXU=w&&w.data().u||''}{const lc=s.docs.find(x=>x.id==='logcut');LOGCUT=lc?lc.data().ts||0:0;if(LOGCUT)S.log=S.log.filter(e=>(e.ts||0)>=LOGCUT)}{const tb=s.docs.find(x=>x.id===tId());if(tb)tRemote(tb.data())}sesCheck();stUpd();const ep=s.docs.find(x=>x.id==='epoch'),et=ep?ep.data().ts||0:0;if(et>(+localStorage.getItem('tt_epoch')||0)){try{localStorage.setItem('tt_epoch',et)}catch(e){}DB.full()}if(ui.tab==='cfg'&&ui.sub==='cd')sched()},()=>{});
  DB.collection('carts').small().onSnapshot(s=>{S.carts=s.docs.map(d=>({id:d.id,...d.data()}));sched()},er,ok);
  DB.collection('ncc').small().onSnapshot(s=>{S.ncc=s.docs.map(d=>d.data()).filter(x=>x&&!x.del);sched()},()=>{});
  subInv();render();
@@ -992,7 +997,7 @@ const tabsCard=()=>{const row=(n,d,i,len)=>{const k=tKids(n.id).length,cl=ui.tcx
   opt=[`<option value=""${n.p?'':' selected'}>Thanh dưới cùng</option>`,...tAll().filter(x=>!ex.has(x.id)).map(x=>`<option value="${x.id}"${n.p===x.id?' selected':''}>${esc(tPath(x.id).map(tName).join(' › '))}</option>`)].join('');
   return `<div style="margin-left:${d*16}px;border-top:1px solid var(--bd);padding:6px 0"><div style="display:flex;align-items:center;gap:4px">${k?`<button class="btn sm" data-act="tcx" data-v="${n.id}" aria-label="${cl?'Mở rộng':'Thu gọn'} ${esc(tName(n.id))}">${io(cl?IC.chR:IC.chD)}</button>`:'<span style="width:34px;flex:none"></span>'}<b style="flex:1;min-width:0">${esc(tName(n.id))}</b><button class="btn sm" data-act="tmv" data-v="${n.id},-1" aria-label="Lên"${i?'':' disabled'}>${io(IC.arU)}</button><button class="btn sm" data-act="tmv" data-v="${n.id},1" aria-label="Xuống"${i<len-1?'':' disabled'}>${io(IC.dn)}</button></div><div style="display:flex;align-items:center;gap:6px;margin:4px 0 0 38px"><label class="mu" style="flex:none">Thuộc mục cha</label><select data-tp="${n.id}" aria-label="Thuộc mục cha: ${esc(tName(n.id))}" style="flex:1;min-width:0">${opt}</select></div></div>`},
   rec=(p,d)=>{const K=tKids(p);return K.map((n,i)=>row(n,d,i,K.length)+(ui.tcx&&ui.tcx[n.id]?'':rec(n.id,d+1))).join('')};
- return `<div class="card" style="padding:12px;margin-bottom:8px"><b style="font-size:15px">${ii(IC.hist)}Sắp xếp tab</b><div class="mu" style="margin:3px 0 6px">Tab có mục con: bấm vào sẽ mở mục con đầu tiên. Chỉ áp dụng cho tài khoản này trên máy này.</div>${rec(null,0)}<div class="ac"><button class="btn" data-act="trs">Khôi phục mặc định</button></div></div>`};
+ return `<div class="card" style="padding:12px;margin-bottom:8px"><b style="font-size:15px">${ii(IC.hist)}Sắp xếp tab</b><div class="mu" style="margin:3px 0 6px">Tab có mục con: bấm vào sẽ mở mục con đầu tiên.</div>${rec(null,0)}<div class="ac"><button class="btn" data-act="trs">Khôi phục mặc định</button></div></div>`};
 /* Đo chiều cao thanh trên cùng để thanh tìm kiếm kho dính ngay bên dưới */
 (()=>{const t=document.getElementById('top');if(!t)return;const f=()=>document.documentElement.style.setProperty('--toph',t.offsetHeight+'px');f();try{new ResizeObserver(f).observe(t)}catch(e){addEventListener('resize',f)}})();
 function renderList(){const l=$('#list');if(l)l.innerHTML=L[lk()]()}
@@ -1205,7 +1210,7 @@ A.logout=async()=>{closeM();const st=$('#st');if(st)st.textContent='Đang thoát
 /* Bấm tab chính luôn vào tab con đầu tiên (chủ tiệm yêu cầu 16/12/2026): Đơn hàng → Hóa đơn, Báo cáo → Lợi nhuận, Hệ thống → Kho */
 A.tcx=v=>{ui.tcx=ui.tcx||{};ui.tcx[v]=!ui.tcx[v];render()};
 A.tmv=v=>{const [id,d]=v.split(','),n=tGet(id);if(!n)return;const L=tAll().map(x=>({...x})),S2=L.filter(x=>x.p===n.p).sort((a,b)=>a.o-b.o),i=S2.findIndex(x=>x.id===id),j=i+ +d;if(i<0||j<0||j>=S2.length)return;const t=S2[i].o;S2[i].o=S2[j].o;S2[j].o=t;tSave(L);render()};
-A.trs=async()=>{if(!await askOk('Khôi phục sắp xếp tab mặc định?','Mọi tab về vị trí ban đầu.','Khôi phục'))return;try{localStorage.removeItem('tt_tabs.'+(ui.email||''))}catch(e){}TCV=tNorm(tDef());ui.tcx=null;ui.sel=null;ui.ps='cd';render()};
+A.trs=async()=>{if(!await askOk('Khôi phục sắp xếp tab mặc định?','Mọi tab về vị trí ban đầu.','Khôi phục'))return;tSave(null);ui.tcx=null;ui.sel=null;ui.ps='cd';render()};
 A.tab=v=>{ui.ncs=null;ui.hc=null;ui.hf='';ui.sel=tFirst(tGet(v)?v:'hang');ui.nc=null;ui.cc=null;ui.q='';ui.lim=60;tSync();render();scrollTo(0,0)};
 A.nav=v=>{if(ui.sel===tFirst(v)&&!ui.nc&&!ui.cc&&!ui.ncs&&!ui.hc)return;A.tab(v);const m=$('#main');m.classList.remove('fin');void m.offsetWidth;m.classList.add('fin')};
 /* Nhóm đơn để gộp: 'du' = khách trả đúng bằng tiền hóa đơn; 'no' = mọi đơn còn lại (thiếu, dư, nợ, chỉ trả tiền…) */
