@@ -915,7 +915,7 @@ let clkOff=false;function clkChk(sd){if(!sd||clkOff)return;const m=Math.round((D
  if(Math.abs(m)<=5){if(e)e.remove();return}const t=`Giờ máy ${m>0?'nhanh':'chậm'} ${Math.abs(m)>=120?Math.round(Math.abs(m)/60)+' giờ':Math.abs(m)+' phút'} · hãy chỉnh lại giờ máy`;
  if(e){e.textContent=t;return}const b=document.createElement('button');b.id='clk';b.type='button';b.textContent=t;b.onclick=x=>{x.preventDefault();clkOff=true;b.remove()};document.body.appendChild(b)}
 /* (22/12/2026) Tải lại bản mới: vào địa chỉ có ?v=giờ để chắc chắn lấy bản mới từ máy chủ (location.reload() có thể lấy lại bản cũ trong bộ nhớ đệm vài phút → nút "Có bản cập nhật mới" hiện lại mãi). */
-const reloadNew=()=>{try{sessionStorage.setItem('tt_updlm',JSON.stringify({lm:newLm,t:Date.now()}))}catch(e){}try{const u=new URL(location.href);u.searchParams.set('v',Date.now());location.replace(u.pathname+u.search+u.hash)}catch(e){location.reload()}};
+const reloadNew=()=>{if(ui.wkr)ui.wkaPH=1;try{sessionStorage.setItem('tt_updlm',JSON.stringify({lm:newLm,t:Date.now()}))}catch(e){}try{const u=new URL(location.href);u.searchParams.set('v',Date.now());location.replace(u.pathname+u.search+u.hash)}catch(e){location.reload()}};
 /* Chỉ hiện nút khi máy chủ ĐANG trả nội dung khác bản đang chạy (tải trang từ GitHub để so, chỉ khi giờ sửa file mới hơn; không tốn Supabase). Vừa tải lại vì bản đó mà vẫn nhận bản cũ (bộ nhớ đệm GitHub tới 10 phút) → im 10 phút, không hiện lại nút. */
 /* Đang tra giá hãng mà không được tải lại trang: lượt không nhớ được chỗ dở (tra lẻ, chạy thử, app Android) hoặc đang ghi kết quả */
 const wkHold=()=>!!ui.gdwBusy&&(!ui.wkr||!!ui.wksv);
@@ -1137,7 +1137,8 @@ cd(){const ch=(k,v,t)=>`<button class="btn chip ${String(SET[k])===String(v)?'on
  +sec(ii(IC.font)+'Cỡ chữ','',ch('zoom',90,'Nhỏ')+ch('zoom',100,'Vừa')+ch('zoom',115,'Lớn')+ch('zoom',130,'Rất lớn'))
  +(DESK?sec(ii(IC.down)+'App máy tính',`Phiên bản <b>${deskVer()||'không rõ'}</b> · ${window.ttDesktop.wiki?'tra được giá hãng':'<b style="color:var(--bad)">bản cũ, chưa tra được giá hãng, cần cài lại</b>'}`,`<a class="btn" target="_blank" rel="noopener" href="${DESKDL}">Tải bản mới nhất</a>`):'')
  +tabsCard()
- +(WKP?sec(ii(IC.rfr)+'Giá lấy từ wiki','Nút cập nhật cạnh Giá đề xuất sẽ ghi loại giá này',ch('gw','r','Giá lẻ')+ch('gw','C04','C04')+ch('gw','C03','C03')+ch('gw','C02','C02')+ch('gw','C01','C01'))+`<div class="card" style="padding:12px;margin-bottom:8px"><b style="font-size:15px">${ii(IC.rfr)}Thử tra giá hàng loạt</b><div class="mu" style="margin:3px 0 6px">Tra thử 50 món hàng hãng trong kho trên wiki, chỉ đo kết quả, không ghi gì</div><button class="btn" data-act="wkbulk">Chạy thử 50 món</button></div><div class="card" style="padding:12px;margin-bottom:8px"><b style="font-size:15px">${ii(IC.rfr)}Tra giá hãng tất cả món</b><div class="mu" style="margin:3px 0 6px">Tra hết món có (honda)/(yamaha)/(suzuki)/(sym) trong tên, ghi giá C01-C04 + giá lẻ lên Supabase để mọi máy (kể cả iPhone) xem và biết giá lên/xuống. Khoảng 1 tiếng.</div><button class="btn" data-act="wkall">Tra tất cả ngay</button>${DESK?`<div class="mu" style="margin:8px 0 4px">Tự tra mỗi đêm lúc 2 giờ sáng (giữ app Windows mở)</div>${ch('wkn','1','Bật')+ch('wkn','0','Tắt')}`:''}</div>`:'')
+ +sec(ii(IC.rfr)+'Giá lấy từ wiki','Loại giá hiện ở dòng Giá đề xuất của máy này (hàng Honda và hàng không có trong file)',ch('gw','r','Giá lẻ')+ch('gw','C04','C04')+ch('gw','C03','C03')+ch('gw','C02','C02')+ch('gw','C01','C01'))
+ +(WKP?`<div class="card" style="padding:12px;margin-bottom:8px"><b style="font-size:15px">${ii(IC.rfr)}Thử tra giá hàng loạt</b><div class="mu" style="margin:3px 0 6px">Tra thử 50 món hàng hãng trong kho trên wiki, chỉ đo kết quả, không ghi gì</div><button class="btn" data-act="wkbulk">Chạy thử 50 món</button></div><div class="card" style="padding:12px;margin-bottom:8px"><b style="font-size:15px">${ii(IC.rfr)}Tra giá hãng tất cả món</b><div class="mu" style="margin:3px 0 6px">Tra hết món có (honda)/(yamaha)/(suzuki)/(sym) trong tên, ghi giá C01-C04 + giá lẻ lên Supabase để mọi máy (kể cả iPhone) xem và biết giá lên/xuống. Khoảng 1 tiếng.</div><button class="btn" data-act="wkall">Tra tất cả ngay</button>${DESK?`<div class="mu" style="margin:8px 0 4px">Tự tra mỗi đêm lúc 2 giờ sáng (giữ app Windows mở)</div>${ch('wkn','1','Bật')+ch('wkn','0','Tắt')}`:''}</div>`:'')
  +sec(ii(IC.door)+'Mở app vào','Tab hiện ra mỗi khi mở app',ch('start','hang','Hàng')+ch('start','gio','Giỏ')+ch('start','hd','Hóa đơn'))
 
  +accCard()+sesCard()
@@ -1283,7 +1284,7 @@ A.hfm=(v,t)=>{popClose(false);const P=$('#pop');P.className='pmn';P.innerHTML=`<
  b.style.left=Math.max(8,Math.min(rc.right-w,innerWidth-w-8))+'px';b.style.top=(rc.bottom+4+h>lim?Math.max(8,rc.top-4-h):rc.bottom+4)+'px'};
 A.hf=v=>{popClose(false);ui.hf=v||'';ui.lim=60;render()};
 ui.gs={};
-A.set=v=>{const i=v.indexOf(':'),k=v.slice(0,i),x=v.slice(i+1);SET[k]=k==='zoom'?+x:k==='priv'?x==='true':x;saveSet();applySet();if(k==='priv'){ui.unl={cfg:true};ui.curLock=SET.priv?'cfg':null}render()};
+A.set=v=>{const i=v.indexOf(':'),k=v.slice(0,i),x=v.slice(i+1);SET[k]=k==='zoom'?+x:k==='priv'?x==='true':x;saveSet();applySet();if(k==='gw'){GDX.clear();GDQ.clear()}if(k==='priv'){ui.unl={cfg:true};ui.curLock=SET.priv?'cfg':null}render()};
 A.egsave=()=>{const v=parseFloat(String(($('#eg_v')||{}).value||'').replace(',','.')),day=Math.min(31,Math.max(1,num(($('#eg_d')||{}).value)||1));
  if(isNaN(v)||v<0||v>100)return toast('Gõ số GB đang thấy trên trang Supabase, VD 0,85');
  const k=egKey(day),old=EGB;EGB={id:'egbase',k,v:Math.round(v*1e9),off:0,day,ts:Date.now()};EGB.off=egSum();/* off = tổng các máy lúc này (cùng chu kỳ mới) */
@@ -1987,9 +1988,14 @@ A.impok=async()=>{const P=ui.impPlan;if(!P)return;ui.impPlan=null;closeM();const
 
 /* ---- Bảng giá đề xuất (bảng gia_de_xuat trên Supabase, tra theo mã khi cần) ---- */
 const GDX=new Map(),GCOLS='ma,ten,ma_tt,gia';
-async function gdx(code){const c=String(code||'').trim().toUpperCase();if(!c||!sb)return null;if(GDX.has(c))return GDX.get(c);let r=null;
- try{for(const k of ['ma','ma_tt']){const q=await sb.from('gia_de_xuat').select(GCOLS).eq(k,c).limit(1);if(q.data&&q.data[0]){r=q.data[0];break}}}catch(e){return null}
- GDX.set(c,r);return r}
+async function gdx(code){const c=String(code||'').trim().toUpperCase();if(!c||!sb)return null;if(GDX.has(c))return GDX.get(c);let r=null,w=null;const wc=c.replace(/[^0-9A-Z]/g,'');
+ try{const wq=wc.length<4||/^\d{12,}$/.test(wc)?null:sb.from('gia_wiki').select(WKCOLS).eq('ma',wc).limit(1).then(q=>q.data&&q.data[0]||null,()=>null);
+  for(const k of ['ma','ma_tt']){const q=await sb.from('gia_de_xuat').select(GCOLS).eq(k,c).limit(1);if(q.data&&q.data[0]){r=q.data[0];break}}w=await wq}catch(e){return null}
+ r=wkMix(r,w,c);GDX.set(c,r);return r}
+/* (22/12/2026) Giá đề xuất gồm 2 nguồn: file NCC (gia_de_xuat) và giá hãng tra trên wiki (gia_wiki). Honda → giá wiki; hãng khác → giá file, không có trong file thì giá wiki. Loại giá wiki theo Cài đặt SET.gw (không có loại đó thì giá lẻ). wk:1 = lấy từ wiki */
+const WKCOLS='ma,ten,hang,r,c01,c02,c03,c04',wkPv=w=>w?+w[/^C0[1-4]$/.test(SET.gw)?SET.gw.toLowerCase():'r']||+w.r||0:0,wkMix=(f,w,c)=>{const g=wkPv(w);return g&&(!f||w.hang==='honda')?{ma:f?f.ma:c||w.ma,ten:f&&f.ten||w.ten,ma_tt:f&&f.ma_tt||null,gia:g,wk:1}:f};
+/* bộ nhớ giá đề xuất làm mới mỗi 10 phút để thấy giá máy khác vừa tra về */
+setInterval(()=>{GDX.clear();GDQ.clear()},6e5);
 async function gdxShow(code,id){const r=await gdx(code),el=$('#gdx');if(!el||ui.mv!==id)return;
  el.innerHTML=r?`<b>${money(r.gia)}</b>${gdArr(r.gia,(IDX.get(id)||{}).price)}${r.ma!==String(code).trim().toUpperCase()?` · theo mã ${esc(r.ma)}`:''}`:'không có'}
 /* (16/12/2026) Giá đề xuất ở bảng Sửa/Thêm hàng (mẫu C chủ tiệm chọn): chip "Đề xuất …" cạnh nhãn Giá bán (bấm = điền vào Giá bán),
@@ -2017,7 +2023,12 @@ A.gdwk=async k=>{if(ui.gdwBusy||!sb)return;let code='',name='';
   if(!x||x.s!=='ok'||!pv)return toast(x&&x.s==='nf'?'Không có trên wiki':'Không đọc được '+gl+' trên wiki');
   if(old&&old.gia===pv)return toast('Giá đề xuất đã đúng: '+money(pv));
   const row={ma:old?old.ma:c,ten:(old&&old.ten)||name||x.name||c,gia:pv,updated_at:new Date().toISOString()};
-  const q=await sb.from('gia_de_xuat').upsert(row,{onConflict:'ma'});if(q.error)return toast('Không lưu được: '+q.error.message);
+  /* Honda / món đang lấy giá wiki → ghi gia_wiki (kèm lịch sử giá lẻ, C04 như wkAll), không ghi đè giá file */
+  const hg=wkHang(name);let q;
+  if(hg==='honda'||(old&&old.wk)){const o=((await sb.from('gia_wiki').select(WKCOLS).eq('ma',c).limit(1)).data||[])[0],v={r:x.retail||null,c01:x.C01||null,c02:x.C02||null,c03:x.C03||null,c04:x.C04||null},m={ma:c,ten:name||(o&&o.ten)||x.name||c,hang:hg||(o&&o.hang)||''},lg=o?['r','c04'].filter(f=>v[f]&&o[f]&&+o[f]!==v[f]).map(f=>({...m,f,cu:+o[f],moi:v[f],at:row.updated_at})):[];
+   q=await sb.from('gia_wiki').upsert({...m,...v,checked_at:row.updated_at},{onConflict:'ma'});if(!q.error&&lg.length)q=await sb.from('gia_wiki_doi').insert(lg);row.wk=1}
+  else q=await sb.from('gia_de_xuat').upsert(row,{onConflict:'ma'});
+  if(q.error)return toast('Không lưu được: '+q.error.message);
   const nr={...(old||{}),...row};GDX.set(String(code).trim().toUpperCase(),nr);GDX.set(c,nr);
   logAct({k:'cfg',name:'Giá đề xuất '+row.ma,ch:['Giá đề xuất: '+(old&&old.gia?money(old.gia)+' → ':'')+money(pv)+' ('+gl+' từ wiki)']});
   const sp=k==='ad'?'ad_ga':k==='le'?'le_ga':'f_gda',e=$('#'+(k==='ad'?'ad_g':k==='le'?'le_g':'f_gdx'));
@@ -2052,7 +2063,7 @@ async function wkAll(silent,q){if(ui.gdwBusy||!sb||!WKP)return;ui.gdwBusy=1;ui.w
    const it=(r.items||[]).filter(x=>x.s==='ok'),oldq=await sb.from('gia_wiki').select('ma,'+WKF.join(',')).in('ma',it.map(x=>x.code)),old=new Map((oldq.data||[]).map(o=>[o.ma,o])),rows=[],logs=[],now=new Date().toISOString();
    for(const x of r.items||[]){if(x.s==='nf')nf++;else if(x.s!=='ok')bad++}
    for(const x of it){const m=seen.get(x.code)||{},v={r:x.retail||null,c01:x.C01||null,c02:x.C02||null,c03:x.C03||null,c04:x.C04||null},o=old.get(x.code);
-    if(!WKF.some(f=>v[f]))continue;got++;
+    if(!WKF.some(f=>v[f]))continue;got++;GDX.delete(x.code);
     if(o)for(const f of ['r','c04']){if(v[f]&&o[f]&&+o[f]!==v[f])logs.push({ma:x.code,ten:m.ten,hang:m.hang,f,cu:+o[f],moi:v[f],at:now})}
     rows.push({ma:x.code,ten:m.ten,hang:m.hang,...v,checked_at:now})}
    if(oldq.error){er='không đọc được bảng giá: '+oldq.error.message;break}
@@ -2124,8 +2135,8 @@ function gdtRows(){if(!sb)return empty('Chưa kết nối');const q=ui.q.trim(),
  const t=q.replace(/[%_,()"\\*:]/g,'_'),k=t.toLowerCase();if(t.length<2)return `<button class="btn" data-act="wkchg" style="width:100%;margin-bottom:6px">${ii(IC.hist)}Giá hãng đổi (30 ngày)</button><button class="btn" data-act="wkcmp" style="width:100%;margin-bottom:8px">${ii(IC.rfr)}So sánh giá hãng</button>`;
  if(!GDQ.has(k)){clearTimeout(gdqT);gdqT=setTimeout(async()=>{if(ui.q.trim()!==q)return;
    const c=t.replace(/[\s-]+/g,''),f=[`ma.ilike."%${t}%"`,`ma_tt.ilike."%${t}%"`,`ten.ilike."%${t}%"`];if(c&&c!==t)f.push(`ma.ilike."%${c}%"`,`ma_tt.ilike."%${c}%"`);
-   try{const r=await sb.from('gia_de_xuat').select(GCOLS).or(f.join(',')).limit(20);if(r.error)throw r.error;const T=c.toUpperCase();
-    GDQ.set(k,(r.data||[]).sort((a,b)=>((b.ma===T||b.ma_tt===T)-(a.ma===T||a.ma_tt===T))))}catch(e){GDQ.set(k,null)}
+   try{const [r,w]=await Promise.all([sb.from('gia_de_xuat').select(GCOLS).or(f.join(',')).limit(20),sb.from('gia_wiki').select(WKCOLS).or(f.filter(x=>!x.startsWith('ma_tt')).join(',')).limit(20)]);if(r.error)throw r.error;const T=c.toUpperCase(),W=new Map((w.data||[]).map(x=>[x.ma,x])),L=(r.data||[]).map(x=>{const y=W.get(x.ma);W.delete(x.ma);return wkMix(x,y)});W.forEach(y=>{const x=wkMix(null,y);if(x)L.push(x)});
+    GDQ.set(k,L.sort((a,b)=>((b.ma===T||b.ma_tt===T)-(a.ma===T||a.ma_tt===T))))}catch(e){GDQ.set(k,null)}
    re();if(GDQ.get(k)===null)GDQ.delete(k)},600);return empty('Đang tìm…')}
  const a=GDQ.get(k);if(!a)return empty('Lỗi tải giá đề xuất');if(!a.length)return empty('Không tìm thấy');
  return `<div class="mu" style="margin:0 2px 4px">${a.length>=20?'20 kết quả đầu':a.length+' kết quả'}</div>`+a.map(gdRow).join('')}
