@@ -1124,7 +1124,7 @@ cd(){const ch=(k,v,t)=>`<button class="btn chip ${String(SET[k])===String(v)?'on
  +sec(ii(IC.font)+'Phông chữ','',(FONTS.forEach(loadFont),FONTS.map(x=>ch('font',x.k,`<span style="font-family:${x.f}">${x.n}</span>`)).join('')))
  +sec(ii(IC.font)+'Cỡ chữ','',ch('zoom',90,'Nhỏ')+ch('zoom',100,'Vừa')+ch('zoom',115,'Lớn')+ch('zoom',130,'Rất lớn'))
  +tabsCard()
- +(WKP?sec(ii(IC.rfr)+'Giá lấy từ wiki','Nút cập nhật cạnh Giá đề xuất sẽ ghi loại giá này',ch('gw','r','Giá lẻ')+ch('gw','C04','C04')+ch('gw','C03','C03')+ch('gw','C02','C02')+ch('gw','C01','C01'))+`<div class="card" style="padding:12px;margin-bottom:8px"><b style="font-size:15px">${ii(IC.rfr)}Thử tra giá hàng loạt</b><div class="mu" style="margin:3px 0 6px">Tra thử 50 món hàng hãng trong kho trên wiki, chỉ đo kết quả, không ghi gì</div><button class="btn" data-act="wkbulk">Chạy thử 50 món</button></div>`:'')
+ +(WKP?sec(ii(IC.rfr)+'Giá lấy từ wiki','Nút cập nhật cạnh Giá đề xuất sẽ ghi loại giá này',ch('gw','r','Giá lẻ')+ch('gw','C04','C04')+ch('gw','C03','C03')+ch('gw','C02','C02')+ch('gw','C01','C01'))+`<div class="card" style="padding:12px;margin-bottom:8px"><b style="font-size:15px">${ii(IC.rfr)}Thử tra giá hàng loạt</b><div class="mu" style="margin:3px 0 6px">Tra thử 50 món hàng hãng trong kho trên wiki, chỉ đo kết quả, không ghi gì</div><button class="btn" data-act="wkbulk">Chạy thử 50 món</button></div><div class="card" style="padding:12px;margin-bottom:8px"><b style="font-size:15px">${ii(IC.rfr)}Tra giá hãng tất cả món</b><div class="mu" style="margin:3px 0 6px">Tra hết món có (honda)/(yamaha)/(suzuki)/(sym) trong tên, ghi giá C01-C04 + giá lẻ lên Supabase để mọi máy (kể cả iPhone) xem và biết giá lên/xuống. Khoảng 1 tiếng.</div><button class="btn" data-act="wkall">Tra tất cả ngay</button>${DESK?`<div class="mu" style="margin:8px 0 4px">Tự tra mỗi đêm lúc 2 giờ sáng (giữ app Windows mở)</div>${ch('wkn','1','Bật')+ch('wkn','0','Tắt')}`:''}</div>`:'')
  +sec(ii(IC.door)+'Mở app vào','Tab hiện ra mỗi khi mở app',ch('start','hang','Hàng')+ch('start','gio','Giỏ')+ch('start','hd','Hóa đơn'))
 
  +accCard()+sesCard()
@@ -2012,6 +2012,63 @@ A.gdwk=async k=>{if(ui.gdwBusy||!sb)return;let code='',name='';
   if(k==='ad'){ui.ad.gd=pv;apWarn()}else if(k==='le'){ui.leGd=pv;leCostShow()}else{ui.fgd=nr;fgdCmp()}
   toast('Đã cập nhật giá đề xuất ('+gl+'): '+money(pv))
  }catch(e){toast(/hủy/i.test(String(e&&e.message||e))?'Đã hủy':'Không lấy được giá: '+(e&&e.message||'cần cài bản app mới'))}finally{ui.gdwBusy=0}};
+/* (22/12/2026) Tra giá hãng TẤT CẢ món (Honda/Yamaha/Suzuki/SYM trong tên, app Windows/Android): chia 50 mã/lượt, ghi bảng gia_wiki (giá hiện tại C01-C04 + giá lẻ) và gia_wiki_doi (mỗi lần giá đổi: cũ → mới). Lần đầu một mã chỉ ghi mốc, không tính là đổi. App Windows bật "Tự tra mỗi đêm" (SET.wkn, 2 giờ sáng giờ VN, mỗi ngày 1 lần). iPhone/web chỉ ĐỌC kết quả ở Hệ thống → Giá đề xuất → "Giá hãng đổi". */
+const WKF=['r','c01','c02','c03','c04'],WKL={r:'Giá lẻ',c01:'C01',c02:'C02',c03:'C03',c04:'C04'},wkHang=n=>{const m=/\((honda|yamaha|suzuki|sym)\)/i.exec(n||'');return m?m[1].toLowerCase():''};
+async function wkAll(silent){if(ui.gdwBusy||!sb||!WKP)return;ui.gdwBusy=1;ui.wkaStop=0;const ok=c=>c.length>=4&&!/^\d{12,}$/.test(c),seen=new Map();
+ for(const it of S.items){const h=wkHang(it.name);if(!h)continue;const c=String(it.code||'').replace(/[^0-9a-z]/gi,'').toUpperCase();if(!ok(c)||seen.has(c))continue;seen.set(c,{ten:it.name,hang:h})}
+ const codes=[...seen.keys()],t0=Date.now();let done=0,got=0,chg=0,nf=0,bad=0;
+ if(!codes.length){ui.gdwBusy=0;if(!silent)toast('Không có món hàng hãng trong kho');return}
+ if(!silent)M(`<h3>Đang tra giá hãng</h3><p id="wka_st">0/${codes.length}</p><p id="wk_st" class="mu"></p><div class="ac"><button class="btn" data-act="wkaX">Dừng</button></div>`);
+ const wkd=silent?(()=>{window.__wkcb=null}):wkProg();
+ try{for(let i=0;i<codes.length&&!ui.wkaStop;i+=50){const part=codes.slice(i,i+50);let r;
+   try{r=await natv('wikiPrice',{codes:part})}catch(e){if(/hủy/i.test(String(e&&e.message||e)))break;bad+=part.length;done+=part.length;continue}
+   const it=(r.items||[]).filter(x=>x.s==='ok'),oldq=await sb.from('gia_wiki').select('ma,'+WKF.join(',')).in('ma',it.map(x=>x.code)),old=new Map((oldq.data||[]).map(o=>[o.ma,o])),rows=[],logs=[],now=new Date().toISOString();
+   for(const x of r.items||[]){if(x.s==='nf')nf++;else if(x.s!=='ok')bad++}
+   for(const x of it){const m=seen.get(x.code)||{},v={r:x.retail||null,c01:x.C01||null,c02:x.C02||null,c03:x.C03||null,c04:x.C04||null},o=old.get(x.code);
+    if(!WKF.some(f=>v[f]))continue;got++;
+    if(o)for(const f of WKF){if(v[f]&&o[f]&&+o[f]!==v[f])logs.push({ma:x.code,ten:m.ten,hang:m.hang,f,cu:+o[f],moi:v[f],at:now})}
+    rows.push({ma:x.code,ten:m.ten,hang:m.hang,...v,checked_at:now})}
+   if(rows.length){const q=await sb.from('gia_wiki').upsert(rows,{onConflict:'ma'});if(q.error){toast('Không lưu được: '+q.error.message);break}}
+   if(logs.length){const q=await sb.from('gia_wiki_doi').insert(logs);if(q.error){toast('Không lưu được: '+q.error.message);break}chg+=logs.length}
+   done+=part.length;const e=$('#wka_st');if(e)e.textContent=done+'/'+codes.length+' · giá đổi: '+chg}
+ }finally{wkd();ui.gdwBusy=0}
+ const sec=Math.round((Date.now()-t0)/1000);logAct({k:'cfg',name:'Tra giá hãng',ch:[`Tra giá hãng ${done}/${codes.length} món: đọc được ${got}, không có wiki ${nf}, không đọc được ${bad}, giá đổi ${chg} dòng (${sec} giây)${silent?' · tự chạy ban đêm':''}`]});
+ try{localStorage.setItem('tt_wkr',JSON.stringify({t:Date.now(),done,got,chg}))}catch(e){}
+ if(!silent){closeM();M(`<h3>Xong tra giá hãng</h3><p>Tra <b>${done}/${codes.length}</b> món trong <b>${sec}</b> giây.</p><p>Đọc được giá: <b>${got}</b><br>Không có trên wiki: <b>${nf}</b><br>Không đọc được: <b>${bad}</b><br>Giá đổi so lần trước: <b>${chg}</b> dòng</p><div class="ac"><button class="btn p" data-act="close">Xong</button></div>`)}}
+A.wkall=()=>wkAll(false);
+A.wkaX=()=>{ui.wkaStop=1;A.wkx()};
+/* tự chạy mỗi đêm (chỉ app Windows, máy bật + đã đăng nhập): 2 giờ sáng giờ VN, 1 lần/ngày, chỉ khi máy rảnh (không mở bảng) */
+setInterval(()=>{if(!DESK||SET.wkn!=='1'||!sb||ui.gdwBusy||!ui.ready)return;const d=vd(),k=d.toISOString().slice(0,10);if(d.getUTCHours()!==2||localStorage.getItem('tt_wkn')===k)return;const mo=$('#modal');if(mo&&!mo.hidden)return;localStorage.setItem('tt_wkn',k);wkAll(true)},60000);
+/* Giá hãng đổi (mọi máy đọc được): 30 ngày gần nhất, tối đa 300 dòng ~30 KB, chỉ tải khi mở. Hãng ≠ Honda: so giá wiki (loại giá đang chọn ở Cài đặt) với giá file NCC (gia_de_xuat.gia). */
+A.wkchg=async()=>{if(!sb)return toast('Chưa kết nối');M(`<h3>Giá hãng đổi</h3><div id="wkc_b" class="mu">Đang tải…</div><div class="ac"><button class="btn p" data-act="close">Đóng</button></div>`);
+ try{const since=new Date(Date.now()-30*864e5).toISOString(),q=await sb.from('gia_wiki_doi').select('ma,ten,hang,f,cu,moi,at').gte('at',since).order('at',{ascending:false}).limit(300);if(q.error)throw q.error;const a=q.data||[],e=$('#wkc_b');if(!e)return;
+  if(!a.length){e.textContent='Chưa có giá nào đổi trong 30 ngày qua';return}
+  const gk=/^C0[1-4]$/.test(SET.gw)?SET.gw.toLowerCase():'r',oth=[...new Set(a.filter(x=>x.hang!=='honda').map(x=>x.ma))],cur=new Map(),ncc=new Map();
+  if(oth.length){const [w,n]=await Promise.all([sb.from('gia_wiki').select('ma,'+gk).in('ma',oth),sb.from('gia_de_xuat').select('ma,gia').in('ma',oth)]);(w.data||[]).forEach(x=>cur.set(x.ma,x[gk]));(n.data||[]).forEach(x=>ncc.set(x.ma,x.gia))}
+  ui.wkcA=a;const H={all:'Tất cả',honda:'Honda',yamaha:'Yamaha',suzuki:'Suzuki',sym:'SYM'};ui.wkcF=ui.wkcF||'all';
+  const draw=()=>{const f=ui.wkcF,l=a.filter(x=>f==='all'||x.hang===f);
+   e.innerHTML=`<div class="chips wrap" style="margin-bottom:6px">${Object.keys(H).map(k=>`<button class="btn chip ${f===k?'on':''}" data-act="wkcf" data-v="${k}">${H[k]}</button>`).join('')}</div>`+(l.length?l.map(x=>{const d=x.moi-x.cu,up=d>0,col=up?'var(--ok)':'var(--bad)',n=ncc.get(x.ma),c=cur.get(x.ma);
+    return `<div class="row"><div class="g"><b>${esc(x.ten||x.ma)}</b><small>Mã: ${esc(x.ma)} · ${WKL[x.f]||x.f} · ${dt(x.at)}</small>${x.hang!=='honda'&&n&&c&&x.f===gk?`<small>Giá file NCC ${money(n)} · wiki ${money(c)} · ${c>n?'wiki cao hơn':c<n?'wiki thấp hơn':'bằng nhau'}${c!==n?' '+money(Math.abs(c-n)):''}</small>`:''}</div><div class="p" style="color:${col};text-align:right">${up?'▲ tăng':'▼ giảm'} ${money(Math.abs(d))}<small style="display:block;font-weight:400;color:var(--mu)">${money(x.cu)} → ${money(x.moi)}</small></div></div>`}).join(''):'<div class="mu">Không có</div>')};
+  ui.wkcD=draw;draw()}catch(x){const e=$('#wkc_b');if(e)e.textContent='Không tải được: '+(x&&x.message||x)}};
+A.wkcf=v=>{ui.wkcF=v;if(ui.wkcD)ui.wkcD()};
+/* (22/12/2026) So sánh giá (Hệ thống → Giá đề xuất → "So sánh giá hãng"): mỗi món hãng 1 khung: Web (giá lẻ + C04, từ bảng gia_wiki) và Của mình (giá bán, giá gốc). Giá bán so giá lẻ web; giá gốc so C04 (con mắt, mặc định ẩn giá gốc – quy tắc 6). Tải gia_wiki 1 lần/phiên (~1.000 dòng ~100 KB), hiện tối đa 40 dòng theo ô tìm + lọc hãng. */
+let WKC=null;const wkN=c=>String(c||'').replace(/[^0-9a-z]/gi,'').toUpperCase(),wkDf=(a,b,hi,lo)=>{const d=a-b;return d===0?`<span class="mu">bằng nhau</span>`:`<b style="color:${d>0?'var(--ok)':'var(--bad)'}">${d>0?hi:lo} ${money(Math.abs(d))}</b>`};
+A.wkcmp=async()=>{if(!sb)return toast('Chưa kết nối');ui.wkmF=ui.wkmF||'all';ui.wkmQ='';ui.wkmE=false;
+ M(`<h3>So sánh giá hãng</h3><div class="bar" style="margin:6px 0"><input id="wkm_q" type="search" placeholder="Tìm mã, tên hàng…" autocomplete="off"><button class="btn sm" id="wkm_e" data-act="wkme" aria-label="Hiện giá gốc">${io(IC.eye)}</button></div><div id="wkm_c" class="chips wrap" style="margin-bottom:6px"></div><div id="wkm_b" class="mu">Đang tải…</div><div class="ac"><button class="btn p" data-act="close">Đóng</button></div>`);
+ try{if(!WKC){const q=await sb.from('gia_wiki').select('ma,hang,r,c04,checked_at').limit(3000);if(q.error)throw q.error;WKC=q.data||[]}}catch(x){const e=$('#wkm_b');if(e)e.textContent='Không tải được: '+(x&&x.message||x);return}
+ const H={all:'Tất cả',honda:'Honda',yamaha:'Yamaha',suzuki:'Suzuki',sym:'SYM'},qe=$('#wkm_q');if(qe)qe.oninput=()=>{ui.wkmQ=qe.value;wkmDraw()};wkmDraw=()=>{const b=$('#wkm_b'),c=$('#wkm_c');if(!b)return;
+  c.innerHTML=Object.keys(H).map(k=>`<button class="btn chip ${ui.wkmF===k?'on':''}" data-act="wkmf" data-v="${k}">${H[k]}</button>`).join('');
+  const im=new Map();for(const i of S.items){const k=wkN(i.code);if(k&&!im.has(k))im.set(k,i)}
+  const p=phr(ui.wkmQ),E=ui.wkmE,l=[];for(const w of WKC){if(ui.wkmF!=='all'&&w.hang!==ui.wkmF)continue;const i=im.get(w.ma);if(!i)continue;if(p&&!hit(nrm((i.name||'')+' '+i.code),p))continue;l.push([i,w])}
+  if(!l.length){b.textContent=WKC.length?'Không có món nào':'Chưa có dữ liệu giá hãng. Bấm "Tra tất cả ngay" ở Cài đặt trên app Windows/Android';return}
+  b.className='';b.innerHTML=`<div class="mu" style="margin:0 2px 4px">${l.length>40?'40 món đầu / '+l.length:l.length+' món'}</div>`+l.slice(0,40).map(([i,w])=>{const pr=num(i.price),co=num(i.cost);
+   return `<div class="card" style="padding:10px;margin-bottom:6px"><b>${esc(i.name)}</b><div class="mu" style="font-size:12px">Mã: ${esc(i.code)}</div>
+<table class="vkv" style="width:100%;margin-top:4px"><tr><td class="mu">Web: giá lẻ</td><td style="text-align:right"><b>${w.r?money(w.r):'—'}</b></td></tr><tr><td class="mu">Web: C04</td><td style="text-align:right"><b>${w.c04?money(w.c04):'—'}</b></td></tr><tr><td class="mu">Giá bán của mình</td><td style="text-align:right"><b>${pr?money(pr):'—'}</b></td></tr>${E?`<tr><td class="mu">Giá gốc của mình</td><td style="text-align:right"><b>${co?money(co):'—'}</b></td></tr>`:''}</table>
+<div style="margin-top:4px;font-size:13px">${pr&&w.r?`Giá bán so với giá lẻ web: ${wkDf(pr,w.r,'cao hơn','thấp hơn')}`:''}${E&&co&&w.c04?`<br>Giá gốc so với C04: ${wkDf(co,w.c04,'cao hơn','thấp hơn')}`:''}</div></div>`}).join('')};
+ wkmDraw()};
+let wkmDraw=()=>{};
+A.wkmf=v=>{ui.wkmF=v;wkmDraw()};
+A.wkme=()=>{ui.wkmE=!ui.wkmE;const e=$('#wkm_e');if(e){e.innerHTML=io(ui.wkmE?IC.eyeOff:IC.eye);e.classList.toggle('on',ui.wkmE);e.setAttribute('aria-label',ui.wkmE?'Ẩn giá gốc':'Hiện giá gốc')}wkmDraw()};
 A.gdpk=t=>{const e=$('#'+t),g=t==='ap'?ui.ad&&ui.ad.gd:t==='le_p'?ui.leGd:ui.fgd&&ui.fgd.gia;if(!e||!g)return;e.value=fmt(num(g));if(t==='ap')adCostShow();else if(t==='le_p')leCostShow();else psumSet()};
 let fgdT=0;
 function fgdx(ms){clearTimeout(fgdT);const el=$('#f_code');if(!el)return;const code=el.value.trim();
@@ -2031,7 +2088,7 @@ const gdHas=c=>c&&scanItem(c)?' <span style="color:var(--ok);font-weight:700">(c
 const gdRow=r=>`<div class="row"><div class="g"><b>${r.ten?esc(r.ten):'<i class="mu">(chưa có tên)</i>'}</b><small>Mã: ${esc(r.ma)}${gdHas(r.ma)}${r.ma_tt?' · Mã thay thế: '+esc(r.ma_tt)+gdHas(r.ma_tt):''}</small></div><div class="p">${money(r.gia)}${gdArr(r.gia,(scanItem(r.ma)||scanItem(r.ma_tt)||{}).price)}</div></div>`;
 function gdtRows(){if(!sb)return empty('Chưa kết nối');const q=ui.q.trim(),re=()=>{if(lk()==='gdt'&&ui.q.trim()===q)renderList()};
  if(ui.gsc&&ui.gsc===q){const c=q.toUpperCase();if(ui.gse===c)return empty('Lỗi tải giá đề xuất');if(!GDX.has(c)){gdx(q).then(()=>{if(!GDX.has(c))ui.gse=c;re()});return empty('Đang tìm…')}const r=GDX.get(c);return r?gdRow(r):empty('Không có giá đề xuất cho mã '+esc(q))}
- const t=q.replace(/[%_,()"\\*:]/g,'_'),k=t.toLowerCase();if(t.length<2)return '';
+ const t=q.replace(/[%_,()"\\*:]/g,'_'),k=t.toLowerCase();if(t.length<2)return `<button class="btn" data-act="wkchg" style="width:100%;margin-bottom:6px">${ii(IC.hist)}Giá hãng đổi (30 ngày)</button><button class="btn" data-act="wkcmp" style="width:100%;margin-bottom:8px">${ii(IC.rfr)}So sánh giá hãng</button>`;
  if(!GDQ.has(k)){clearTimeout(gdqT);gdqT=setTimeout(async()=>{if(ui.q.trim()!==q)return;
    const c=t.replace(/[\s-]+/g,''),f=[`ma.ilike."%${t}%"`,`ma_tt.ilike."%${t}%"`,`ten.ilike."%${t}%"`];if(c&&c!==t)f.push(`ma.ilike."%${c}%"`,`ma_tt.ilike."%${c}%"`);
    try{const r=await sb.from('gia_de_xuat').select(GCOLS).or(f.join(',')).limit(20);if(r.error)throw r.error;const T=c.toUpperCase();
