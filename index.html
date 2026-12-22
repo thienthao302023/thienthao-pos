@@ -46,8 +46,9 @@ td.r,th.r{text-align:right}
 .st.bad{color:#fca5a5;cursor:pointer}.st.bad::before{color:var(--bad)}
 /* Nhãn tra giá không che nút cập nhật / dòng giờ máy: màn hẹp thì nằm ngay dưới */
 @media(max-width:899px){body:has(#upd) #wkb,body:has(#clk) #wkb{top:calc(var(--sat) + 50px)!important}}
-#upd,#clk{border:0;font-family:inherit;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;position:fixed;left:50%;top:calc(var(--sat) + 8px);transform:translateX(-50%);z-index:45;background:var(--ok);color:#fff;font-weight:700;font-size:13px;padding:8px 14px;border-radius:20px;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer;white-space:nowrap}
+#upd,#clk,#wko{border:0;font-family:inherit;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;position:fixed;left:50%;top:calc(var(--sat) + 8px);transform:translateX(-50%);z-index:45;background:var(--ok);color:#fff;font-weight:700;font-size:13px;padding:8px 14px;border-radius:20px;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer;white-space:nowrap}
 #clk{background:var(--bad);top:calc(var(--sat) + 48px)}
+#wko{background:var(--bad);top:calc(var(--sat) + 88px);white-space:normal;max-width:92vw;text-align:center}
 #sub{padding:0 12px 8px;max-width:960px;margin:auto}
 #sub .seg{display:flex;gap:3px;background:rgba(255,255,255,.08);border-radius:11px;padding:3px;margin-bottom:7px}
 #sub .seg button{flex:1;border:0;background:none;color:#c9cdd2;font:inherit;font-size:13.5px;font-weight:600;padding:6px 0;border-radius:8px;cursor:pointer}
@@ -747,7 +748,7 @@ const UNS='@thienthao.vn',toEm=v=>{v=String(v||'').trim().toLowerCase();return v
 const OWN=['thienthao302023@gmail.com'],isOwn=()=>OWN.includes(String(ui.email||'').toLowerCase());
 const accCard=()=>isOwn()?`<div class="card" style="padding:12px;margin-bottom:8px"><b style="font-size:15px">${ii(IC.lock)}Tài khoản đăng nhập</b><div class="mu" style="margin:3px 0 6px">Chủ tiệm xem danh sách tài khoản, tạo tài khoản nhân viên, đổi email đăng nhập, đổi mật khẩu.</div><div class="ac" style="margin:0"><button class="btn p" data-act="acc">Quản lý tài khoản</button></div></div>`:'';
 async function accCall(body){const r=await sb.functions.invoke('admin-users',{body});if(r.error){let m=r.error.message||'Lỗi';try{const j=await r.error.context.json();if(j&&j.error)m=j.error}catch(e){}if(/Failed to send|NetworkError|fetch/i.test(m))m='Không gọi được máy chủ (chưa cài hàm quản lý tài khoản hoặc mất mạng)';throw new Error(m)}if(r.data&&r.data.error)throw new Error(r.data.error);return r.data}
-let WKN='';
+let WKN='',WKHB=null,wkoOff=false;
 const wknCard=()=>{const L=SES.filter(x=>!x.kick&&/App máy tính/.test(x.name||'')).sort((x,y)=>(y.last||0)-(x.last||0)),b=(v,t,on)=>`<button class="btn chip ${on?'on':''}" data-act="wknset" data-v="${esc(v)}">${t}</button>`;
  return `<div class="card" style="padding:12px;margin-bottom:8px"><b style="font-size:15px">${ii(IC.rfr)}Tự tra giá hãng mỗi đêm</b><div class="mu" style="margin:3px 0 6px">Chọn máy Windows tự tra lúc 2 giờ sáng, máy đó phải mở app</div><div class="chips wrap" style="margin:6px 0 0">${b('','Tắt',!WKN)}${L.map(x=>b(x.id,esc(x.note||(x.name||'Máy')+' · '+unm(x.email))+(x.id===sesId()?' (máy này)':''),WKN===x.id)).join('')}</div></div>`};
 function sesCard(){const a=SES.slice().sort((x,y)=>(x.id===sesId()?-1:y.id===sesId()?1:(y.last||0)-(x.last||0)));const oth=a.filter(x=>x.id!==sesId()&&!x.kick),nn=oth.filter(x=>!x.note);
@@ -879,7 +880,7 @@ function ensureLogin(){return new Promise(async res=>{
   /* Hóa đơn bị xóa / gộp ở máy khác: dựa vào nhật ký để bỏ khỏi máy này (tải phần mới không thấy được dòng đã xóa) */
   logPrune();
   if(ui.tab==='cfg'&&ui.sub==='log')sched()},()=>{});
- DB.collection('cfg').small().onSnapshot(s=>{const d=s.docs.find(x=>x.id==='shop');S.cfg=d?d.data():{};EGD=s.docs.filter(x=>x.id.startsWith('eg.')).map(x=>x.data());{const b=s.docs.find(x=>x.id==='egbase');EGB=b?b.data():null;try{localStorage.setItem('tt_egb',JSON.stringify(EGB))}catch(e){}}SES=s.docs.filter(x=>x.id.startsWith('ses.')).map(x=>x.data());{const w=s.docs.find(x=>x.id==='gdxurl');GDXU=w&&w.data().u||''}{const w=s.docs.find(x=>x.id==='wkn');WKN=w&&w.data().dev||''}{const w=s.docs.find(x=>x.id==='gw'),v=w&&w.data().v;if(v&&v!==SET.gw){SET.gw=v;saveSet();GDX.clear();GDQ.clear()}}{const w=s.docs.find(x=>x.id==='wkp');WKPR=w?w.data():null;wkpShow()}{const lc=s.docs.find(x=>x.id==='logcut');LOGCUT=lc?lc.data().ts||0:0;if(LOGCUT)S.log=S.log.filter(e=>(e.ts||0)>=LOGCUT)}{const td=s.docs.find(x=>x.id==='tabsdef'),dj=td?JSON.stringify(td.data()):'';if(dj!==TDJ){TDJ=dj;tDefRemote(td?td.data():null)}}{const tb=s.docs.find(x=>x.id===tId());if(tb)tRemote(tb.data())}sesCheck();stUpd();const ep=s.docs.find(x=>x.id==='epoch'),et=ep?ep.data().ts||0:0;if(et>(+localStorage.getItem('tt_epoch')||0)){try{localStorage.setItem('tt_epoch',et)}catch(e){}DB.full()}if(ui.tab==='cfg'&&ui.sub==='cd')sched()},()=>{});
+ DB.collection('cfg').small().onSnapshot(s=>{const d=s.docs.find(x=>x.id==='shop');S.cfg=d?d.data():{};EGD=s.docs.filter(x=>x.id.startsWith('eg.')).map(x=>x.data());{const b=s.docs.find(x=>x.id==='egbase');EGB=b?b.data():null;try{localStorage.setItem('tt_egb',JSON.stringify(EGB))}catch(e){}}SES=s.docs.filter(x=>x.id.startsWith('ses.')).map(x=>x.data());{const w=s.docs.find(x=>x.id==='gdxurl');GDXU=w&&w.data().u||''}{const w=s.docs.find(x=>x.id==='wkn');WKN=w&&w.data().dev||''}{const w=s.docs.find(x=>x.id==='wkhb');WKHB=w?w.data():null}{const w=s.docs.find(x=>x.id==='gw'),v=w&&w.data().v;if(v&&v!==SET.gw){SET.gw=v;saveSet();GDX.clear();GDQ.clear()}}{const w=s.docs.find(x=>x.id==='wkp');WKPR=w?w.data():null;wkpShow()}{const lc=s.docs.find(x=>x.id==='logcut');LOGCUT=lc?lc.data().ts||0:0;if(LOGCUT)S.log=S.log.filter(e=>(e.ts||0)>=LOGCUT)}{const td=s.docs.find(x=>x.id==='tabsdef'),dj=td?JSON.stringify(td.data()):'';if(dj!==TDJ){TDJ=dj;tDefRemote(td?td.data():null)}}{const tb=s.docs.find(x=>x.id===tId());if(tb)tRemote(tb.data())}sesCheck();stUpd();const ep=s.docs.find(x=>x.id==='epoch'),et=ep?ep.data().ts||0:0;if(et>(+localStorage.getItem('tt_epoch')||0)){try{localStorage.setItem('tt_epoch',et)}catch(e){}DB.full()}if(ui.tab==='cfg'&&ui.sub==='cd')sched()},()=>{});
  DB.collection('carts').small().onSnapshot(s=>{S.carts=s.docs.map(d=>({id:d.id,...d.data()}));sched()},er,ok);
  DB.collection('ncc').small().onSnapshot(s=>{S.ncc=s.docs.map(d=>d.data()).filter(x=>x&&!x.del);sched()},()=>{});
  subInv();render();
@@ -1254,7 +1255,7 @@ A.logout=async()=>{closeM();const st=$('#st');if(st)st.textContent='Đang thoát
 /* Bấm tab chính luôn vào tab con đầu tiên (chủ tiệm yêu cầu 16/12/2026): Đơn hàng → Hóa đơn, Báo cáo → Lợi nhuận, Hệ thống → Kho */
 A.mrst=async()=>{if(!await askOk('Khôi phục mặc định cho máy này?','Giao diện, phông, cỡ chữ, tab mở app, máy in và khổ tem về ban đầu. Danh sách tem chờ in giữ nguyên.','Khôi phục'))return;Object.assign(SET,{theme:'auto',skin:'',font:'',zoom:100,start:'hang'});saveSet();applySet();PS=PDEF();psSave();logAct({k:'cfg',name:'Khôi phục mặc định cài đặt theo máy',ch:[]});toast('Đã khôi phục mặc định');render()};
 A.grst=async()=>{if(!await askOk('Khôi phục mặc định cài đặt chung?','Loại giá wiki về Giá lẻ, tự tra mỗi đêm về Tắt, link giá đề xuất về mặc định. Thứ tự tab và thông tin cửa hàng giữ nguyên.','Khôi phục'))return;SET.gw='r';saveSet();GDX.clear();GDQ.clear();GDXU='';WKN='';if(DB){DB.collection('cfg').doc('wkn').set({id:'wkn',dev:''}).catch(wer);DB.collection('cfg').doc('gw').set({id:'gw',v:'r'}).catch(wer);DB.collection('cfg').doc('gdxurl').set({id:'gdxurl',u:''}).catch(wer)}logAct({k:'cfg',name:'Khôi phục mặc định cài đặt chung',ch:[]});toast('Đã khôi phục mặc định');render()};
-A.wknset=v=>{const o=WKN;WKN=v;if(o!==v){const m=SES.find(x=>x.id===v);logAct({k:'cfg',name:'Tự tra giá hãng mỗi đêm',ch:[v?'Máy: '+(m&&(m.note||m.name)||v):'Tắt']})}if(DB)DB.collection('cfg').doc('wkn').set({id:'wkn',dev:v}).catch(wer);render()};
+A.wknset=v=>{const o=WKN;WKN=v;if(o!==v){const m=SES.find(x=>x.id===v);logAct({k:'cfg',name:'Tự tra giá hãng mỗi đêm',ch:[v?'Máy: '+(m&&(m.note||m.name)||v):'Tắt']})}if(DB)DB.collection('cfg').doc('wkn').set({id:'wkn',dev:v}).catch(wer);if(v===sesId())setTimeout(wkhb,500);wkoOff=false;render()};
 A.cdt=v=>{ui.cdt=v==='may'?'may':'chung';render()};
 A.tco=()=>{ui.tco=!ui.tco;ui.tpe=null;render()};
 A.tpe=v=>{ui.tpe=ui.tpe===v?null:v;render()};
@@ -2096,6 +2097,13 @@ setInterval(()=>{if(!DESK||!sb||ui.gdwBusy||!ui.ready||!S.items.length)return;co
 A.wkall=()=>wkAll(false);
 A.wkaX=()=>{ui.wkaStop=1;A.wkx()};
 /* tự chạy mỗi đêm (chỉ app Windows, máy bật + đã đăng nhập): 2 giờ sáng giờ VN, 1 lần/ngày, chỉ khi máy rảnh (không mở bảng) */
+/* (22/12/2026) Máy tra giá hãng ghi dấu "đang mở app" (cfg wkhb, 5 phút/lần, ~0,1 KB); từ 23h đến 2h sáng mà máy đó quá 25 phút chưa ghi → các máy khác hiện dòng đỏ #wko (bấm để ẩn) */
+const wkhb=()=>{if(!DESK||!WKN||WKN!==sesId()||!DB)return;DB.collection('cfg').doc('wkhb').set({id:'wkhb',dev:WKN,t:Date.now()}).catch(()=>{})};
+setInterval(wkhb,3e5);setTimeout(wkhb,3e4);
+const wkoChk=()=>{const e=$('#wko'),h=vd().getUTCHours();let m=null;if(WKN&&!wkoOff&&WKN!==sesId()&&ui.ready&&(h>=23||h<2)&&!(WKHB&&WKHB.dev===WKN&&Date.now()-(WKHB.t||0)<25*6e4))m=SES.find(x=>x.id===WKN&&!x.kick);
+ if(!m){if(e)e.remove();return}const t='Máy '+(m.note||m.name||'tra giá')+' chưa mở app, đêm nay chưa tự tra giá hãng được';
+ if(e){if(e.textContent!==t)e.textContent=t;return}const b=document.createElement('button');b.id='wko';b.type='button';b.textContent=t;b.onclick=x=>{x.preventDefault();wkoOff=true;b.remove()};document.body.appendChild(b)};
+setInterval(wkoChk,3e4);
 setInterval(()=>{if(!DESK||!WKN||WKN!==sesId()||!sb||ui.gdwBusy||!ui.ready)return;const d=vd(),k=d.toISOString().slice(0,10);if(d.getUTCHours()!==2||localStorage.getItem('tt_wkn')===k)return;const mo=$('#modal');if(mo&&!mo.hidden)return;localStorage.setItem('tt_wkn',k);wkAll(true)},60000);
 /* Giá hãng đổi (mọi máy đọc được): 30 ngày gần nhất, tối đa 300 dòng ~30 KB, chỉ tải khi mở. Hãng ≠ Honda: so giá wiki (loại giá đang chọn ở Cài đặt) với giá file NCC (gia_de_xuat.gia). */
 A.wkchg=async()=>{if(!sb)return toast('Chưa kết nối');M(`<h3>Giá hãng đổi</h3><div id="wkc_b" class="mu">Đang tải…</div><div class="ac"><button class="btn p" data-act="close">Đóng</button></div>`);
