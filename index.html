@@ -2020,32 +2020,36 @@ A.gdwk=async k=>{if(ui.gdwBusy||!sb)return;let code='',name='';
   if(k==='ad'){ui.ad.gd=pv;apWarn()}else if(k==='le'){ui.leGd=pv;leCostShow()}else{ui.fgd=nr;fgdCmp()}
   toast('Đã cập nhật giá đề xuất ('+gl+'): '+money(pv))
  }catch(e){toast(/hủy/i.test(String(e&&e.message||e))?'Đã hủy':'Không lấy được giá: '+(e&&e.message||'cần cài bản app mới'))}finally{ui.gdwBusy=0}};
-/* (22/12/2026) Tra giá hãng TẤT CẢ món (Honda/Yamaha/Suzuki/SYM trong tên, app Windows/Android): chia 50 mã/lượt, ghi bảng gia_wiki (giá hiện tại C01-C04 + giá lẻ) và gia_wiki_doi (mỗi lần giá đổi: cũ → mới). Lần đầu một mã chỉ ghi mốc, không tính là đổi. App Windows bật "Tự tra mỗi đêm" (SET.wkn, 2 giờ sáng giờ VN, mỗi ngày 1 lần). iPhone/web chỉ ĐỌC kết quả ở Hệ thống → Giá đề xuất → "Giá hãng đổi". */
+/* (22/12/2026) Tra giá hãng TẤT CẢ món (Honda/Yamaha/Suzuki/SYM trong tên, app Windows/Android): chia 10 mã/lượt (đang chạy dở mà tắt thì mất tối đa 10 món), ghi bảng gia_wiki (giá hiện tại C01-C04 + giá lẻ) và gia_wiki_doi (mỗi lần giá đổi: cũ → mới). Lần đầu một mã chỉ ghi mốc, không tính là đổi. App Windows bật "Tự tra mỗi đêm" (SET.wkn, 2 giờ sáng giờ VN, mỗi ngày 1 lần). iPhone/web chỉ ĐỌC kết quả ở Hệ thống → Giá đề xuất → "Giá hãng đổi". */
 const WKF=['r','c01','c02','c03','c04'],WKL={r:'Giá lẻ',c01:'C01',c02:'C02',c03:'C03',c04:'C04'},wkHang=n=>{const m=/\((honda|yamaha|suzuki|sym)\)/i.exec(n||'');return m?m[1].toLowerCase():''};
 /* Chỉ báo tiến độ nhỏ góc trên trái (#wkb): % + nút dừng; app vẫn dùng bình thường trong lúc tra (cửa sổ wiki chạy ẩn). */
 function wkBadge(d,n){let e=$('#wkb');if(d<0){if(e)e.remove();return}if(!e){e=document.createElement('div');e.id='wkb';e.style.cssText='position:fixed;left:8px;top:calc(var(--sat,0px) + 6px);z-index:9998;background:var(--card,#222);color:var(--tx,#fff);border:1px solid var(--bd,#555);border-radius:16px;padding:3px 4px 3px 10px;font-size:12px;display:flex;align-items:center;gap:6px;box-shadow:0 2px 8px rgba(0,0,0,.3)';e.innerHTML='<span id="wkb_t"></span><button class="btn sm" data-act="wkaX" aria-label="Dừng tra giá" style="padding:0 8px;min-height:22px">Dừng</button>';document.body.appendChild(e)}$('#wkb_t').textContent='Tra giá hãng '+Math.round(d*100/Math.max(1,n))+'% ('+d+'/'+n+')'}
 async function wkAll(silent){if(ui.gdwBusy||!sb||!WKP)return;ui.gdwBusy=1;ui.wkaStop=0;const ok=c=>c.length>=4&&!/^\d{12,}$/.test(c),seen=new Map();
  for(const it of S.items){const h=wkHang(it.name);if(!h)continue;const c=String(it.code||'').replace(/[^0-9a-z]/gi,'').toUpperCase();if(!ok(c)||seen.has(c))continue;seen.set(c,{ten:it.name,hang:h})}
- const codes=[...seen.keys()],t0=Date.now();let done=0,got=0,chg=0,nf=0,bad=0;
+ const codes=[...seen.keys()],t0=Date.now();let done=0,got=0,chg=0,nf=0,bad=0,er='';
  if(!codes.length){ui.gdwBusy=0;if(!silent)toast('Không có món hàng hãng trong kho');return}
  wkBadge(0,codes.length);if(!silent)toast('Đang tra giá hãng ở nền, anh vẫn dùng app bình thường');
  const wkd=()=>{window.__wkcb=null};
  if(DESK&&window.ttDesktop.onWiki){if(!window.__wkon){window.__wkon=1;window.ttDesktop.onWiki(d=>{if(window.__wkcb)window.__wkcb(d)})}window.__wkcb=d=>wkBadge(done+d.i-1,codes.length)}
- try{for(let i=0;i<codes.length&&!ui.wkaStop;i+=50){const part=codes.slice(i,i+50);let r;
-   try{r=await natv('wikiPrice',{codes:part})}catch(e){if(/hủy/i.test(String(e&&e.message||e)))break;bad+=part.length;done+=part.length;continue}
+ try{for(let i=0;i<codes.length&&!ui.wkaStop;i+=10){const part=codes.slice(i,i+10);let r;
+   /* Lượt cũ còn chạy trong app Windows (trang vừa tải lại giữa chừng) → ra lệnh dừng lượt cũ rồi chờ, tối đa 60 giây. Lỗi khác: dừng và báo rõ lý do, KHÔNG đếm là "không đọc được" */
+   for(const t1=Date.now();;){try{r=await natv('wikiPrice',{codes:part});break}catch(e){const m=String(e&&e.message||e).replace(/^Error invoking remote method '[^']*': (Error: )?/,'');if(ui.wkaStop)break;if(DESK&&/Đang tra giá/.test(m)&&Date.now()-t1<6e4){A.wkx();await new Promise(k=>setTimeout(k,1500));continue}er=/Đang tra giá/.test(m)?'lượt tra cũ chưa dừng, hãy tắt hẳn app rồi mở lại':m;break}}
+   if(!r)break;
    const it=(r.items||[]).filter(x=>x.s==='ok'),oldq=await sb.from('gia_wiki').select('ma,'+WKF.join(',')).in('ma',it.map(x=>x.code)),old=new Map((oldq.data||[]).map(o=>[o.ma,o])),rows=[],logs=[],now=new Date().toISOString();
    for(const x of r.items||[]){if(x.s==='nf')nf++;else if(x.s!=='ok')bad++}
    for(const x of it){const m=seen.get(x.code)||{},v={r:x.retail||null,c01:x.C01||null,c02:x.C02||null,c03:x.C03||null,c04:x.C04||null},o=old.get(x.code);
     if(!WKF.some(f=>v[f]))continue;got++;
     if(o)for(const f of ['r','c04']){if(v[f]&&o[f]&&+o[f]!==v[f])logs.push({ma:x.code,ten:m.ten,hang:m.hang,f,cu:+o[f],moi:v[f],at:now})}
     rows.push({ma:x.code,ten:m.ten,hang:m.hang,...v,checked_at:now})}
-   if(rows.length){const q=await sb.from('gia_wiki').upsert(rows,{onConflict:'ma'});if(q.error){toast('Không lưu được: '+q.error.message);break}}
-   if(logs.length){const q=await sb.from('gia_wiki_doi').insert(logs);if(q.error){toast('Không lưu được: '+q.error.message);break}chg+=logs.length}
+   if(oldq.error){er='không đọc được bảng giá: '+oldq.error.message;break}
+   if(rows.length){const q=await sb.from('gia_wiki').upsert(rows,{onConflict:'ma'});if(q.error){er='không lưu được: '+q.error.message;break}}
+   if(logs.length){const q=await sb.from('gia_wiki_doi').insert(logs);if(q.error){er='không lưu được: '+q.error.message;break}chg+=logs.length}
    done+=part.length;wkBadge(done,codes.length)}
- }finally{wkd();ui.gdwBusy=0;wkBadge(-1)}
- const sec=Math.round((Date.now()-t0)/1000);logAct({k:'cfg',name:'Tra giá hãng',ch:[`Tra giá hãng ${done}/${codes.length} món: đọc được ${got}, không có wiki ${nf}, không đọc được ${bad}, giá đổi ${chg} dòng (${sec} giây)${silent?' · tự chạy ban đêm':''}`]});
+ }catch(e){er=String(e&&e.message||e)}finally{wkd();ui.gdwBusy=0;wkBadge(-1)}
+ const sec=Math.round((Date.now()-t0)/1000);logAct({k:'cfg',name:'Tra giá hãng',ch:[`Tra giá hãng ${done}/${codes.length} món: đọc được ${got}, không có wiki ${nf}, không đọc được ${bad}, giá đổi ${chg} dòng (${sec} giây)${silent?' · tự chạy ban đêm':''}${er?' · dừng vì '+er:''}`]});
  try{localStorage.setItem('tt_wkr',JSON.stringify({t:Date.now(),done,got,chg}))}catch(e){}
- toast(`Xong tra giá hãng: ${got}/${codes.length} món đọc được, giá đổi ${chg} dòng (${Math.round(sec/60)} phút)${ui.wkaStop?' · đã dừng giữa chừng':''}`)}
+ toast(er?`Tra giá hãng dừng ở ${done}/${codes.length}: ${er}`:`${ui.wkaStop?'Đã dừng tra giá hãng':'Xong tra giá hãng'}: tra ${done}/${codes.length}, đọc được ${got}, giá đổi ${chg} dòng (${Math.round(sec/60)} phút)`,er?9000:5000)}
+window.addEventListener('pagehide',()=>{if(ui.gdwBusy)A.wkx()});
 A.wkall=()=>wkAll(false);
 A.wkaX=()=>{ui.wkaStop=1;A.wkx()};
 /* tự chạy mỗi đêm (chỉ app Windows, máy bật + đã đăng nhập): 2 giờ sáng giờ VN, 1 lần/ngày, chỉ khi máy rảnh (không mở bảng) */
