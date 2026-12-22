@@ -232,6 +232,7 @@ public class TtPrinterPlugin extends Plugin {
        Chỉ đọc, không gửi gì đi. Tối đa 20 mã mỗi lần. */
     private static final String WK_JS = "(function(){try{var t=document.body?document.body.innerText:'';"
         + "if(/Just a moment|Verify you are human/i.test(document.title+' '+t.slice(0,300)))return JSON.stringify({s:'ch'});"
+        + "if(/^\\s*404/.test(document.title+' '+t.slice(0,80)))return JSON.stringify({s:'nf'});"
         + "var o={s:'ok'};var h=document.querySelector('h1');o.n=h?h.innerText.trim():'';"
         + "var f=function(re){var m=t.match(re);return m?parseInt(m[1].replace(/\\./g,''),10):0};"
         + "o.r=f(/(\\d{1,3}(?:\\.\\d{3})+)\\s*\u0111\\s*[\\u2014\\-\\u2013]\\s*gi\u00e1 l\u1ebb/i);"
@@ -262,6 +263,10 @@ public class TtPrinterPlugin extends Plugin {
             LinearLayout box = new LinearLayout(getActivity());
             box.setOrientation(LinearLayout.VERTICAL);
             box.setBackgroundColor(Color.WHITE);
+            box.setOnApplyWindowInsetsListener((v, ins) -> {
+                v.setPadding(0, ins.getSystemWindowInsetTop(), 0, ins.getSystemWindowInsetBottom());
+                return ins;
+            });
             LinearLayout bar = new LinearLayout(getActivity());
             bar.setOrientation(LinearLayout.HORIZONTAL);
             bar.setGravity(Gravity.CENTER_VERTICAL);
@@ -316,7 +321,7 @@ public class TtPrinterPlugin extends Plugin {
                 String sv = o.optString("s");
                 wkTry++;
                 boolean last = wkTry >= ("ch".equals(sv) ? 80 : 12);
-                if ("ok".equals(sv) || ("no".equals(sv) && last) || ("er".equals(sv) && last) || ("ch".equals(sv) && last)) {
+                if ("ok".equals(sv) || "nf".equals(sv) || ("no".equals(sv) && last) || ("er".equals(sv) && last) || ("ch".equals(sv) && last)) {
                     JSONObject x = new JSONObject();
                     x.put("code", code);
                     x.put("s", sv);
