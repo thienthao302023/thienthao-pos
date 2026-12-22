@@ -1191,7 +1191,7 @@ A.mrg=v=>{if(ui.cd!=='m'+v){ui.cd='m'+v;return renderList()}ui.cd=null;const k=v
  for(const b of rest)rmInv(b.id);
  toast(`Đã gộp ${l.length} đơn ${k==='no'?'còn lại':'trả đủ'} của ${c}`)};
 A.ncust=v=>{ui.nc=v||null;render();scrollTo(0,0)};
-A.hdcust=c=>{ui.hc=c||null;ui.lim=60;render();scrollTo(0,0)};
+A.hdcust=c=>{if(c){navGo('bao','no');ui.nc=c;render();scrollTo(0,0);return}ui.hc=null;ui.lim=60;render();scrollTo(0,0)};
 A.chocust=c=>{ui.cc=c||null;render();scrollTo(0,0)};
 A.hfm=(v,t)=>{popClose(false);const P=$('#pop');P.className='pmn';P.innerHTML=`<div class="pmb" role="menu">${IFK.map(([k,n])=>`<button type="button" data-act="hf" data-v="${k}">${ico((ui.hf||'')===k?IC.check:'')}<span>${n}</span></button>`).join('')}</div>`;P.hidden=false;
  const b=P.firstChild,rc=t.getBoundingClientRect(),h=b.offsetHeight,w=b.offsetWidth,nv=$('#nav'),lim=(nv?nv.getBoundingClientRect().top:innerHeight)-8;
