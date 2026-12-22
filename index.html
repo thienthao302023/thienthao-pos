@@ -570,7 +570,29 @@ const loadLib=()=>loadScript(()=>window.Html5Qrcode,'https://cdnjs.cloudflare.co
 const GRP=[['don','Đơn hàng',[['hd','Hóa đơn'],['cho','Chờ xử lý'],['gan','Đã bán']]],['bao','Báo cáo',[['loi','Lợi nhuận'],['top','Bán chạy'],['no','Công nợ'],['ncc','Nợ NCC']]],['cfg','Hệ thống',[['kho','Kho'],['gdt','Giá đề xuất'],['thieu','Cần sửa'],['log','Nhật ký'],['du','Dữ liệu'],['cd','Cài đặt']]]];
 const SUB=GRP.flatMap(g=>g[2]),grpOf=k=>(GRP.find(g=>g[2].some(x=>x[0]===k))||GRP[0]);
 /* Thanh dưới: Hàng · Giỏ · Đơn hàng (Hóa đơn, Chờ xử lý, Đã bán) · Báo cáo (Lợi nhuận, Bán chạy, Công nợ, Nợ NCC). Nút bánh răng trên đầu: Hệ thống (Kho, Nhật ký, Dữ liệu, Cài đặt) */
-const tabOf=k=>grpOf(k)[0],inSub=()=>['don','bao','cfg'].includes(ui.tab);
+const tabOf=k=>grpOf(k)[0];
+/* (22/12/2026) Cây tab: mỗi mục {id,p,o} (p = mục cha, null = thanh dưới cùng; o = thứ tự trong cùng cha). Mặc định dựng từ GRP; lưu localStorage tt_tabs.<email> (theo tài khoản, từng máy). Mục có con: bấm mở con đầu tiên (lặp nếu còn sâu hơn). Giữ nguyên id/view cũ; 'hang.l'/'hang.g' = 2 tab con Hàng | Giá đề xuất. */
+const TNM={hang:'Hàng',gio:'Giỏ','hang.l':'Hàng','hang.g':'Giá đề xuất'};
+const tName=id=>TNM[id]||(GRP.find(g=>g[0]===id)||[])[1]||(GRP.flatMap(g=>g[2]).find(x=>x[0]===id)||[])[1]||id;
+const tView=id=>id==='hang.l'?'hang':id==='hang.g'?'gdt':id;
+const tDef=()=>{const L=[],a=(id,p,o)=>L.push({id,p,o});a('hang',null,0);a('hang.l','hang',0);a('hang.g','hang',1);a('gio',null,1);GRP.forEach((g,i)=>{a(g[0],null,2+i);g[2].forEach((x,j)=>a(x[0],g[0],j))});return L};
+const tNorm=L=>{const g=new Map();for(const x of L){const k=x.p||'';(g.get(k)||g.set(k,[]).get(k)).push(x)}for(const a of g.values()){a.sort((x,y)=>x.o-y.o);a.forEach((x,i)=>x.o=i)}return L};
+const tFix=a=>{if(!Array.isArray(a))return null;const D=tDef(),ids=new Set(D.map(x=>x.id)),m=new Map();for(const x of a)if(x&&ids.has(x.id)&&!m.has(x.id))m.set(x.id,{id:x.id,p:x.p&&ids.has(x.p)&&x.p!==x.id?x.p:null,o:+x.o||0});
+ for(const d of D)if(!m.has(d.id))m.set(d.id,{id:d.id,p:m.has(d.p)?d.p:null,o:1e6+d.o});
+ for(const x of m.values()){const s=new Set([x.id]);let c=x;while(c.p){if(s.has(c.p)){x.p=null;break}s.add(c.p);c=m.get(c.p)}}
+ return tNorm([...m.values()])};
+let TCK=null,TCV=null;
+const tAll=()=>{const e=ui.email||'';if(TCK!==e){TCK=e;TCV=null;try{TCV=tFix(JSON.parse(localStorage.getItem('tt_tabs.'+e)||'null'))}catch(x){}}return TCV||(TCV=tNorm(tDef()))};
+const tKids=p=>tAll().filter(x=>x.p===(p||null)).sort((a,b)=>a.o-b.o),tGet=id=>tAll().find(x=>x.id===id);
+const tFirst=id=>{let k=tKids(id);while(k.length){id=k[0].id;k=tKids(id)}return id};
+const tPath=id=>{const r=[];let x=tGet(id);while(x){r.unshift(x.id);x=x.p&&tGet(x.p)}return r};
+const tDesc=id=>tKids(id).flatMap(k=>[k.id,...tDesc(k.id)]);
+const tNodeOfView=v=>{const L=tAll().slice().sort((a,b)=>a.o-b.o);return (L.find(x=>tView(x.id)===v&&!tKids(x.id).length)||L.find(x=>tView(x.id)===v)||{}).id};
+const tSel=()=>{const s=tFirst(ui.sel&&tGet(ui.sel)?ui.sel:'hang');ui.sel=s;return s};
+function tSync(){const s=tSel(),r=tPath(s)[0],v=tView(s);ui.vk=v;ui.tab=['hang','gio','don','bao','cfg'].includes(r)?r:v;ui.hv=r==='hang'&&v==='gdt'?'gdt':'';if(GRP.some(g=>g[2].some(x=>x[0]===v)))ui.sub=v}
+function tSave(L){TCV=tNorm(L);try{localStorage.setItem('tt_tabs.'+(ui.email||''),JSON.stringify(TCV))}catch(e){}}
+const tBd=id=>{const k=tKids(id);if(k.length){let c=0,r=0;for(const x of k){const b=tBd(x.id);c+=b[0];if(b[0]&&b[1])r=1}return [c,r]}const v=tView(id),pc=S.inv.filter(i=>i.status==='pending').length;return v==='gio'?[cartCount(),0]:v==='cho'?[pc,0]:v==='ncc'?[nccOver(),1]:v==='thieu'?[gbCnt(),0]:[0,0]};
+const tBdH=id=>{const b=tBd(id);return b[0]?`<i${b[1]?' style="background:var(--bad)"':''}>${b[0]}</i>`:''};
 const S={items:[],carts:[],inv:[],log:[],cfg:{}},OV={},INV={},NS=new Map();let IDX=new Map();
 const ui={tab:'hang',sub:'hd',q:'',lim:60,cart:null,lm:'day',d1:dk(Date.now()),d2:dk(Date.now()),mo:dk(Date.now()).slice(0,7),ino:'',tm:'week',ready:false,cd:null,days:1000000,eye:false,ad:null,sk:{},mv:null};
 let DB=null,dirty=false,raf=0,rt=0,it=0,unI=null;
@@ -588,8 +610,8 @@ if(SET.skin&&!SKINS.some(x=>x.k===SET.skin)){SET.skin='';saveSet()}
 function applySet(){const r=document.documentElement,sk=SKINS.find(x=>x.k===SET.skin);if(sk){r.dataset.skin=sk.k;r.dataset.theme=sk.m;if(sk.g)r.dataset.glass='1';else delete r.dataset.glass}else{delete r.dataset.skin;delete r.dataset.glass;if(SET.theme==='auto')delete r.dataset.theme;else r.dataset.theme=SET.theme}r.style.zoom=SET.zoom/100;{const ft=FONTS.find(x=>x.k===SET.font)||FONTS[0];loadFont(ft);r.style.setProperty('--ff',ft.f)}
  const dk=sk?sk.m==='dark':SET.theme==='dark'||(SET.theme==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches),m=document.querySelector('meta[name=theme-color]');if(m)m.content=dk?'#1c1f24':'#22262b'}
 applySet();
-if(!sessionStorage.getItem('tt_tab')){if(SET.start==='gio')ui.tab='gio';else if(SET.start==='hd'){ui.tab='don';ui.sub='hd'}}
-try{const v=JSON.parse(sessionStorage.getItem('tt_tab')||'{}');if(v.tab==='ncc'){v.tab='bao';v.sub='ncc'}if(['hang','gio','don','bao','cfg'].includes(v.tab))ui.tab=v.tab;if(SUB.some(x=>x[0]===v.sub))ui.sub=v.sub;if(v.hv==='gdt')ui.hv='gdt';if(inSub()&&tabOf(ui.sub)!==ui.tab)ui.sub=GRP.find(g=>g[0]===ui.tab)[2][0][0]}catch(e){}
+ui.ps=null;try{ui.ps=(JSON.parse(sessionStorage.getItem('tt_tab')||'{}')).sel||null}catch(e){}
+if(!ui.ps)ui.ps=SET.start==='gio'?'gio':SET.start==='hd'?'hd':'hang';
 const wer=e=>toast('Lỗi ghi dữ liệu'+(e&&e.code?' ('+e.code+')':''));
 function sched(){cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{const a=document.activeElement;if(a&&$('#main').contains(a)&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)){if(a.id==='q')renderList();else dirty=true;return}render()})}
 
@@ -955,15 +977,22 @@ const privKey=k=>locks().includes(k)?(SUB.some(x=>x[0]===k)?tabOf(k):k):null;
 ui.unl={};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&Object.keys(ui.unl).length){ui.unl={};render()}});
 function render(){
- $('#nav').innerHTML=NAV.map(([k,ic,n])=>`<button class="${ui.tab===k?'on':''}" data-act="tab" data-v="${k}"><span>${ic}</span>${n}${k==='gio'&&S.carts.length?`<i>${cartCount()}</i>`:k==='don'&&S.inv.some(i=>i.status==='pending')?`<i>${S.inv.filter(i=>i.status==='pending').length}</i>`:k==='bao'&&nccOver()?`<i style="background:var(--bad)">${nccOver()}</i>`:k==='cfg'&&gbCnt()?`<i>${gbCnt()}</i>`:''}</button>`).join('');
- const pc=S.inv.filter(i=>i.status==='pending').length,bd=k=>k==='cho'&&pc?`<i>${pc}</i>`:k==='ncc'&&nccOver()?`<i style="background:var(--bad)">${nccOver()}</i>`:k==='thieu'&&gbCnt()?`<i>${gbCnt()}</i>`:'',pills=(g,ac='sub',cur=ui.sub)=>`<div class="pl">${g[2].map(([k,n])=>`<button class="tab ${cur===k?'on':''}" data-act="${ac}" data-v="${k}">${n}${bd(k)}</button>`).join('')}</div>`;
- /* (19/12/2026) Tab Hàng có 2 tab con: Hàng | Giá đề xuất (ui.hv, dùng chung gdtRows) */
- $('#sub').innerHTML=ui.tab==='hang'?pills(['hang','',[['','Hàng'],['gdt','Giá đề xuất']]],'hv',ui.hv||''):inSub()?(ui.tab==='cfg'?`<div class="ctl">${ico(IC.gear)} Hệ thống</div>`:'')+pills(GRP.find(g=>g[0]===ui.tab)):'';
- const gb=$('#gear');if(gb)gb.classList.toggle('on',ui.tab==='cfg');
- const vk=ui.tab==='hang'?lk():inSub()?ui.sub:ui.tab,pk=privKey(vk);if(pk!==ui.curLock){ui.unl={};ui.curLock=pk}
- $('#main').innerHTML=pk&&!ui.unl[pk]?`<div class="lockc" data-act="unlock" data-v="${pk}">${ico(IC.lock)}<b>Nội dung riêng tư</b><small>Bấm để xem</small></div>`:V[vk]();dirty=false;
- try{sessionStorage.setItem('tt_tab',JSON.stringify({tab:ui.tab,sub:ui.sub,hv:ui.hv||''}))}catch(e){}}
-const lk=()=>ui.tab==='hang'?(ui.hv||'hang'):ui.sub;
+ if(!ui.sel&&ui.ps)ui.sel=ui.ps;tSync();
+ const P=tPath(ui.sel);
+ $('#nav').innerHTML=tKids(null).filter(n=>n.id!=='cfg').map(n=>{const ic=(NAV.find(x=>x[0]===n.id)||[])[1]||ico('M4 6h16M4 12h16M4 18h16');return `<button class="${P[0]===n.id?'on':''}" data-act="tab" data-v="${n.id}"><span>${ic}</span>${esc(tName(n.id))}${tBdH(n.id)}</button>`}).join('');
+ /* Mỗi cấp có thanh tab riêng, xếp theo thứ tự; mục đang chọn sáng */
+ $('#sub').innerHTML=(P[0]==='cfg'?`<div class="ctl">${ico(IC.gear)} Hệ thống</div>`:'')+P.slice(0,-1).map((id,i)=>`<div class="pl"${i?' style="margin-top:6px"':''}>${tKids(id).map(n=>`<button class="tab ${n.id===P[i+1]?'on':''}" data-act="nav" data-v="${n.id}">${esc(tName(n.id))}${tBdH(n.id)}</button>`).join('')}</div>`).join('');
+ const gb=$('#gear');if(gb)gb.classList.toggle('on',P.includes('cfg'));
+ const vk=ui.vk,pk=privKey(vk);if(pk!==ui.curLock){ui.unl={};ui.curLock=pk}
+ $('#main').innerHTML=pk&&!ui.unl[pk]?`<div class="lockc" data-act="unlock" data-v="${pk}">${ico(IC.lock)}<b>Nội dung riêng tư</b><small>Bấm để xem</small></div>`:V[vk]?V[vk]():empty('Mục này chưa có nội dung');dirty=false;
+ try{sessionStorage.setItem('tt_tab',JSON.stringify({sel:ui.sel}))}catch(e){}}
+const lk=()=>ui.vk||'hang';
+/* (22/12/2026) Cài đặt → Sắp xếp tab: danh sách cây thụt lề 16px/cấp, thu gọn nhánh (ui.tcx), ↑↓ đổi chỗ với tab anh em (con cháu đi theo), chọn "Thuộc mục cha" (ẩn chính nó + con cháu) */
+const tabsCard=()=>{const row=(n,d,i,len)=>{const k=tKids(n.id).length,cl=ui.tcx&&ui.tcx[n.id],ex=new Set([n.id,'cd',...tDesc(n.id)]),
+  opt=[`<option value=""${n.p?'':' selected'}>Thanh dưới cùng</option>`,...tAll().filter(x=>!ex.has(x.id)).map(x=>`<option value="${x.id}"${n.p===x.id?' selected':''}>${esc(tPath(x.id).map(tName).join(' › '))}</option>`)].join('');
+  return `<div style="margin-left:${d*16}px;border-top:1px solid var(--bd);padding:6px 0"><div style="display:flex;align-items:center;gap:4px">${k?`<button class="btn sm" data-act="tcx" data-v="${n.id}" aria-label="${cl?'Mở rộng':'Thu gọn'} ${esc(tName(n.id))}">${io(cl?IC.chR:IC.chD)}</button>`:'<span style="width:34px;flex:none"></span>'}<b style="flex:1;min-width:0">${esc(tName(n.id))}</b><button class="btn sm" data-act="tmv" data-v="${n.id},-1" aria-label="Lên"${i?'':' disabled'}>${io(IC.arU)}</button><button class="btn sm" data-act="tmv" data-v="${n.id},1" aria-label="Xuống"${i<len-1?'':' disabled'}>${io(IC.dn)}</button></div><div style="display:flex;align-items:center;gap:6px;margin:4px 0 0 38px"><label class="mu" style="flex:none">Thuộc mục cha</label><select data-tp="${n.id}" aria-label="Thuộc mục cha: ${esc(tName(n.id))}" style="flex:1;min-width:0">${opt}</select></div></div>`},
+  rec=(p,d)=>{const K=tKids(p);return K.map((n,i)=>row(n,d,i,K.length)+(ui.tcx&&ui.tcx[n.id]?'':rec(n.id,d+1))).join('')};
+ return `<div class="card" style="padding:12px;margin-bottom:8px"><b style="font-size:15px">${ii(IC.hist)}Sắp xếp tab</b><div class="mu" style="margin:3px 0 6px">Tab có mục con: bấm vào sẽ mở mục con đầu tiên. Chỉ áp dụng cho tài khoản này trên máy này.</div>${rec(null,0)}<div class="ac"><button class="btn" data-act="trs">Khôi phục mặc định</button></div></div>`};
 /* Đo chiều cao thanh trên cùng để thanh tìm kiếm kho dính ngay bên dưới */
 (()=>{const t=document.getElementById('top');if(!t)return;const f=()=>document.documentElement.style.setProperty('--toph',t.offsetHeight+'px');f();try{new ResizeObserver(f).observe(t)}catch(e){addEventListener('resize',f)}})();
 function renderList(){const l=$('#list');if(l)l.innerHTML=L[lk()]()}
@@ -1066,6 +1095,7 @@ cd(){const ch=(k,v,t)=>`<button class="btn chip ${String(SET[k])===String(v)?'on
  +(SET.skin?'':sec(ii(IC.half)+'Sáng / Tối','Dùng cho kiểu Mặc định',ch('theme','auto','Tự động theo máy')+ch('theme','light',ii(IC.sun)+'Sáng')+ch('theme','dark',ii(IC.moon)+'Tối')))
  +sec(ii(IC.font)+'Phông chữ','',(FONTS.forEach(loadFont),FONTS.map(x=>ch('font',x.k,`<span style="font-family:${x.f}">${x.n}</span>`)).join('')))
  +sec(ii(IC.font)+'Cỡ chữ','',ch('zoom',90,'Nhỏ')+ch('zoom',100,'Vừa')+ch('zoom',115,'Lớn')+ch('zoom',130,'Rất lớn'))
+ +tabsCard()
  +sec(ii(IC.door)+'Mở app vào','Tab hiện ra mỗi khi mở app',ch('start','hang','Hàng')+ch('start','gio','Giỏ')+ch('start','hd','Hóa đơn'))
  +(()=>{const L=locks(),cb=(k,n)=>`<label class="btn chip${L.includes(k)?' on':''}" style="cursor:pointer"><input type="checkbox" data-lk="${k}"${L.includes(k)?' checked':''} hidden>${ii(L.includes(k)?IC.check:'M5 5h14v14H5z')}${n}</label>`,
   gr=[['','',[['hang','Hàng'],['gio','Giỏ']]],...GRP];
@@ -1173,8 +1203,11 @@ A.logout=async()=>{closeM();const st=$('#st');if(st)st.textContent='Đang thoát
  try{await Promise.race([sb.auth.signOut({scope:'local'}),new Promise(r=>setTimeout(r,3000))])}catch(e){}
  try{Object.keys(localStorage).filter(k=>/^sb-.*-auth-token/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}location.reload()};
 /* Bấm tab chính luôn vào tab con đầu tiên (chủ tiệm yêu cầu 16/12/2026): Đơn hàng → Hóa đơn, Báo cáo → Lợi nhuận, Hệ thống → Kho */
-A.hv=v=>{if((ui.hv||'')===v)return;ui.hv=v;ui.q='';ui.lim=60;render();scrollTo(0,0)};
-A.tab=v=>{if(v==='hang')ui.hv='';ui.ncs=null;ui.hc=null;ui.hf='';const g=GRP.find(x=>x[0]===v);if(g){ui.sub=g[2][0][0];ui.gs[v]=ui.sub;ui.cc=null}ui.tab=v;ui.nc=null;ui.q='';ui.lim=60;render();scrollTo(0,0)};
+A.tcx=v=>{ui.tcx=ui.tcx||{};ui.tcx[v]=!ui.tcx[v];render()};
+A.tmv=v=>{const [id,d]=v.split(','),n=tGet(id);if(!n)return;const L=tAll().map(x=>({...x})),S2=L.filter(x=>x.p===n.p).sort((a,b)=>a.o-b.o),i=S2.findIndex(x=>x.id===id),j=i+ +d;if(i<0||j<0||j>=S2.length)return;const t=S2[i].o;S2[i].o=S2[j].o;S2[j].o=t;tSave(L);render()};
+A.trs=async()=>{if(!await askOk('Khôi phục sắp xếp tab mặc định?','Mọi tab về vị trí ban đầu.','Khôi phục'))return;try{localStorage.removeItem('tt_tabs.'+(ui.email||''))}catch(e){}TCV=tNorm(tDef());ui.tcx=null;ui.sel=null;ui.ps='cd';render()};
+A.tab=v=>{ui.ncs=null;ui.hc=null;ui.hf='';ui.sel=tFirst(tGet(v)?v:'hang');ui.nc=null;ui.cc=null;ui.q='';ui.lim=60;tSync();render();scrollTo(0,0)};
+A.nav=v=>{if(ui.sel===tFirst(v)&&!ui.nc&&!ui.cc&&!ui.ncs&&!ui.hc)return;A.tab(v);const m=$('#main');m.classList.remove('fin');void m.offsetWidth;m.classList.add('fin')};
 /* Nhóm đơn để gộp: 'du' = khách trả đúng bằng tiền hóa đơn; 'no' = mọi đơn còn lại (thiếu, dư, nợ, chỉ trả tiền…) */
 /* Nhật ký gộp đơn: ghi rõ từng đơn (ngày giờ, tiền đơn, khách trả) và kết quả sau gộp – dựng từ e.snaps nên cả nhật ký cũ cũng hiện đủ (chủ tiệm yêu cầu 16/12/2026) */
 const mrgLines=sn=>{const tg=sn[0],tt=sum(sn,i=>i.total||0),pd=sum(sn,i=>i.paid||0);return {n:sn.length,items:sn.map(i=>`Đơn ${dt(i.ts)}: ${money(i.total||0)}${i.paid?' · khách trả '+money(i.paid):''}${i.note?' · '+i.note:''}`),after:`Sau gộp: ${money(tt)}${pd?' · khách trả '+money(pd):''}`,keep:`giữ lại đơn ${dt(tg.ts)}`}};
@@ -1293,7 +1326,7 @@ A.ksok=async()=>{if(ui.cd!=='ks'){ui.cd='ks';return A.ksgo()}ui.cd=null;const k=
   ui.ksBk=null;closeM();A.sub('no');toast('Đã kết sổ năm '+y)
  }catch(e){closeM();M(`<h3>Kết sổ chưa xong</h3><p>Lỗi: ${esc(e&&e.message||'?')}</p><p>Một phần hóa đơn có thể đã bị xóa. Hãy dùng nút <b>Khôi phục từ file</b> với file <b>${esc(ui.ksBk)}</b> để đưa dữ liệu về như trước khi kết sổ, rồi thử lại.</p><div class="ac"><button class="btn" data-act="close">Đóng</button></div>`)}};
 A.grp=k=>{const g=GRP.find(x=>x[0]===k);if(g)A.sub(g[2][0][0])};
-A.sub=v=>{const tb=tabOf(v);if(ui.sub===v&&ui.tab===tb&&!ui.nc&&!ui.cc&&!ui.ncs&&!ui.hc)return;ui.ncs=null;ui.hc=null;ui.hf='';ui.gs[tb]=v;ui.tab=tb;ui.sub=v;ui.nc=null;ui.cc=null;ui.q='';ui.lim=60;render();scrollTo(0,0);const m=$('#main');m.classList.remove('fin');void m.offsetWidth;m.classList.add('fin')};
+A.sub=v=>{const n=tNodeOfView(v);if(n)A.nav(n)};
 A.lmore=()=>{ui.lim+=60;renderList()};
 A.kf=v=>{ui.kf=v||'';ui.ked='';ui.lim=60;renderList()};A.ked=v=>{ui.ked=v||'';ui.lim=60;renderList()};
 A.logopen=id=>{const e=S.log.find(x=>x.id===id);if(!e)return;if(e.k==='ncc'){A.sub('ncc');ui.ncs=e.ref;render();return}e.k==='inv'?A.inv(e.ref):A.view(e.ref)};
@@ -1531,7 +1564,7 @@ A.rmline=v=>{const c=curCart();if(!c||!armDel('rmline:'+v,render))return;upCart(
 A.order=()=>{const c=curCart();if(!c||!c.lines.length)return toast('Giỏ trống');
  const cust=tcName(c.cust)||'Khách lẻ',lines=c.lines.map(l=>({code:l.code,name:l.name,cost:l.cost,price:l.price,qty:l.qty,at:Date.now()})),total=sum(lines,l=>l.price*l.qty),profit=sum(lines,lineProfit),
   paid=c.pm==='full'?total:c.pm==='all'?total+Math.max(0,bal(cust)):c.pm==='custom'?Math.min(num(c.paid),total):0,ts=Date.now(),no=newNo(ts);
- putInv({id:no,no,ts,cust,lines,total,profit,paid,status:'pending',note:(c.note||'').trim(),hist:[H(['Tạo đơn'])]});logAct({k:'inv',ref:no,name:cust,ch:[`Tạo đơn ${money(total)}`]});rmCart(c.id);ui.cart=null;ui.tab='don';ui.sub='cho';ui.cc=null;render();A.inv(no);toast('Đã lên đơn '+no)};
+ putInv({id:no,no,ts,cust,lines,total,profit,paid,status:'pending',note:(c.note||'').trim(),hist:[H(['Tạo đơn'])]});logAct({k:'inv',ref:no,name:cust,ch:[`Tạo đơn ${money(total)}`]});rmCart(c.id);ui.cart=null;ui.sel=tNodeOfView('cho')||ui.sel;ui.cc=null;tSync();render();A.inv(no);toast('Đã lên đơn '+no)};
 /* Tách giỏ (chủ tiệm yêu cầu 17/12/2026): chọn sản phẩm + số lượng trong giỏ đang mở, chuyển sang giỏ khác / giỏ mới / hóa đơn chờ gửi.
    Dòng tách hết thì bỏ khỏi giỏ; trùng mã+tên+giá ở nơi nhận thì cộng SL; giỏ trống sau khi tách thì xóa giỏ. ui.cs={id,sig,s:Map(dòng→SL)}, ui.csTo: ''=giỏ mới, 'c:<giỏ>', 'i:<đơn>' */
 const csSig=c=>JSON.stringify(c.lines.map(l=>[l.code,l.name,l.price,l.qty]));
@@ -2486,6 +2519,7 @@ document.addEventListener('input',e=>{const t=e.target,id=t.id;
  else if(/^f_/.test(id))A.fdirty();
  if(isCI(t))showCl(t,false)});
 document.addEventListener('change',e=>{const t=e.target,d=t.dataset||{},c=curCart();
+ if(d.tp){const n=tGet(d.tp),np=t.value||null;if(n&&n.p!==np&&!(np&&(np===n.id||tDesc(n.id).includes(np)))){const L=tAll().map(x=>({...x}));const x=L.find(y=>y.id===n.id);x.p=np;x.o=1e6;tSave(L)}render();return}   // Cài đặt → Sắp xếp tab
  if(d.lk){const L=new Set(locks());t.checked?L.add(d.lk):L.delete(d.lk);SET.lock=[...L];saveSet();const pk=privKey('cd');ui.unl=pk?{[pk]:true}:{};ui.curLock=pk;render();return}   // Cài đặt → Tab cần bảo mật
  if(d.pp&&INV[d.pp]){const v=Math.max(0,num(t.value)),c=dv(d.pp);if(c&&c.paid!==v)setPaid(d.pp,v)}   // đã ghi khi gõ (payLive) → không vẽ lại, để nút vừa bấm (Lưu, +, −) không bị mất
  else if(d.rn!=null&&ui.rn){ui.rn.touched.add(d.rn);t.checked?ui.rn.off.delete(d.rn):ui.rn.off.add(d.rn);rnPrev()}
@@ -2652,17 +2686,18 @@ A.ncdele=()=>{const f=ui.ncf;if(!f||!f.id)return;const e=(ui.ncE[ui.ncs]||[]).fi
 A.ncdeleok=()=>{const f=ui.ncf,cid=ui.ncs,es=ui.ncE[cid];if(!f||!es)return;{const e=es.find(x=>x.id===f.id),cn=(S.ncc.find(x=>x.id===cid)||{}).name||'';if(e)logAct({k:'ncc',ref:cid,name:'Nợ NCC · '+cn,ch:[`Xóa ghi chép: ${e.k==='lay'?'Lấy hàng':'Trả tiền'} ${money(e.amt)} (${ncDay(e.d)})${e.note?' · '+e.note:''}`]})}if(DB)DB.collection('nccg').doc(f.id).delete().catch(wer);ncCommit(cid,es.filter(x=>x.id!==f.id));ui.ncf=null;closeM();render();toast('Đã xóa')};
 
 /* Màn hình chính: vuốt để chuyển tab (Hàng → Giỏ → các tab Hệ thống) */
-const SEQ=[['hang'],['gio'],...SUB.filter(s=>tabOf(s[0])!=='cfg').map(s=>[tabOf(s[0]),s[0]])],SEQ2=SUB.filter(s=>tabOf(s[0])==='cfg').map(s=>['cfg',s[0]]);
+const swLeaves=(id,skip)=>{const k=tKids(id);return k.length?k.flatMap(x=>x.id===skip?[]:swLeaves(x.id,skip)):[id]};
 onSwipe($('#main'),dir=>{if(!$('#modal').hidden)return;
- const Q=ui.tab==='cfg'?SEQ2:SEQ,k=Q.findIndex(p=>p[0]===ui.tab&&(!p[1]||p[1]===ui.sub)),p=Q[k+dir];if(k<0||!p)return;
- ui.tab=p[0];if(p[1])ui.sub=p[1];ui.q='';ui.lim=60;render();scrollTo(0,0);slide($('#main'),dir)});
+ const P=tPath(tSel()),C=P.includes('cfg'),Q=C?swLeaves('cfg'):tKids(null).filter(x=>x.id!=='cfg').flatMap(x=>x.id==='hang'?[tFirst('hang')]:swLeaves(x.id,'cfg')),
+ k=Q.indexOf(P[0]==='hang'&&!C?tFirst('hang'):tSel()),p=Q[k+dir];if(k<0||!p)return;
+ ui.sel=p;ui.q='';ui.lim=60;tSync();render();scrollTo(0,0);slide($('#main'),dir)});
 
 /* Nút / cử chỉ Quay lại: lùi theo cấp.
    - Đang mở bảng: bảng có nút "Quay lại" (vd In bill → đơn) thì về bảng trước, không thì đóng bảng.
    - Đang ở mục con không phải mục đầu (vd Chờ xử lý) → về mục đầu của tab đó (Hóa đơn).
    - Đang ở tab khác Hàng → về tab Hàng.
    - Ở tab Hàng: xóa ô tìm kiếm (nếu có) → báo "Bấm quay lại lần nữa để thoát" → bấm tiếp trong 2 giây mới thoát. */
-function navGo(t,sb){ui.ncs=null;ui.hc=null;ui.hf='';ui.tab=t;if(sb){ui.sub=sb;ui.gs[t]=sb}ui.nc=null;ui.cc=null;ui.q='';ui.lim=60;render();scrollTo(0,0)}
+function navGo(t,sb){A.tab(sb&&tNodeOfView(sb)||t)}
 (()=>{const m=$('#modal');let pushed=false,skip=false,lastBack=0;
  /* Một bước quay lại. Trả về false khi nên thoát app (bấm lần 2 trong 2 giây ở tab Hàng). */
  const step=()=>{
@@ -2670,9 +2705,9 @@ function navGo(t,sb){ui.ncs=null;ui.hc=null;ui.hf='';ui.tab=t;if(sb){ui.sub=sb;u
   if(!m.hidden){const q=[...m.querySelectorAll('.btn[data-act]')].find(b=>b.dataset.act!=='close'&&/^Quay lại/.test(b.textContent.trim()));if(q)q.click();else A.close();return true}
   if(ui.tab==='bao'&&ui.sub==='ncc'&&ui.ncs){ui.ncs=null;render();scrollTo(0,0);return true}
   if(ui.hc){ui.hc=null;render();scrollTo(0,0);return true}
-  const g=GRP.find(x=>x[0]===ui.tab),f=g&&g[2][0][0];
-  if(g&&ui.sub!==f){navGo(ui.tab,f);return true}
-  if(ui.tab!=='hang'){navGo('hang');return true}
+  const r=tPath(tSel())[0];
+  if(r!=='hang'&&tKids(r).length&&tSel()!==tFirst(r)){navGo(r);return true}
+  if(r!=='hang'){navGo('hang');return true}
   if(ui.q){ui.q='';ui.lim=60;render();return true}
   if(Date.now()-lastBack<2000)return false;
   lastBack=Date.now();toast('Bấm quay lại lần nữa để thoát');return true};
