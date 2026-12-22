@@ -619,7 +619,7 @@ let DB=null,dirty=false,raf=0,rt=0,it=0,unI=null;
 const FONTS=[{k:'',n:'Be Vietnam Pro',f:"'Be Vietnam Pro'"},{k:'inter',n:'Inter',f:"'Inter'",g:'Inter:wght@400;500;600;700'},{k:'cousine',n:'Chữ đều nét (Cousine)',f:"'Cousine',monospace",g:'Cousine:wght@400;700'},{k:'consolas',n:'Consolas',f:"Consolas,'Cousine',monospace",g:'Cousine:wght@400;700'},{k:'incons',n:'Inconsolata',f:"'Inconsolata',monospace",g:'Inconsolata:wght@400;700'}];
 function loadFont(ft){if(!ft.g||document.getElementById('gf_'+ft.k))return;const l=document.createElement('link');l.id='gf_'+ft.k;l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+ft.g+'&display=swap';document.head.appendChild(l)}
 const SKINS=[{k:'g1',n:'Kính xanh đêm',m:'dark',b:'#0b1020',c:'rgba(255,255,255,.07)',a:'#60a5fa',g:true,bl:'#3b82f6'},{k:'g4',n:'Kính tím hồng',m:'dark',b:'#0d0d12',c:'rgba(255,255,255,.07)',a:'#c084fc',g:true,bl:'#a855f7'},{k:'dm',n:'Tối dịu',m:'dark',b:'#17191d',c:'rgba(255,255,255,.055)',a:'#ff8f8f',g:true,bl:''},{k:'xd',n:'Xanh dương sáng',m:'light',b:'#f4f6fb',c:'#ffffff',a:'#2f6fed',g:false,bl:''},{k:'navy',n:'Xanh navy',m:'dark',b:'#0e1628',c:'#16213a',a:'#38bdf8',g:false,bl:''},{k:'tpc',n:'Tương phản cao',m:'light',b:'#ffffff',c:'#ffffff',a:'#c8001e',g:false,bl:''},{k:'hcg',n:'Đen xanh lá',m:'dark',b:'#000000',c:'#0e0e0e',a:'#2ee86f',g:false,bl:''},{k:'hcb',n:'Đen xanh dương',m:'dark',b:'#000000',c:'#0b0f15',a:'#4db2ff',g:false,bl:''},{k:'hcr',n:'Đen đỏ',m:'dark',b:'#000000',c:'#120a0a',a:'#ff5468',g:false,bl:''},{k:'hcc',n:'Navy ngọc',m:'dark',b:'#00060f',c:'#071426',a:'#2de2e6',g:false,bl:''},{k:'cmd',n:'CMD tối',m:'dark',b:'#0c0c0c',c:'#0c0c0c',a:'#cccccc',g:false,bl:''},{k:'cmdl',n:'CMD sáng',m:'light',b:'#f2f2f2',c:'#f2f2f2',a:'#0c0c0c',g:false,bl:''}];
-const SET={theme:'auto',skin:'',font:'',zoom:100,priv:true,lock:null,start:'hang'};try{Object.assign(SET,JSON.parse(localStorage.getItem('tt_set')||'{}'))}catch(e){}
+const SET={theme:'auto',skin:'',font:'',zoom:100,priv:true,lock:null,start:'hang',gw:'r'};try{Object.assign(SET,JSON.parse(localStorage.getItem('tt_set')||'{}'))}catch(e){}
 const saveSet=()=>{try{localStorage.setItem('tt_set',JSON.stringify(SET))}catch(e){}};
 /* (17/12/2026) Máy đang lưu kiểu giao diện đã bị xóa → về Mặc định */
 if(SET.skin&&!SKINS.some(x=>x.k===SET.skin)){SET.skin='';saveSet()}
@@ -1122,6 +1122,7 @@ cd(){const ch=(k,v,t)=>`<button class="btn chip ${String(SET[k])===String(v)?'on
  +sec(ii(IC.font)+'Phông chữ','',(FONTS.forEach(loadFont),FONTS.map(x=>ch('font',x.k,`<span style="font-family:${x.f}">${x.n}</span>`)).join('')))
  +sec(ii(IC.font)+'Cỡ chữ','',ch('zoom',90,'Nhỏ')+ch('zoom',100,'Vừa')+ch('zoom',115,'Lớn')+ch('zoom',130,'Rất lớn'))
  +tabsCard()
+ +(APP?sec(ii(IC.rfr)+'Giá lấy từ wiki','Nút cập nhật cạnh Giá đề xuất sẽ ghi loại giá này',ch('gw','r','Giá lẻ')+ch('gw','C04','C04')+ch('gw','C03','C03')+ch('gw','C02','C02')+ch('gw','C01','C01')):'')
  +sec(ii(IC.door)+'Mở app vào','Tab hiện ra mỗi khi mở app',ch('start','hang','Hàng')+ch('start','gio','Giỏ')+ch('start','hd','Hóa đơn'))
 
  +accCard()+sesCard()
@@ -1983,16 +1984,17 @@ A.gdwk=async k=>{if(ui.gdwBusy||!sb)return;let code='',name='';
  const c=String(code||'').replace(/[^0-9a-z]/gi,'').toUpperCase();if(c.length<4||/^\d{12,}$/.test(c))return toast('Mã này không tra được trên wiki');
  ui.gdwBusy=1;toast('Đang lấy giá từ wiki…');
  try{const old=await gdx(code),r=await natv('wikiPrice',{codes:[c]}),x=(r.items||[])[0];
-  if(!x||x.s!=='ok'||!x.retail)return toast(x&&x.s==='nf'?'Không có trên wiki':'Không đọc được giá trên wiki');
-  if(old&&old.gia===x.retail)return toast('Giá đề xuất đã đúng: '+money(x.retail));
-  const row={ma:old?old.ma:c,ten:(old&&old.ten)||name||x.name||c,gia:x.retail,updated_at:new Date().toISOString()};
+  const gk=/^C0[1-4]$/.test(SET.gw)?SET.gw:'r',pv=gk==='r'?x&&x.retail:x&&x[gk],gl=gk==='r'?'giá lẻ':gk;
+  if(!x||x.s!=='ok'||!pv)return toast(x&&x.s==='nf'?'Không có trên wiki':'Không đọc được '+gl+' trên wiki');
+  if(old&&old.gia===pv)return toast('Giá đề xuất đã đúng: '+money(pv));
+  const row={ma:old?old.ma:c,ten:(old&&old.ten)||name||x.name||c,gia:pv,updated_at:new Date().toISOString()};
   const q=await sb.from('gia_de_xuat').upsert(row,{onConflict:'ma'});if(q.error)return toast('Không lưu được: '+q.error.message);
   const nr={...(old||{}),...row};GDX.set(String(code).trim().toUpperCase(),nr);GDX.set(c,nr);
-  logAct({k:'cfg',name:'Giá đề xuất '+row.ma,ch:['Giá đề xuất: '+(old&&old.gia?money(old.gia)+' → ':'')+money(x.retail)+' (lấy từ wiki)']});
+  logAct({k:'cfg',name:'Giá đề xuất '+row.ma,ch:['Giá đề xuất: '+(old&&old.gia?money(old.gia)+' → ':'')+money(pv)+' ('+gl+' từ wiki)']});
   const sp=k==='ad'?'ad_ga':k==='le'?'le_ga':'f_gda',e=$('#'+(k==='ad'?'ad_g':k==='le'?'le_g':'f_gdx'));
-  if(e){e.innerHTML='Giá đề xuất: <b>'+money(x.retail)+'</b><span id="'+sp+'"></span>'+gdwB(k);e.dataset.act='gdpk';e.dataset.v=k==='ad'?'ap':k==='le'?'le_p':'f_price'}
-  if(k==='ad'){ui.ad.gd=x.retail;apWarn()}else if(k==='le'){ui.leGd=x.retail;leCostShow()}else{ui.fgd=nr;fgdCmp()}
-  toast('Đã cập nhật giá đề xuất: '+money(x.retail))
+  if(e){e.innerHTML='Giá đề xuất: <b>'+money(pv)+'</b><span id="'+sp+'"></span>'+gdwB(k);e.dataset.act='gdpk';e.dataset.v=k==='ad'?'ap':k==='le'?'le_p':'f_price'}
+  if(k==='ad'){ui.ad.gd=pv;apWarn()}else if(k==='le'){ui.leGd=pv;leCostShow()}else{ui.fgd=nr;fgdCmp()}
+  toast('Đã cập nhật giá đề xuất ('+gl+'): '+money(pv))
  }catch(e){toast(/hủy/i.test(String(e&&e.message||e))?'Đã hủy':'Không lấy được giá: '+(e&&e.message||'cần cài bản app mới'))}finally{ui.gdwBusy=0}};
 A.gdpk=t=>{const e=$('#'+t),g=t==='ap'?ui.ad&&ui.ad.gd:t==='le_p'?ui.leGd:ui.fgd&&ui.fgd.gia;if(!e||!g)return;e.value=fmt(num(g));if(t==='ap')adCostShow();else if(t==='le_p')leCostShow();else psumSet()};
 let fgdT=0;
