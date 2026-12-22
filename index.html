@@ -2051,6 +2051,24 @@ A.wkchg=async()=>{if(!sb)return toast('Chưa kết nối');M(`<h3>Giá hãng đ�
     return `<div class="row"><div class="g"><b>${esc(x.ten||x.ma)}</b><small>Mã: ${esc(x.ma)} · ${WKL[x.f]||x.f} · ${dt(x.at)}</small>${x.hang!=='honda'&&n&&c&&x.f===gk?`<small>Giá file NCC ${money(n)} · wiki ${money(c)} · ${c>n?'wiki cao hơn':c<n?'wiki thấp hơn':'bằng nhau'}${c!==n?' '+money(Math.abs(c-n)):''}</small>`:''}</div><div class="p" style="color:${col};text-align:right">${up?'▲ tăng':'▼ giảm'} ${money(Math.abs(d))}<small style="display:block;font-weight:400;color:var(--mu)">${money(x.cu)} → ${money(x.moi)}</small></div></div>`}).join(''):'<div class="mu">Không có</div>')};
   ui.wkcD=draw;draw()}catch(x){const e=$('#wkc_b');if(e)e.textContent='Không tải được: '+(x&&x.message||x)}};
 A.wkcf=v=>{ui.wkcF=v;if(ui.wkcD)ui.wkcD()};
+/* (22/12/2026) So sánh giá (Hệ thống → Giá đề xuất → "So sánh giá hãng"): mỗi món hãng 1 khung: Web (giá lẻ + C04, từ bảng gia_wiki) và Của mình (giá bán, giá gốc). Giá bán so giá lẻ web; giá gốc so C04 (con mắt, mặc định ẩn giá gốc – quy tắc 6). Tải gia_wiki 1 lần/phiên (~1.000 dòng ~100 KB), hiện tối đa 40 dòng theo ô tìm + lọc hãng. */
+let WKC=null;const wkN=c=>String(c||'').replace(/[^0-9a-z]/gi,'').toUpperCase(),wkDf=(a,b,hi,lo)=>{const d=a-b;return d===0?`<span class="mu">bằng nhau</span>`:`<b style="color:${d>0?'var(--ok)':'var(--bad)'}">${d>0?hi:lo} ${money(Math.abs(d))}</b>`};
+A.wkcmp=async()=>{if(!sb)return toast('Chưa kết nối');ui.wkmF=ui.wkmF||'all';ui.wkmQ='';ui.wkmE=false;
+ M(`<h3>So sánh giá hãng</h3><div class="bar" style="margin:6px 0"><input id="wkm_q" type="search" placeholder="Tìm mã, tên hàng…" autocomplete="off"><button class="btn sm" id="wkm_e" data-act="wkme" aria-label="Hiện giá gốc">${io(IC.eye)}</button></div><div id="wkm_c" class="chips wrap" style="margin-bottom:6px"></div><div id="wkm_b" class="mu">Đang tải…</div><div class="ac"><button class="btn p" data-act="close">Đóng</button></div>`);
+ try{if(!WKC){const q=await sb.from('gia_wiki').select('ma,hang,r,c04,checked_at').limit(3000);if(q.error)throw q.error;WKC=q.data||[]}}catch(x){const e=$('#wkm_b');if(e)e.textContent='Không tải được: '+(x&&x.message||x);return}
+ const H={all:'Tất cả',honda:'Honda',yamaha:'Yamaha',suzuki:'Suzuki',sym:'SYM'},qe=$('#wkm_q');if(qe)qe.oninput=()=>{ui.wkmQ=qe.value;wkmDraw()};wkmDraw=()=>{const b=$('#wkm_b'),c=$('#wkm_c');if(!b)return;
+  c.innerHTML=Object.keys(H).map(k=>`<button class="btn chip ${ui.wkmF===k?'on':''}" data-act="wkmf" data-v="${k}">${H[k]}</button>`).join('');
+  const im=new Map();for(const i of S.items){const k=wkN(i.code);if(k&&!im.has(k))im.set(k,i)}
+  const p=phr(ui.wkmQ),E=ui.wkmE,l=[];for(const w of WKC){if(ui.wkmF!=='all'&&w.hang!==ui.wkmF)continue;const i=im.get(w.ma);if(!i)continue;if(p&&!hit(nrm((i.name||'')+' '+i.code),p))continue;l.push([i,w])}
+  if(!l.length){b.textContent=WKC.length?'Không có món nào':'Chưa có dữ liệu giá hãng. Bấm "Tra tất cả ngay" ở Cài đặt trên app Windows/Android';return}
+  b.className='';b.innerHTML=`<div class="mu" style="margin:0 2px 4px">${l.length>40?'40 món đầu / '+l.length:l.length+' món'}</div>`+l.slice(0,40).map(([i,w])=>{const pr=num(i.price),co=num(i.cost);
+   return `<div class="card" style="padding:10px;margin-bottom:6px"><b>${esc(i.name)}</b><div class="mu" style="font-size:12px">Mã: ${esc(i.code)}</div>
+<table class="vkv" style="width:100%;margin-top:4px"><tr><td class="mu">Web: giá lẻ</td><td style="text-align:right"><b>${w.r?money(w.r):'—'}</b></td></tr><tr><td class="mu">Web: C04</td><td style="text-align:right"><b>${w.c04?money(w.c04):'—'}</b></td></tr><tr><td class="mu">Giá bán của mình</td><td style="text-align:right"><b>${pr?money(pr):'—'}</b></td></tr>${E?`<tr><td class="mu">Giá gốc của mình</td><td style="text-align:right"><b>${co?money(co):'—'}</b></td></tr>`:''}</table>
+<div style="margin-top:4px;font-size:13px">${pr&&w.r?`Giá bán so với giá lẻ web: ${wkDf(pr,w.r,'cao hơn','thấp hơn')}`:''}${E&&co&&w.c04?`<br>Giá gốc so với C04: ${wkDf(co,w.c04,'cao hơn','thấp hơn')}`:''}</div></div>`}).join('')};
+ wkmDraw()};
+let wkmDraw=()=>{};
+A.wkmf=v=>{ui.wkmF=v;wkmDraw()};
+A.wkme=()=>{ui.wkmE=!ui.wkmE;const e=$('#wkm_e');if(e){e.innerHTML=io(ui.wkmE?IC.eyeOff:IC.eye);e.classList.toggle('on',ui.wkmE);e.setAttribute('aria-label',ui.wkmE?'Ẩn giá gốc':'Hiện giá gốc')}wkmDraw()};
 A.gdpk=t=>{const e=$('#'+t),g=t==='ap'?ui.ad&&ui.ad.gd:t==='le_p'?ui.leGd:ui.fgd&&ui.fgd.gia;if(!e||!g)return;e.value=fmt(num(g));if(t==='ap')adCostShow();else if(t==='le_p')leCostShow();else psumSet()};
 let fgdT=0;
 function fgdx(ms){clearTimeout(fgdT);const el=$('#f_code');if(!el)return;const code=el.value.trim();
@@ -2070,7 +2088,7 @@ const gdHas=c=>c&&scanItem(c)?' <span style="color:var(--ok);font-weight:700">(c
 const gdRow=r=>`<div class="row"><div class="g"><b>${r.ten?esc(r.ten):'<i class="mu">(chưa có tên)</i>'}</b><small>Mã: ${esc(r.ma)}${gdHas(r.ma)}${r.ma_tt?' · Mã thay thế: '+esc(r.ma_tt)+gdHas(r.ma_tt):''}</small></div><div class="p">${money(r.gia)}${gdArr(r.gia,(scanItem(r.ma)||scanItem(r.ma_tt)||{}).price)}</div></div>`;
 function gdtRows(){if(!sb)return empty('Chưa kết nối');const q=ui.q.trim(),re=()=>{if(lk()==='gdt'&&ui.q.trim()===q)renderList()};
  if(ui.gsc&&ui.gsc===q){const c=q.toUpperCase();if(ui.gse===c)return empty('Lỗi tải giá đề xuất');if(!GDX.has(c)){gdx(q).then(()=>{if(!GDX.has(c))ui.gse=c;re()});return empty('Đang tìm…')}const r=GDX.get(c);return r?gdRow(r):empty('Không có giá đề xuất cho mã '+esc(q))}
- const t=q.replace(/[%_,()"\\*:]/g,'_'),k=t.toLowerCase();if(t.length<2)return `<button class="btn" data-act="wkchg" style="width:100%;margin-bottom:8px">${ii(IC.hist)}Giá hãng đổi (30 ngày)</button>`;
+ const t=q.replace(/[%_,()"\\*:]/g,'_'),k=t.toLowerCase();if(t.length<2)return `<button class="btn" data-act="wkchg" style="width:100%;margin-bottom:6px">${ii(IC.hist)}Giá hãng đổi (30 ngày)</button><button class="btn" data-act="wkcmp" style="width:100%;margin-bottom:8px">${ii(IC.rfr)}So sánh giá hãng</button>`;
  if(!GDQ.has(k)){clearTimeout(gdqT);gdqT=setTimeout(async()=>{if(ui.q.trim()!==q)return;
    const c=t.replace(/[\s-]+/g,''),f=[`ma.ilike."%${t}%"`,`ma_tt.ilike."%${t}%"`,`ten.ilike."%${t}%"`];if(c&&c!==t)f.push(`ma.ilike."%${c}%"`,`ma_tt.ilike."%${c}%"`);
    try{const r=await sb.from('gia_de_xuat').select(GCOLS).or(f.join(',')).limit(20);if(r.error)throw r.error;const T=c.toUpperCase();
