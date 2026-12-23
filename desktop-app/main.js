@@ -92,6 +92,43 @@ var f=function(re){var m=t.match(re);return m?parseInt(m[1].replace(/\\./g,''),1
 o.r=f(/(\\d{1,3}(?:\\.\\d{3})+)\\s*\\u0111\\s*[\\u2014\\-\\u2013]\\s*gi\\u00e1 l\\u1ebb/i);
 ['C01','C02','C03','C04'].forEach(function(k){o[k]=f(new RegExp(k+'[\\\\s\\\\S]{0,40}?(\\\\d{1,3}(?:\\\\.\\\\d{3})+)\\\\s*\\u0111'))});
 if(!o.C01&&!o.C02&&!o.C03&&!o.C04)o.s='no';return JSON.stringify(o)}catch(e){return JSON.stringify({s:'er'})}})()`;
+/* Cập nhật app: tải file cài mới từ Releases của tiệm rồi chạy cài ngầm (/S, cài theo người dùng nên không hỏi quyền quản trị),
+   cài xong app tự mở lại. Chỉ nhận lệnh từ trang của tiệm, chỉ tải từ github.com/thienthao302023/thienthao-pos. */
+const UPD_URL = 'https://github.com/thienthao302023/thienthao-pos/releases/download/pc-app/ThienThao-POS-Setup.exe';
+function dl(url, dest, hops, prog) {
+  return new Promise((resolve, reject) => {
+    if (hops > 5) return reject(new Error('Chuyển hướng quá nhiều'));
+    const u = new URL(url);
+    if (u.protocol !== 'https:') return reject(new Error('Địa chỉ không an toàn'));
+    require('https').get(u, { headers: { 'User-Agent': 'ThienThaoPOS' } }, (r) => {
+      if (r.statusCode >= 300 && r.statusCode < 400 && r.headers.location) { r.resume(); return resolve(dl(new URL(r.headers.location, url).href, dest, hops + 1, prog)); }
+      if (r.statusCode !== 200) { r.resume(); return reject(new Error('Máy chủ trả lỗi ' + r.statusCode)); }
+      const tot = +r.headers['content-length'] || 0; let got = 0;
+      const f = fs.createWriteStream(dest);
+      r.on('data', (c) => { got += c.length; if (tot) prog(Math.round(got * 100 / tot)); });
+      r.pipe(f);
+      f.on('finish', () => f.close(() => resolve(got)));
+      f.on('error', reject); r.on('error', reject);
+    }).on('error', reject);
+  });
+}
+let updBusy = false;
+ipcMain.handle('tt-update', async (ev) => {
+  if (!fromSite(ev.senderFrame && ev.senderFrame.url)) throw new Error('Lệnh không đến từ trang của tiệm');
+  if (updBusy) throw new Error('Đang tải bản mới, đợi xong');
+  updBusy = true;
+  try {
+    const f = path.join(app.getPath('temp'), 'ThienThao-POS-Setup.exe');
+    try { fs.unlinkSync(f); } catch (e) {}
+    const n = await dl(UPD_URL, f, 0, (p) => { try { ev.sender.send('tt-upd-prog', p); } catch (e) {} });
+    if (n < 5e6) throw new Error('File tải về quá nhỏ (' + n + ' byte)');
+    log('update: tải xong ' + n + ' byte, chạy cài ngầm');
+    require('child_process').spawn(f, ['/S', '--force-run', '--updated'], { detached: true, stdio: 'ignore' }).unref();
+    setTimeout(() => app.quit(), 800);
+    return { ok: true };
+  } finally { updBusy = false; }
+});
+
 let wk = null, wkStop = false;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 ipcMain.handle('tt-wiki-cancel', (ev) => { if (!fromSite(ev.senderFrame && ev.senderFrame.url)) return; wkStop = true; });

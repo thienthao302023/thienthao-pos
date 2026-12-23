@@ -60,6 +60,7 @@ td.r,th.r{text-align:right}
 .hd .btn.gear svg{width:17px;height:17px}
 .hd .btn.gear.on{background:#fff;color:#1e2227;border-color:#fff}
 #sub .pl{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+@media(hover:hover) and (pointer:fine){#sub .pl{scrollbar-width:thin;scrollbar-color:#5b626b transparent;padding-bottom:4px}}
 #sub .pl .tab{flex:1}
 #sub:empty{display:none}
 .tab{flex:none;border:1px solid #5b626b;border-radius:16px;background:transparent;color:#e4e6e9;padding:5px 11px;font:inherit;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap}
@@ -748,6 +749,11 @@ const UNS='@thienthao.vn',toEm=v=>{v=String(v||'').trim().toLowerCase();return v
 const OWN=['thienthao302023@gmail.com'],isOwn=()=>OWN.includes(String(ui.email||'').toLowerCase());
 const accCard=()=>isOwn()?`<div class="card" style="padding:12px;margin-bottom:8px"><b style="font-size:15px">${ii(IC.lock)}Tài khoản đăng nhập</b><div class="mu" style="margin:3px 0 6px">Chủ tiệm xem danh sách tài khoản, tạo tài khoản nhân viên, đổi email đăng nhập, đổi mật khẩu.</div><div class="ac" style="margin:0"><button class="btn p" data-act="acc">Quản lý tài khoản</button></div></div>`:'';
 async function accCall(body){const r=await sb.functions.invoke('admin-users',{body});if(r.error){let m=r.error.message||'Lỗi';try{const j=await r.error.context.json();if(j&&j.error)m=j.error}catch(e){}if(/Failed to send|NetworkError|fetch/i.test(m))m='Không gọi được máy chủ (chưa cài hàm quản lý tài khoản hoặc mất mạng)';throw new Error(m)}if(r.data&&r.data.error)throw new Error(r.data.error);return r.data}
+/* (22/12/2026) Cài đặt: mọi thẻ thu gọn mặc định (chỉ hiện tiêu đề), bấm tiêu đề mở/đóng (ui.cdo theo tên thẻ); thẻ không bắt đầu bằng tiêu đề <b> (Sắp xếp tab có nút riêng, cảnh báo) giữ nguyên */
+const cfold=h=>{const t=document.createElement('div');t.innerHTML=h;[...t.children].forEach(c=>{const b=c.firstElementChild;if(!c.classList.contains('card')||!b||b.tagName!=='B')return;const k=b.textContent.trim(),op=!!(ui.cdo&&ui.cdo[k]);b.style.display='block';b.style.flex='1';
+ const hd=document.createElement('div');hd.className='cfh';hd.setAttribute('data-act','cdo');hd.setAttribute('data-v',k);hd.setAttribute('role','button');hd.setAttribute('aria-expanded',op?'true':'false');hd.style.cssText='display:flex;align-items:center;gap:8px;cursor:pointer';
+ const ar=document.createElement('span');ar.innerHTML=ii(IC.dn);ar.style.cssText='display:inline-flex;transition:transform .15s'+(op?';transform:rotate(180deg)':'');
+ c.removeChild(b);const rest=[...c.childNodes];rest.forEach(n=>c.removeChild(n));hd.appendChild(b);hd.appendChild(ar);c.appendChild(hd);if(op){const w=document.createElement('div');w.style.marginTop='6px';rest.forEach(n=>w.appendChild(n));c.appendChild(w)}});return t.innerHTML};
 let WKN='',WKHB=null,wkoOff=false;
 const wknCard=()=>{const L=SES.filter(x=>!x.kick&&/App máy tính/.test(x.name||'')).sort((x,y)=>(y.last||0)-(x.last||0)),b=(v,t,on)=>`<button class="btn chip ${on?'on':''}" data-act="wknset" data-v="${esc(v)}">${t}</button>`;
  return `<div class="card" style="padding:12px;margin-bottom:8px"><b style="font-size:15px">${ii(IC.rfr)}Tự tra giá hãng mỗi đêm</b><div class="mu" style="margin:3px 0 6px">Chọn máy Windows tự tra lúc 2 giờ sáng, máy đó phải mở app</div><div class="chips wrap" style="margin:6px 0 0">${b('','Tắt',!WKN)}${L.map(x=>b(x.id,esc(x.note||(x.name||'Máy')+' · '+unm(x.email))+(x.id===sesId()?' (máy này)':''),WKN===x.id)).join('')}</div></div>`};
@@ -932,6 +938,14 @@ async function chkVer(){if(verBusy)return;verBusy=true;try{const r=await fetch('
  newLm=lm;const b=document.createElement('button');b.id='upd';b.type='button';b.textContent='Có bản cập nhật mới · Bấm để tải lại';b.onclick=e=>{e.preventDefault();const go=()=>{if(!wkHold())return reloadNew();if(ui.wksv)return setTimeout(go,400);toast('Đang tra giá hãng, tra xong sẽ tự cập nhật')};go()};document.body.appendChild(b)}catch(e){}finally{verBusy=false}}
 chkVer();setInterval(()=>{if(!document.hidden)chkVer()},3*60e3);
 /* (22/12/2026) Tự cập nhật khi máy rảnh: có bản mới (#upd) thì chờ máy rảnh rồi tự tải lại, hiện "Đã cập nhật lên bản mới". Rảnh = không chạm/gõ 90 giây (app ở nền: 15 giây), không bảng/hộp nào đang mở, không ô nào đang chọn, hàng đợi ghi đã gửi hết, không in/quét/đang sửa dở. Không rảnh thì giữ nút bấm tay. Chỉ kiểm tra tại máy, không tải thêm. Chống lặp: tối đa 1 lần/10 phút. */
+/* (22/12/2026) Thanh tab con dài: lăn chuột / kéo chuột để cuộn ngang (PC), tab đang mở tự cuộn ra giữa */
+const tabScr=()=>{document.querySelectorAll('#sub .pl').forEach(p=>{const a=p.querySelector('.tab.on');if(a&&p.scrollWidth>p.clientWidth)p.scrollLeft+=a.getBoundingClientRect().left-p.getBoundingClientRect().left-(p.clientWidth-a.offsetWidth)/2})};
+(()=>{let d=null,t=0;const pl=e=>e.target.closest&&e.target.closest('#sub .pl');
+document.addEventListener('wheel',e=>{const p=pl(e);if(!p||e.ctrlKey||p.scrollWidth<=p.clientWidth)return;p.scrollLeft+=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;e.preventDefault()},{passive:false});
+document.addEventListener('mousedown',e=>{const p=e.button?null:pl(e);d=p&&p.scrollWidth>p.clientWidth?{p,x:e.clientX,l:p.scrollLeft,m:false}:null});
+addEventListener('mousemove',e=>{if(!d)return;const dx=e.clientX-d.x;if(Math.abs(dx)>4)d.m=true;if(d.m)d.p.scrollLeft=d.l-dx});
+addEventListener('mouseup',()=>{if(d&&d.m)t=Date.now();d=null});
+document.addEventListener('click',e=>{if(Date.now()-t<250&&pl(e)){e.stopPropagation();e.preventDefault()}},true)})();
 let lastIn=Date.now();['pointerdown','keydown','input','wheel','touchstart'].forEach(e=>addEventListener(e,()=>{lastIn=Date.now()},{passive:true,capture:true}));
 function updIdle(){try{const m=$('#modal'),p=$('#pop'),ae=document.activeElement;
  if(!m.hidden||!p.hidden||(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)))return false;
@@ -1027,6 +1041,7 @@ function render(){
  $('#nav').innerHTML=tKids(null).filter(n=>n.id!=='cfg').map(n=>{const ic=(NAV.find(x=>x[0]===n.id)||[])[1]||ico('M4 6h16M4 12h16M4 18h16');return `<button class="${P[0]===n.id?'on':''}" data-act="tab" data-v="${n.id}"><span>${ic}</span>${esc(tName(n.id))}${tBdH(n.id)}</button>`}).join('');
  /* Mỗi cấp có thanh tab riêng, xếp theo thứ tự; mục đang chọn sáng */
  $('#sub').innerHTML=(P[0]==='cfg'?`<div class="ctl">${ico(IC.gear)} Hệ thống</div>`:'')+P.slice(0,-1).map((id,i)=>`<div class="pl"${i?' style="margin-top:6px"':''}>${tKids(id).map(n=>`<button class="tab ${n.id===P[i+1]?'on':''}" data-act="nav" data-v="${n.id}">${esc(tLbl(n.id))}${tBdH(n.id)}</button>`).join('')}</div>`).join('');
+ tabScr();
  const gb=$('#gear');if(gb)gb.classList.toggle('on',P.includes('cfg'));
  const vk=ui.vk,pk=privKey(vk);if(pk!==ui.curLock){ui.unl={};ui.curLock=pk}
  $('#main').innerHTML=pk&&!ui.unl[pk]?`<div class="lockc" data-act="unlock" data-v="${pk}">${ico(IC.lock)}<b>Nội dung riêng tư</b><small>Bấm để xem</small></div>`:V[vk]?V[vk]():empty('Mục này chưa có nội dung');dirty=false;
@@ -1139,7 +1154,7 @@ const mo=`<div class="card" style="padding:12px;margin-bottom:8px"><b style="fon
  +(SET.skin?'':sec(ii(IC.half)+'Sáng / Tối','Dùng cho kiểu Mặc định',ch('theme','auto','Tự động theo máy')+ch('theme','light',ii(IC.sun)+'Sáng')+ch('theme','dark',ii(IC.moon)+'Tối')))
  +sec(ii(IC.font)+'Phông chữ','',(FONTS.forEach(loadFont),FONTS.map(x=>ch('font',x.k,`<span style="font-family:${x.f}">${x.n}</span>`)).join('')))
  +sec(ii(IC.font)+'Cỡ chữ','',ch('zoom',90,'Nhỏ')+ch('zoom',100,'Vừa')+ch('zoom',115,'Lớn')+ch('zoom',130,'Rất lớn'))
- +(DESK?sec(ii(IC.down)+'App máy tính',`Phiên bản <b>${deskVer()||'không rõ'}</b> · ${window.ttDesktop.wiki?'tra được giá hãng':'<b style="color:var(--bad)">bản cũ, chưa tra được giá hãng, cần cài lại</b>'}`,`<a class="btn" target="_blank" rel="noopener" href="${DESKDL}">Tải bản mới nhất</a>`):'')
+ +(APP||DESK?updCard():'')
  +(WKP?`<div class="card" style="padding:12px;margin-bottom:8px"><b style="font-size:15px">${ii(IC.rfr)}Thử tra giá hàng loạt</b><div class="mu" style="margin:3px 0 6px">Tra thử 50 món hàng hãng trong kho trên wiki, chỉ đo kết quả, không ghi gì</div><button class="btn" data-act="wkbulk">Chạy thử 50 món</button></div><div class="card" style="padding:12px;margin-bottom:8px"><b style="font-size:15px">${ii(IC.rfr)}Tra giá hãng tất cả món</b><div class="mu" style="margin:3px 0 6px">Tra hết món có (honda)/(yamaha)/(suzuki)/(sym) trong tên, ghi giá C01-C04 + giá lẻ lên Supabase để mọi máy (kể cả iPhone) xem và biết giá lên/xuống. Khoảng 1 tiếng.</div><button class="btn" data-act="wkall">Tra tất cả ngay</button></div>`:'')
  +sec(ii(IC.door)+'Mở app vào','Tab hiện ra mỗi khi mở app',ch('start','hang','Hàng')+ch('start','gio','Giỏ')+ch('start','hd','Hóa đơn'))
  +V.mi()
@@ -1159,7 +1174,7 @@ ${(()=>{const j=egProj(),f=d=>p2(d.getDate())+'/'+p2(d.getMonth()+1),c=j.pp>=100
 <div class="ac"><a class="btn" href="https://supabase.com/dashboard/org/_/usage" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">Mở trang Supabase</a><button class="btn p" data-act="egsave">Lưu số này</button></div></div>`})()
  const gr=`<div class="ac"><button class="btn" data-act="grst">Khôi phục mặc định</button></div>`;
  ;const tb=`<div class="chips" style="margin:0 0 8px"><button class="btn chip ${ui.cdt==='may'?'':'on'}" data-act="cdt" data-v="chung">Cài đặt chung</button><button class="btn chip ${ui.cdt==='may'?'on':''}" data-act="cdt" data-v="may">Cài đặt theo máy</button></div>`;
- return tb+(ui.cdt==='may'?`<div class="mu" style="margin:0 2px 8px">Chỉ áp dụng cho máy này, máy khác không đổi.</div>`+mo:`<div class="mu" style="margin:0 2px 8px">Đổi ở 1 máy thì các máy khác tự nhận.</div>`+gn+gr)},
+ return tb+(ui.cdt==='may'?`<div class="mu" style="margin:0 2px 8px">Chỉ áp dụng cho máy này, máy khác không đổi.</div>`+cfold(mo):`<div class="mu" style="margin:0 2px 8px">Đổi ở 1 máy thì các máy khác tự nhận.</div>`+cfold(gn)+gr)},
 du(){const k=ksPlan(),y=vd().getUTCFullYear();
  return `<div class="card" style="padding:12px"><b style="font-size:15px">${ii(IC.save)}Sao lưu</b><div class="mu" style="margin:4px 0 8px">Tải toàn bộ dữ liệu (hàng, hóa đơn, công nợ, nợ NCC) về máy: 1 file <b>.zip</b> gồm file <b>.json</b> (đầy đủ, dùng để khôi phục) và file <b>Excel</b> (để xem). Khôi phục: chọn file .zip (app tự đối chiếu 2 file), file .json cũ vẫn dùng được.</div><div class="ac" style="margin:0"><button class="btn p" data-act="bkup">Sao lưu</button><button class="btn" data-act="rsup">${ii(IC.up)}Khôi phục từ file</button></div></div>
 <div class="card" style="padding:12px;margin-top:8px"><b style="font-size:15px">${ii(IC.book)}Kết sổ cuối năm</b><div class="mu" style="margin:4px 0 6px">Xóa các hóa đơn <b>đã gửi</b> để bắt đầu năm mới. Khách còn nợ sẽ có 1 hóa đơn <b>"Nợ cũ chuyển sang"</b> ghi đúng số tiền còn thiếu. Hóa đơn <b>chờ xử lý</b>, danh sách hàng và giá giữ nguyên.<br><b>Nợ NCC</b>: xóa lịch sử lấy hàng / trả tiền, công ty còn nợ có 1 dòng <b>"Nợ cũ chuyển sang"</b>; hạn trả và ghi chú giữ nguyên.</div>
@@ -1256,7 +1271,25 @@ A.logout=async()=>{closeM();const st=$('#st');if(st)st.textContent='Đang thoát
 A.mrst=async()=>{if(!await askOk('Khôi phục mặc định cho máy này?','Giao diện, phông, cỡ chữ, tab mở app, máy in và khổ tem về ban đầu. Danh sách tem chờ in giữ nguyên.','Khôi phục'))return;Object.assign(SET,{theme:'auto',skin:'',font:'',zoom:100,start:'hang'});saveSet();applySet();PS=PDEF();psSave();logAct({k:'cfg',name:'Khôi phục mặc định cài đặt theo máy',ch:[]});toast('Đã khôi phục mặc định');render()};
 A.grst=async()=>{if(!await askOk('Khôi phục mặc định cài đặt chung?','Loại giá wiki về Giá lẻ, tự tra mỗi đêm về Tắt, link giá đề xuất về mặc định. Thứ tự tab và thông tin cửa hàng giữ nguyên.','Khôi phục'))return;SET.gw='r';saveSet();GDX.clear();GDQ.clear();GDXU='';WKN='';if(DB){DB.collection('cfg').doc('wkn').set({id:'wkn',dev:''}).catch(wer);DB.collection('cfg').doc('gw').set({id:'gw',v:'r'}).catch(wer);DB.collection('cfg').doc('gdxurl').set({id:'gdxurl',u:''}).catch(wer)}logAct({k:'cfg',name:'Khôi phục mặc định cài đặt chung',ch:[]});toast('Đã khôi phục mặc định');render()};
 A.wknset=v=>{const o=WKN;WKN=v;if(o!==v){const m=SES.find(x=>x.id===v);logAct({k:'cfg',name:'Tự tra giá hãng mỗi đêm',ch:[v?'Máy: '+(m&&(m.note||m.name)||v):'Tắt']})}if(DB)DB.collection('cfg').doc('wkn').set({id:'wkn',dev:v}).catch(wer);if(v===sesId())setTimeout(wkhb,500);wkoOff=false;render()};
+A.cdo=v=>{ui.cdo=ui.cdo||{};ui.cdo[v]=!ui.cdo[v];render()};
 A.cdt=v=>{ui.cdt=v==='may'?'may':'chung';render()};
+A.updchk=async()=>{if(UPD.busy)return;UPD.busy=1;UPD.nw=null;UPD.st='Đang kiểm tra…';render();
+ try{const cur=updNum(updVer());if(!cur)throw new Error('Chưa đọc được phiên bản đang chạy');
+  const r=await fetch(GHAPI+(DESK?'tags/pc-app':'latest'),{cache:'no-store'});if(!r.ok)throw new Error('GitHub trả lỗi '+r.status);const j=await r.json();
+  const n=DESK?+((String(j.body||'').match(/b\u1ea3n\s+1\.0\.(\d+)/)||[])[1])||0:updNum(j.tag_name);
+  if(!n)throw new Error('Không đọc được số bản mới');
+  if(n>cur){UPD.nw={n,v:'1.0.'+n};UPD.st='Có bản mới 1.0.'+n}else UPD.st='Đang dùng bản mới nhất'}
+ catch(e){UPD.st='Không kiểm tra được: '+(e.message||e)}
+ UPD.busy=0;render()};
+A.updgo=async()=>{if(!UPD.nw||UPD.busy)return;
+ if(DB.qlen()>0||wkHold()||ui.dr||ui.ie||ui.cs){toast('Đang có việc dở (gửi dữ liệu / sửa đơn), xong rồi hãy cập nhật',4000);return}
+ const ok=await askOk('Cập nhật lên bản '+UPD.nw.v+'?',DESK?'App sẽ tắt, tự cài rồi mở lại sau khoảng 30 giây. Dữ liệu giữ nguyên.':'Điện thoại sẽ hiện màn hình Cài đặt, bấm Cài đặt để xong. Dữ liệu giữ nguyên.','Cập nhật');
+ if(!ok)return;UPD.busy=1;render();
+ try{if(DESK){window.ttDesktop.onUpd&&window.ttDesktop.onUpd(p=>updSt('Đang tải bản mới… '+p+'%'));updSt('Đang tải bản mới…');await window.ttDesktop.update();updSt('Đã tải xong, đang cài và mở lại app…');return}
+  updSt('Đang tải bản mới…');const r=await natv('installApk',{url:APKDL});UPD.busy=0;
+  if(r&&r.perm){UPD.st='Android cần cho phép cài app từ app này. Bật cho phép rồi quay lại bấm Cập nhật ngay';render();return}
+  UPD.st='Đã tải xong, bấm Cài đặt trên màn hình hiện ra';render()}
+ catch(e){UPD.busy=0;UPD.st='Cập nhật lỗi: '+(e.message||e);render()}};
 A.tco=()=>{ui.tco=!ui.tco;ui.tpe=null;render()};
 A.tpe=v=>{ui.tpe=ui.tpe===v?null:v;render()};
 A.tcx=v=>{ui.tox=ui.tox||{};ui.tox[v]=!ui.tox[v];render()};
@@ -2279,6 +2312,19 @@ const WKP=APP||DESK,natv=(m,o)=>{if(DESK){if(m==='send')return window.ttDesktop.
  const C=window.Capacitor;if(!APP||!C)return Promise.reject(new Error('Chỉ in được trong app Android hoặc app máy tính'));
  if(C.nativePromise)return C.nativePromise('TtPrinter',m,o||{});
  const P=C.Plugins&&C.Plugins.TtPrinter;if(P&&P[m])return P[m](o||{});return Promise.reject(new Error('App chưa có bộ in, hãy cài bản app mới'))};
+/* Cập nhật app Android (.apk) / Windows (.exe): xem phiên bản đang chạy, hỏi GitHub Releases có bản mới không, bấm là tải + cài.
+   Không đụng Supabase. Windows cài ngầm rồi tự mở lại; Android luôn hiện màn hình xác nhận Cài đặt của hệ điều hành. */
+const UPD={cur:'',st:'',nw:null,old:0,busy:0},APKDL='https://github.com/thienthao302023/thienthao-pos/releases/latest/download/ThienThao-POS.apk',GHAPI='https://api.github.com/repos/thienthao302023/thienthao-pos/releases/';
+const updNum=v=>+((String(v||'').match(/(\d+)\s*$/)||[])[1])||0,updVer=()=>DESK?deskVer():UPD.cur;
+if(APP)natv('appVersion').then(r=>{UPD.cur=(r&&r.v)||''}).catch(()=>{UPD.old=1});
+if(DESK&&!(window.ttDesktop&&window.ttDesktop.update))UPD.old=1;
+const updSt=t=>{UPD.st=t;const e=$('#upd_st');if(e)e.textContent=t};
+const updCard=()=>{const v=updVer();let d;
+ if(UPD.old)d=`Phiên bản <b>${v||'không rõ'}</b> · <b style="color:var(--bad)">bản này chưa tự cập nhật được, tải bản mới cài 1 lần</b>`;
+ else d=`Phiên bản <b>${v||'…'}</b> · <span id="upd_st">${UPD.st||''}</span>`;
+ const b=UPD.old?`<a class="btn p" target="_blank" rel="noopener" href="${DESK?DESKDL:APKDL}">Tải bản mới nhất</a>`
+  :`<button class="btn" data-act="updchk"${UPD.busy?' disabled':''}>Kiểm tra cập nhật</button>`+(UPD.nw&&!UPD.busy?`<button class="btn p" data-act="updgo">Cập nhật ngay (${UPD.nw.v})</button>`:'');
+ return `<div class="card" style="padding:12px;margin-bottom:8px"><b style="font-size:15px">${ii(IC.down)}Cập nhật app</b><div class="mu" style="margin:3px 0 6px">${d}</div><div class="chips wrap" style="gap:6px">${b}</div></div>`};
 const b64=u=>{let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
 const cat=a=>{const o=new Uint8Array(a.reduce((t,x)=>t+x.length,0));let p=0;for(const x of a){o.set(x,p);p+=x.length}return o};
 const enc8=s=>new TextEncoder().encode(s);
