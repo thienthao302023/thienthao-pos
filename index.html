@@ -792,8 +792,19 @@ function mkDB(){
  const fSave=()=>{try{localStorage.setItem('tt_wqf',JSON.stringify(WF))}catch(e){}},perm=e=>{const c=String(e&&e.code||''),st=e&&e.status;return [400,403,404,409,413,422].includes(st)||/^[0-9A-Z]{5}$/.test(c)};
  let qBusy=false,qErr=null;const qSave=()=>{try{localStorage.setItem('tt_wq',JSON.stringify(WQ))}catch(e){}},qNote=()=>{if(api.onq)api.onq()};
  WQ.forEach(o=>pend.set(o.coll+'/'+o.id,Infinity));
+ /* (24/12/2026) Giỏ: ghi đè cả giỏ làm mất món khi 2 máy cùng sửa / máy mất mạng rồi nối lại. Nay lúc gửi, máy chủ đã khác bản lúc bắt đầu sửa (o.b) thì GỘP theo từng món (mã+tên+giá): món mới của bên nào giữ của bên đó; món chỉ 1 bên đổi số lượng lấy bên đó; cả 2 đổi lấy bản đang gửi; món mình xóa thì bỏ trừ khi máy chủ đã đổi số lượng. Không cộng dồn. */
+ const lk=l=>(l.code||'')+'|'+(l.name||'')+'|'+(l.price||0),lsig=a=>JSON.stringify((a||[]).map(l=>[lk(l),l.qty]).sort());
+ function mergeLines(base,srv,mine){const B=new Map(base.map(l=>[lk(l),l])),S2=new Map(srv.map(l=>[lk(l),l])),M=new Map(mine.map(l=>[lk(l),l])),out=[],seen=new Set();
+  for(const l of mine){const k=lk(l),b=B.get(k),s=S2.get(k);seen.add(k);
+   if(!b){out.push(s&&s.qty!==l.qty?l:s?s:l);continue}
+   if(!s){continue}/* máy khác đã xóa món này */
+   out.push(s.qty!==b.qty&&l.qty===b.qty?s:l)}
+  for(const l of srv){const k=lk(l);if(seen.has(k))continue;const b=B.get(k);if(!b)out.push(l);else if(l.qty!==b.qty)out.push(l)/* mình xóa nhưng máy khác đã đổi SL → giữ */}
+  return out}
+ async function mergeCart(o){const r=chk(await sb.from(T).select('data').eq('coll','carts').eq('id',o.id).maybeSingle());if(!r.data||!r.data.data||!Array.isArray(r.data.data.lines)||!Array.isArray(o.d.lines))return;const sv=r.data.data;
+  if(lsig(sv.lines)===lsig(o.b))return;const ln=mergeLines(o.b,sv.lines,o.d.lines);if(lsig(ln)===lsig(o.d.lines))return;o.d={...o.d,lines:ln};if(api.onmerge)api.onmerge(o.id,o.d)}
  async function run(o){const {coll:n,id}=o;
-  if(o.op==='set'){chk(await sb.from(T).upsert({...row(n,o.d),id}));eachCache(n,c=>c.set(id,o.d))}
+  if(o.op==='set'){if(n==='carts'&&o.b)await mergeCart(o);chk(await sb.from(T).upsert({...row(n,o.d),id}));eachCache(n,c=>c.set(id,o.d))}
   else if(o.op==='update'){chk(await sb.rpc('doc_merge',{p_coll:n,p_id:id,p_patch:o.d}));eachCache(n,c=>{if(c.has(id))c.set(id,{...c.get(id),...o.d})})}
   else{chk(await sb.from(T).delete().eq('coll',n).eq('id',id));eachCache(n,c=>c.delete(id))}}
  async function flush(){if(qBusy||!WQ.length)return;qBusy=true;qNote();
@@ -801,7 +812,7 @@ function mkDB(){
     WQ.shift();qSave();o.ft=Date.now();WF.push(o);fSave();const k=o.coll+'/'+o.id;if(!WQ.some(x=>x.coll+'/'+x.id===k))pend.set(k,Date.now());continue}
    WQ.shift();qSave();const k=o.coll+'/'+o.id;if(!WQ.some(x=>x.coll+'/'+x.id===k))pend.set(k,Date.now()+1500);qErr=null}}
   catch(e){qErr=e;throw e}finally{qBusy=false;qNote()}}
- function enq(o){pend.set(o.coll+'/'+o.id,Infinity);WQ.push(o);qSave();qNote();return flush()}
+ function enq(o){if(o.coll==='carts'&&o.op==='set'){const q=WQ.find(x=>x.coll==='carts'&&x.id===o.id&&x.op==='set'&&x.b);if(q)o.b=q.b;else{let d;eachCache('carts',c=>{if(!d&&c.has(o.id))d=c.get(o.id)});if(d&&Array.isArray(d.lines))o.b=d.lines.map(l=>({...l}))}}pend.set(o.coll+'/'+o.id,Infinity);WQ.push(o);qSave();qNote();return flush()}
  function coll(name,cfg){cfg=cfg||{};return{
   doc(id){return{
    set:d=>enq({op:'set',coll:name,id,d}),
@@ -854,7 +865,7 @@ function mkDB(){
    return()=>{alive=false;subs.delete(sub);const cs=caches.get(name);if(cs)cs.delete(cache);sb.removeChannel(ch)};
   }
  }}
- const api={now:()=>Promise.all([...subs].map(x=>x.now())),qlen:()=>WQ.length,qfail:()=>WF,fdrop:i=>{const o=WF.splice(i,1)[0];fSave();qNote();return o},fretry:i=>{const o=WF.splice(i,1)[0];fSave();if(o){delete o.nf;delete o.er;delete o.ft;enq(o).catch(()=>{})}return o},qerr:()=>qErr,qbusy:()=>qBusy,retry:()=>flush().catch(()=>{}),full:()=>subs.forEach(x=>x.full()),resync:o=>subs.forEach(x=>x.resync(o)),poll:n=>subs.forEach(x=>x.poll(n)),allLive:()=>[...subs].every(x=>x.live()),allOn:()=>[...subs].every(x=>x.on()),diag:()=>[...subs].filter(x=>!x.on()).map(x=>x.diag()).join(' · '),collection:n=>coll(n),bulk:async(name,docs)=>{chk(await sb.from(T).upsert(docs.map(d=>row(name,d))))}};
+ const api={pq:(n,id)=>WQ.some(x=>x.coll===n&&x.id===id),now:()=>Promise.all([...subs].map(x=>x.now())),qlen:()=>WQ.length,qfail:()=>WF,fdrop:i=>{const o=WF.splice(i,1)[0];fSave();qNote();return o},fretry:i=>{const o=WF.splice(i,1)[0];fSave();if(o){delete o.nf;delete o.er;delete o.ft;enq(o).catch(()=>{})}return o},qerr:()=>qErr,qbusy:()=>qBusy,retry:()=>flush().catch(()=>{}),full:()=>subs.forEach(x=>x.full()),resync:o=>subs.forEach(x=>x.resync(o)),poll:n=>subs.forEach(x=>x.poll(n)),allLive:()=>[...subs].every(x=>x.live()),allOn:()=>[...subs].every(x=>x.on()),diag:()=>[...subs].filter(x=>!x.on()).map(x=>x.diag()).join(' · '),collection:n=>coll(n),bulk:async(name,docs)=>{chk(await sb.from(T).upsert(docs.map(d=>row(name,d))))}};
  return api;
 }
 function ensureLogin(){return new Promise(async res=>{
@@ -895,7 +906,9 @@ function ensureLogin(){return new Promise(async res=>{
   logPrune();
   if(ui.tab==='cfg'&&ui.sub==='log')sched()},()=>{});
  DB.collection('cfg').small().onSnapshot(s=>{const d=s.docs.find(x=>x.id==='shop');S.cfg=d?d.data():{};EGD=s.docs.filter(x=>x.id.startsWith('eg.')).map(x=>x.data());{const b=s.docs.find(x=>x.id==='egbase');EGB=b?b.data():null;try{localStorage.setItem('tt_egb',JSON.stringify(EGB))}catch(e){}}SES=s.docs.filter(x=>x.id.startsWith('ses.')).map(x=>x.data());{const w=s.docs.find(x=>x.id==='gdxurl');GDXU=w&&w.data().u||''}{const w=s.docs.find(x=>x.id==='wkn');WKN=w&&w.data().dev||'';WKNH=wknH(w&&w.data().h);WKNA=w&&w.data().at||0}{const w=s.docs.find(x=>x.id==='wklr');WKLR=w?w.data():null}{const w=s.docs.find(x=>x.id==='wkhb');WKHB=w?w.data():null}{const w=s.docs.find(x=>x.id==='gw'),v=w&&w.data().v;if(v&&v!==SET.gw){SET.gw=v;saveSet();GDX.clear();GDQ.clear()}}{const w=s.docs.find(x=>x.id==='wkp');WKPR=w?w.data():null;wkpShow()}{const lc=s.docs.find(x=>x.id==='logcut');LOGCUT=lc?lc.data().ts||0:0;if(LOGCUT)S.log=S.log.filter(e=>(e.ts||0)>=LOGCUT)}{const td=s.docs.find(x=>x.id==='tabsdef'),dj=td?JSON.stringify(td.data()):'';if(dj!==TDJ){TDJ=dj;tDefRemote(td?td.data():null)}}{const tb=s.docs.find(x=>x.id===tId());if(tb)tRemote(tb.data())}sesCheck();stUpd();const ep=s.docs.find(x=>x.id==='epoch'),et=ep?ep.data().ts||0:0;if(et>(+localStorage.getItem('tt_epoch')||0)){try{localStorage.setItem('tt_epoch',et)}catch(e){}DB.full()}if(ui.tab==='cfg'&&ui.sub==='cd')sched()},()=>{});
- DB.collection('carts').small().onSnapshot(s=>{S.carts=s.docs.map(d=>({id:d.id,...d.data()}));sched()},er,ok);
+ DB.onmerge=(id,d)=>{const o=S.carts.find(x=>x.id===id);if(o){o.lines=d.lines;sched()}};
+ /* (24/12/2026) giỏ đang có lệnh ghi chờ gửi thì giữ bản trên máy (bản máy chủ cũ hơn), không để tải lại đè mất món vừa sửa */
+ DB.collection('carts').small().onSnapshot(s=>{const lc=new Map(S.carts.filter(c=>DB.pq('carts',c.id)).map(c=>[c.id,c]));S.carts=s.docs.map(d=>lc.get(d.id)||({id:d.id,...d.data()}));lc.forEach((c,id)=>{if(!S.carts.some(x=>x.id===id))S.carts.push(c)});sched()},er,ok);
  DB.collection('ncc').small().onSnapshot(s=>{S.ncc=s.docs.map(d=>d.data()).filter(x=>x&&!x.del);sched()},()=>{});
  subInv();render();
  /* Quay lại app (mở từ nền), có mạng lại, hoặc kênh bị ngắt → đồng bộ lại, không cần tải lại trang */
