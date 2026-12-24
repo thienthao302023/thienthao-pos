@@ -1655,7 +1655,7 @@ function adGd(r){return '<span data-act="gdpk" data-v="ap" style="cursor:pointer
 A.c4pk=v=>{if(v==='le_p'){const e=$('#le_p');if(!e||!ui.leC4)return;e.value=fmt(num(ui.leC4));leCostShow();rpMark();return}const e=$('#ap');if(!e||!ui.ad||!ui.ad.c4)return;e.value=fmt(num(ui.ad.c4));adCostShow();rpMark()};
 function adCol(){const g=$('#ad_g'),it=ui.ad&&IDX.get(ui.ad.id);if(!g||!it)return;const c=num(it.cost),v=[ui.ad.gd,ui.ad.c4];g.querySelectorAll('b').forEach((e,i)=>{const x=num(v[i]);e.style.color=c&&x&&x!==c?(x>c?'var(--ok)':'var(--bad)'):''})}
 /* Giá gốc + chênh lệch với giá bán: "(+10.000 · +66,7%)" (% so với giá gốc) */
-function cstTxt(c,p){if(!c)return'Chưa có giá gốc';const d=p-c,pc=Math.round(Math.abs(d)/c*1000)/10,sg=d<0?'−':'+';return`Giá gốc <b style="color:var(--tx)">${money(c)}</b> <span style="color:var(--mu)">(${sg}${fmt(Math.abs(d))} · ${sg}${String(pc).replace('.',',')}%)</span>`}
+function cstTxt(c,p){if(!c)return'Chưa có giá gốc';const d=p-c,pc=Math.round(Math.abs(d)/c*1000)/10,sg=d<0?'−':'+';return`Giá gốc <b style="color:var(--tx)">${money(c)}</b> <span style="color:var(--mu)">(${sg}${fmt(Math.abs(d))}/${String(pc).replace('.',',')}%)</span>`}
 function adCostShow(){apWarn();const b=$('#ad_c'),e=$('#ap'),it=ui.ad&&IDX.get(ui.ad.id);if(!b||!e||!it||b.hidden)return;b.innerHTML=cstTxt(Number(it.cost)||0,num(e.value))}
 A.adcost=(v,t)=>{const b=$('#ad_c');if(!b)return;b.hidden=!b.hidden;const g=$('#ad_g');if(g)g.hidden=b.hidden;adCol();t.innerHTML=io(b.hidden?IC.eye:IC.eyeOff);t.classList.toggle('on',!b.hidden);adCostShow()};
 A.ac=(v,t)=>{document.querySelectorAll('[data-act="ac"].on').forEach(b=>b.classList.remove('on'));t.classList.add('on');A.acs(v)};
