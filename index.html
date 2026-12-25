@@ -574,9 +574,9 @@ const loadLib=()=>loadScript(()=>window.Html5Qrcode,'https://cdnjs.cloudflare.co
    2. DỮ LIỆU
    ========================================================= */
 /* Các tab trong Hệ thống, chia 3 nhóm */
-const GRP=[['don','Đơn hàng',[['hd','Hóa đơn'],['cho','Chờ xử lý'],['gan','Đã bán']]],['bao','Báo cáo',[['loi','Lợi nhuận'],['no','Công nợ'],['ncc','Nợ NCC']]],['cfg','Hệ thống',[['kho','Kho'],['gdt','Giá đề xuất'],['thieu','Cần sửa'],['log','Nhật ký'],['du','Dữ liệu'],['cd','Cài đặt']]]];
+const GRP=[['don','Đơn hàng',[['hd','Hóa đơn'],['cho','Chờ xử lý'],['gan','Đã bán']]],['bao','Báo cáo',[['loi','Lợi nhuận'],['no','Công nợ'],['ncc','Nợ NCC'],['gbc','Thống kê tra giá']]],['cfg','Hệ thống',[['kho','Kho'],['thieu','Cần sửa'],['log','Nhật ký'],['du','Dữ liệu'],['cd','Cài đặt']]]];
 const SUB=GRP.flatMap(g=>g[2]),grpOf=k=>(GRP.find(g=>g[2].some(x=>x[0]===k))||GRP[0]);
-/* Thanh dưới: Hàng · Giỏ · Đơn hàng (Hóa đơn, Chờ xử lý, Đã bán) · Báo cáo (Lợi nhuận, Công nợ, Nợ NCC). Nút bánh răng trên đầu: Hệ thống (Kho, Nhật ký, Dữ liệu, Cài đặt) */
+/* Thanh dưới: Hàng · Giỏ · Đơn hàng (Hóa đơn, Chờ xử lý, Đã bán) · Báo cáo (Lợi nhuận, Công nợ, Nợ NCC, Thống kê tra giá). Nút bánh răng trên đầu: Hệ thống (Kho, Nhật ký, Dữ liệu, Cài đặt) */
 const tabOf=k=>grpOf(k)[0];
 /* (22/12/2026) Cây tab: mỗi mục {id,p,o} (p = mục cha, null = thanh dưới cùng; o = thứ tự trong cùng cha). Mặc định dựng từ GRP; lưu localStorage tt_tabs.<email> (theo tài khoản, từng máy). Mục có con: bấm mở con đầu tiên (lặp nếu còn sâu hơn). Giữ nguyên id/view cũ; 'hang.l'/'hang.g' = 2 tab con Hàng | Giá đề xuất. */
 const TNM={hang:'Hàng',gio:'Giỏ','hang.l':'Hàng','hang.g':'Giá đề xuất'};
@@ -1136,8 +1136,8 @@ function lineEdit(l,save,back,ex,sw){ui.le={l,save,back,ex,sw};ui.leCost=Number(
 const leVal=()=>({price:num($('#le_p').value),qty:Math.max(1,num($('#le_q').value)||1)});
 
 /* Hàng chưa hoàn chỉnh: thiếu mã/tên/giá gốc/giá bán, bán lỗ, bán bằng giá gốc */
-const ISS=[['all','Tất cả'],['ma','Thiếu mã'],['ten','Thiếu tên'],['goc','Thiếu giá gốc'],['ban','Thiếu giá bán'],['lo','Bán lỗ'],['hoa','Bán = giá gốc'],['gc','Có ghi chú']];
-function issues(i){const c=num(i.cost),p=num(i.price),r=[];if(!String(i.code||'').trim())r.push('ma');if(!String(i.name||'').trim())r.push('ten');if(!c)r.push('goc');if(!p)r.push('ban');if(c&&p&&p<c)r.push('lo');if(c&&p&&p===c)r.push('hoa');if(String(i.note||'').trim())r.push('gc');return r}
+const ISS=[['all','Tất cả'],['ma','Thiếu mã'],['ten','Thiếu tên'],['goc','Thiếu giá gốc'],['ban','Thiếu giá bán'],['gc','Có ghi chú']];
+function issues(i){const c=num(i.cost),p=num(i.price),r=[];if(!String(i.code||'').trim())r.push('ma');if(!String(i.name||'').trim())r.push('ten');if(!c)r.push('goc');if(!p)r.push('ban');if(String(i.note||'').trim())r.push('gc');return r}
 /* Số món có 3 lần bán gần nhất cùng giá khác giá bán mặc định (chưa Bỏ qua) → số trên tab Hệ thống / Cần sửa */
 const gbCnt=()=>{let n=0;for(const i of S.items)if(i.code&&sold3(i,1))n++;return n};
 const issName=k=>(ISS.find(x=>x[0]===k)||[,''])[1];
@@ -1167,6 +1167,7 @@ const L={hang:()=>itemRows(0),kho:()=>itemRows(1),thieu:thieuRows,gdt:()=>gdtRow
 const V={
 hang:()=>bar('Tìm mã, tên hàng…',scanBtn,'kbar'),
 kho:()=>bar('Tìm trong kho…',scanBtn+'<button class="btn p" data-act="new">+ Thêm</button><button class="btn" data-act="kmn" aria-label="Tùy chọn" title="Tùy chọn">'+io(IC.more)+'</button>','kbar'),
+gbc:()=>gbcHtml(),
 gdt:()=>bar('Tìm mã, mã thay thế, tên…','<button class="btn" data-act="gdscan" aria-label="Quét mã">'+io(IC.cam)+'</button>','kbar'),
 thieu:()=>bar('Tìm trong hàng cần sửa…','<button class="btn p" data-act="new">+ Thêm</button>','kbar'),
 hd:()=>bar('Tìm số đơn, khách hàng…',hfBtn()),
