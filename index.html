@@ -2126,6 +2126,8 @@ function wkpShow(){if(ui.gdwBusy&&$('#wkb')&&!$('#wkb').dataset.xem)return;const
 setInterval(wkpShow,30e3);
 /* App Windows: nhớ chỗ đang tra ở localStorage tt_wkq (danh sách mã + số đã xong), tải lại trang / cập nhật / mở lại app trong 6 tiếng thì tự tra tiếp (q); xong, bấm Dừng hoặc lỗi thì xóa. Lượt đang dở (≤10 món) tra lại từ đầu lượt */
 const wkqGet=()=>{try{const q=JSON.parse(localStorage.getItem('tt_wkq')||'null');if(q&&Array.isArray(q.codes)&&Date.now()-q.t<216e5&&(q.n||0)<4)return q;if(q)localStorage.removeItem('tt_wkq')}catch(e){}return null};
+/* (26/12/2026) Mạng chập chờn khi đọc/ghi bảng giá lúc đang tra: tự thử lại (5 → 30 giây/lần, tối đa 30 phút, bấm Dừng thì thôi) thay vì bỏ cả lượt. Lỗi khác (quyền, dữ liệu) trả về ngay */
+async function wkNet(f){for(let t1=Date.now(),n=0;;n++){let q;try{q=await f()}catch(e){q={error:e}}if(q.error&&!ui.wkaStop&&!ui.wkaPH&&Date.now()-t1<18e5&&(q.status>=500||/fetch|network|load failed|timeout/i.test(String(q.error.message||q.error)))){await new Promise(k=>setTimeout(k,Math.min(30,5+n*5)*1000));continue}q.lai=n;return q}}
 async function wkAll(silent,q){if(ui.gdwBusy||!sb||!WKP)return;ui.gdwBusy=1;ui.wkaStop=0;ui.wkaPH=0;const ok=c=>c.length>=4&&!/^\d{12,}$/.test(c),seen=new Map();
  for(const it of S.items){const h=wkHang(it.name);if(!h)continue;const c=String(it.code||'').replace(/[^0-9a-z]/gi,'').toUpperCase();if(!ok(c)||seen.has(c))continue;seen.set(c,{ten:it.name,hang:h})}
  const codes=q?[...q.codes.slice(0,q.done),...q.codes.slice(q.done).filter(c=>seen.has(c))]:[...seen.keys()],t0=q?q.t0:Date.now();let{done=0,got=0,chg=0,nf=0,bad=0}=q||{},er='',tries=q?(q.n||0)+1:0;
@@ -2140,15 +2142,16 @@ async function wkAll(silent,q){if(ui.gdwBusy||!sb||!WKP)return;ui.gdwBusy=1;ui.w
    for(const t1=Date.now();;){try{r=await natv('wikiPrice',{codes:part});break}catch(e){const m=String(e&&e.message||e).replace(/^Error invoking remote method '[^']*': (Error: )?/,'');if(ui.wkaStop)break;if(DESK&&/Đang tra giá/.test(m)&&Date.now()-t1<6e4){A.wkx();await new Promise(k=>setTimeout(k,1500));continue}er=/Đang tra giá/.test(m)?'lượt tra cũ chưa dừng, hãy tắt hẳn app rồi mở lại':m;break}}
    if(!r||ui.wkaPH)break;
    ui.wksv=1;
-   const it=(r.items||[]).filter(x=>x.s==='ok'),oldq=await sb.from('gia_wiki').select('ma,'+WKF.join(',')).in('ma',it.map(x=>x.code)),old=new Map((oldq.data||[]).map(o=>[o.ma,o])),rows=[],logs=[],now=new Date().toISOString();
+   const it=(r.items||[]).filter(x=>x.s==='ok'),oldq=await wkNet(()=>sb.from('gia_wiki').select('ma,'+WKF.join(',')).in('ma',it.map(x=>x.code))),old=new Map((oldq.data||[]).map(o=>[o.ma,o])),rows=[],logs=[],now=new Date().toISOString();
+   if(oldq.error){er=ui.wkaStop?'':'không đọc được bảng giá: '+oldq.error.message;break}
+   if(oldq.lai&&(r.items||[]).some(x=>x.s==='er')){i-=10;continue}/* vừa mất mạng nên có món mở trang lỗi → tra lại 10 món này */
    for(const x of r.items||[]){if(x.s==='nf'){nf++;lsA(x.code,'nf')}else if(x.s!=='ok'){bad++;lsA(x.code,'bad',[x.code,x.s==='no'?(x.retail?'r':x.name?'no':'em'):x.s==='ch'?'ch':'er',x.retail||0])}}
    for(const x of it){const m=seen.get(x.code)||{},v={r:x.retail||null,c01:x.C01||null,c02:x.C02||null,c03:x.C03||null,c04:x.C04||null},o=old.get(x.code);
     if(!WKF.some(f=>v[f]))continue;got++;lsA(x.code,'ok');GDX.delete(x.code);
     if(o)for(const f of ['r','c04']){if(v[f]&&o[f]&&+o[f]!==v[f])logs.push({ma:x.code,ten:m.ten,hang:m.hang,f,cu:+o[f],moi:v[f],at:now})}
     rows.push({ma:x.code,ten:m.ten,hang:m.hang,...v,checked_at:now})}
-   if(oldq.error){er='không đọc được bảng giá: '+oldq.error.message;break}
-   if(rows.length){const q=await sb.from('gia_wiki').upsert(rows,{onConflict:'ma'});if(q.error){er='không lưu được: '+q.error.message;break}}
-   if(logs.length){const q=await sb.from('gia_wiki_doi').insert(logs);if(q.error){er='không lưu được: '+q.error.message;break}chg+=logs.length}
+   if(rows.length){const q=await wkNet(()=>sb.from('gia_wiki').upsert(rows,{onConflict:'ma'}));if(q.error){er='không lưu được: '+q.error.message;break}}
+   if(logs.length){const q=await wkNet(()=>sb.from('gia_wiki_doi').insert(logs));if(q.error){er='không lưu được: '+q.error.message;break}chg+=logs.length}
    done+=part.length;tries=0;sv();ui.wksv=0;wkBadge(done,codes.length);if(done<codes.length)wkpSend(done,codes.length)}
  }catch(e){er=String(e&&e.message||e)}finally{wkd();ui.gdwBusy=ui.wkr=ui.wksv=0;wkBadge(-1)}
  if(ui.wkaPH)return;/* trang đang tải lại: giữ tt_wkq để tra tiếp */
