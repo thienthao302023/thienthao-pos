@@ -1520,7 +1520,8 @@ ${(()=>{const sl=soldOf({code:l.code});return sl.length?`<label>Đã bán gần 
 A.gline=v=>{ui.glx=false;const g=glHtml(v,false);if(!g)return;M(`${g.html}<div class="ac">${g.inb}<button class="btn p" data-act="close">Xong</button></div>`,'g:'+v)};
 A.glx=v=>{if(ui.glx)return A.gline(v);const g=glHtml(v,true);if(!g||!g.it)return;ui.glx=true;const i=g.it;ui.adBk=ui.adNx=null;ui.nyP='';ui.frp=false;ui.frpAll=false;ui.fhs=false;ui.fnh=false;ui.fnhL=0;ui.fe=i.id;form(i,i.id,g.html+g.inb)};
 A.glinv=id=>A.inv(id);
-A.glpr=v=>{const k=String(v).lastIndexOf('|'),inv=S.inv.find(x=>x.id===v.slice(0,k)),l=inv&&(inv.lines||[])[+v.slice(k+1)],it=l&&S.items.find(x=>x.code===l.code);if(!it||!l.price)return;ui.sk[it.id]=l.price;A.cpok(it.id,null,'đặt từ giá lúc bán, tab Đã bán')};
+A.glpr=v=>{const k=String(v).lastIndexOf('|'),inv=S.inv.find(x=>x.id===v.slice(0,k)),l=inv&&(inv.lines||[])[+v.slice(k+1)],it=l&&S.items.find(x=>x.code===l.code);if(!it||!l.price)return;ui.sk[it.id]=l.price;const c=num(it.cost);if(!c)return A.cpok(it.id,null,'đặt từ giá lúc bán, tab Đã bán');const d=l.price-c;M(`<h3>Áp giá ${money(l.price)}, cộng thêm theo?</h3><div class="ac"><button class="btn" data-act="glpr2" data-v="${esc(it.id)}|amt">Tiền (+${money(d)})</button><button class="btn p" data-act="glpr2" data-v="${esc(it.id)}|pct">% (+${Math.round(d/c*1e4)/100}%)</button></div>`,'glpr')};
+A.glpr2=v=>{const k=v.lastIndexOf('|');A.cpok(v.slice(0,k),v.slice(k+1),'đặt từ giá lúc bán, tab Đã bán')};
 A.vask=async id=>{const i=IDX.get(id);if(i&&await askOk('Xem chi tiết sản phẩm?',i.name,'Xem',IC.book))A.view(id)};
 A.mgo=v=>{popClose(false);const k=v.indexOf(':'),f=A[v.slice(0,k)];if(f)f(v.slice(k+1))};
 /* ---- Nhập hàng: ghi giá nhập + tự tính giá gốc theo quy tắc của chủ tiệm ----
