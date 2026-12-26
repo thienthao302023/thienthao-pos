@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bản test</title></head>
+<body style="font-family:sans-serif;padding:20px">Đang tải bản test…
+<script>
+/* Trang test cố định: tải index.html của 1 nhánh bất kỳ (?b=tên-nhánh, mặc định claude/project-thread-jjtpwc) rồi chạy tại đây. Không đăng ký service worker. */
+(async()=>{
+var b=new URLSearchParams(location.search).get('b')||'claude/project-thread-jjtpwc',base='https://thienthao302023.github.io/thienthao-pos/';
+try{
+var r=await fetch('https://raw.githubusercontent.com/thienthao302023/thienthao-pos/'+b.split('/').map(encodeURIComponent).join('/')+'/index.html?t='+Date.now());
+if(!r.ok)throw new Error('Không tìm thấy nhánh "'+b+'" ('+r.status+')');
+var h=await r.text();
+h=h.replace('<head>','<head><base href="'+base+'">').replace(/navigator\.serviceWorker\.register\('sw\.js'\)/g,'Promise.resolve()');
+document.open();document.write(h);document.close();
+}catch(e){document.body.textContent='Lỗi: '+e.message}
+})();
+</script></body></html>
