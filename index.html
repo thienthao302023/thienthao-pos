@@ -1903,7 +1903,7 @@ const genCode=()=>{let c;do{c='2';for(let k=0;k<12;k++)c+=Math.floor(Math.random
 /* 3 lần bán gần nhất cùng 1 giá, khác giá bán mặc định → gợi ý cập nhật (dùng hóa đơn đã có trên máy, không tốn Supabase) */
 /* Gợi ý đổi giá bán theo 3 lần bán gần nhất. Bấm "Bỏ qua" → lưu i.cpx = thời gian lần bán mới nhất; chỉ hiện lại khi có lần bán mới hơn (chủ tiệm yêu cầu 16/12/2026) */
 /* Bảng tra 3 lần bán gần nhất theo mã (mỗi đơn 1 giá, đơn mới trước), dựng lại khi S.inv đổi — để tab Cần sửa xét cả kho mà không quét hóa đơn cho từng món */
-function s3Map(){const C=s3Map;if(C.a===S.inv)return C.m;const m=new Map();for(const v of S.inv){const seen=new Set();for(const x of (v.lines||[])){const c=x.code;if(seen.has(c))continue;seen.add(c);let e=m.get(c);if(!e)m.set(c,e={t0:v.ts||0,ps:[]});if(e.ps.length<3)e.ps.push(num(x.price))}}C.a=S.inv;C.m=m;return m}
+function s3Map(){const C=s3Map;if(C.a===S.inv)return C.m;const m=new Map();for(const v of S.inv){const seen=new Set();for(const x of (v.lines||[])){const c=x.code;if(!c||!(num(x.qty)>0)||seen.has(c))continue;seen.add(c);let e=m.get(c);if(!e)m.set(c,e={t0:v.ts||0,ps:[]});if(e.ps.length<3)e.ps.push(num(x.price))}}C.a=S.inv;C.m=m;return m}
 function sold3(i,q){const e=s3Map().get(i.code),ls=e?e.ps:[],t0=e?e.t0:0;
  if(i.cpx&&t0<=i.cpx)return 0;if(!q)ui.skT=t0;/* q: chỉ xem (Cần sửa), không đổi ui.skT của bảng Sửa hàng đang mở */
  return ls.length>=3&&ls[0]&&ls.every(p=>p===ls[0])&&ls[0]!==num(i.price)?ls[0]:0}
