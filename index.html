@@ -262,6 +262,9 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 
 /* Ô chọn khách hàng + danh sách gợi ý */
 .cw{position:relative}
+#sxc{position:absolute;z-index:5;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--mu,#8a9099);display:flex;align-items:center;justify-content:center}#sxc[hidden]{display:none}#sxc svg{width:16px;height:16px}
+input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none}
+input[type=search]{padding-right:34px}
 .cw input{width:100%;height:42px;font-size:16px;border-radius:10px}
 .cl{position:absolute;left:0;right:0;top:100%;z-index:15;margin-top:4px;background:linear-gradient(var(--card),var(--card)),var(--bg);border:1px solid var(--bd);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.25);max-height:45vh;overflow:auto}
 .cl[hidden]{display:none}
@@ -2858,8 +2861,19 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset||{},c=curCar
  else if(d.cf&&c){const v=d.cf==='cust'?tcName(t.value):t.value;if(d.cf==='cust')t.value=v;upCart(c,{[d.cf]:v})}
  else if(d.lf&&c)editCart(d.li,l=>l[d.lf]=num(t.value));
  else if(d.st){ui[d.st]=t.value;render()}});
+/* Nút xóa trong ô tìm (iPhone không tự có): hiện khi ô đang chọn và có chữ */
+function sxPlace(t){let b=document.getElementById('sxc');if(!t||!t.value){if(b)b.hidden=true;return}
+ const p=t.parentNode;if(!p)return;if(getComputedStyle(p).position==='static')p.style.position='relative';
+ if(!b){b=document.createElement('button');b.id='sxc';b.type='button';b.setAttribute('aria-label','Xóa chữ tìm kiếm');b.innerHTML=io(IC.x);
+  b.addEventListener('pointerdown',ev=>{ev.preventDefault()});
+  b.addEventListener('click',()=>{const i=b._t;if(!i)return;i.value='';i.dispatchEvent(new Event('input',{bubbles:true}));i.focus();b.hidden=true});}
+ if(b.parentNode!==p)p.appendChild(b);b._t=t;b.hidden=false;
+ b.style.top=(t.offsetTop+(t.offsetHeight-28)/2)+'px';b.style.left=(t.offsetLeft+t.offsetWidth-32)+'px'}
+document.addEventListener('input',e=>{const t=e.target;if(t.matches&&t.matches('input[type=search]')&&t===document.activeElement)sxPlace(t)});
+document.addEventListener('focusout',e=>{const b=document.getElementById('sxc');if(b&&b._t===e.target)b.hidden=true});
 document.addEventListener('focusin',e=>{const t=e.target,m=$('#modal');
- if(t.tagName==='INPUT'&&/^(numeric|decimal)$/.test(t.getAttribute('inputmode')||'')&&!t.readOnly)setTimeout(()=>{try{t.select();t.setSelectionRange(0,String(t.value).length)}catch(x){}},0);
+ if(t.tagName==='INPUT'&&t.type==='search'&&!t.readOnly){sxPlace(t);if(t.value)(IOS?requestAnimationFrame:setTimeout)(()=>{try{t.select()}catch(x){}},IOS?undefined:0)}
+ if(t.tagName==='INPUT'&&/^(numeric|decimal)$/.test(t.getAttribute('inputmode')||'')&&!t.readOnly){if(IOS)requestAnimationFrame(()=>{try{t.setSelectionRange(0,String(t.value).length)}catch(x){}});else setTimeout(()=>{try{t.select();t.setSelectionRange(0,String(t.value).length)}catch(x){}},0)}
  if(isCI(t))showCl(t,true);
  if(!m.hidden&&m.contains(t)&&/INPUT|TEXTAREA/.test(t.tagName)&&matchMedia('(pointer:coarse)').matches){/* Bàn phím đã mở sẵn (chuyển ô) → đặt bảng sát bàn phím ngay; chưa mở → chờ kbOff (lúc bàn phím mở xong) để bảng chỉ dời 1 lần, không giật */if(kbUp())kbOn(t)}});
 document.addEventListener('focusout',e=>{if(isCI(e.target)){const w=e.target.closest('.cw'),l=w&&w.querySelector('.cl');if(l)setTimeout(()=>{l.hidden=true},150)}
