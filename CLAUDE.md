@@ -168,4 +168,4 @@ POS một file `index.html` trên GitHub Pages, dữ liệu Supabase (gói miễ
 - (26/12/2026) Chi tiết món Đã bán có nút mũi tên mở rộng (`A.glx`, `glHtml`): bảng rộng ra, chi tiết nằm TRÁI, form Sửa hàng nằm PHẢI (`form(i,old,lf)` tham số `lf` = cột trái, không có bảng phụ giá niêm yết); bấm lại mũi tên = thu gọn. SW cache v181.
 - (26/12/2026) Tab Đã bán: giá bán ở dòng danh sách + bảng chi tiết tô màu so với giá mặc định hiện tại (`gcol`): thấp hơn đỏ, cao hơn xanh, bằng không đổi. Bảng chi tiết bỏ dòng "Giá mặc định hiện tại" và nút Sửa hàng (còn mũi tên mở rộng `A.glx`). SW cache v182.
 - (26/12/2026) Chi tiết món Đã bán thêm danh sách "Đã bán gần đây" (`soldOf`, tối đa 30 lần, giá tô màu so giá mặc định, cao tối đa 170px cuộn). Lưu thay đổi đơn (`A.dsaveok`) tự thu gọn ô Khách trả (`ui.pe=null`). SW cache v183.
-
+- (26/12/2026) Chi tiết món Đã bán bỏ Số lượng + Thành tiền; thêm dòng "Giá mặc định hiện tại" ngay dưới Giá bán (`glHtml`). SW cache v184.
