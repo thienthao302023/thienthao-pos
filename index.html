@@ -1158,8 +1158,8 @@ const L={hang:()=>itemRows(0),kho:()=>itemRows(1),thieu:thieuRows,gdt:()=>gdtRow
   const c=ui.hc,a=S.inv.filter(i=>fi(i)&&(!c||(i.cust||'Khách lẻ')===c)),r=a.slice(0,ui.lim);
   return (c?`<div class="bar"><button class="btn" data-act="hdcust" data-v="">${ii(IC.back)}Tất cả hóa đơn</button><span class="mu" style="align-self:center">${esc(c)} · ${a.length} hóa đơn</span></div>`:'')+(r.length?dSep2(r,i=>invRow2(i,!c)):empty(ui.hf||ui.q?'Không có hóa đơn':'Chưa có hóa đơn'))+(a.length>r.length?moreBtn:'')},
  gan(){const tk=phr(ui.q),r=[];let more=false;
-  for(const i of S.inv){for(const l of i.lines||[]){const s=nrm(l.name+' '+l.code).replace(/\s+/g,' ');if(hit(s,tk)){if(r.length>=ui.lim){more=true;break}r.push({...l,id:i.id,ts:i.ts,cust:i.cust})}}if(more)break}
-  return (r.length?dSep(r,l=>`<div class="row" data-act="inv" data-v="${esc(l.id)}"><div class="g"><b>${esc(l.name)}</b><small>${esc(l.code)} · ${esc(l.cust)} · ${dt(l.ts)}</small></div><div style="text-align:right"><div class="p">${money(l.price)}</div><small>SL ${l.qty}</small></div></div>`):empty(ui.q?'Không tìm thấy':'Chưa bán sản phẩm nào'))+(more?moreBtn:'')},
+  for(const i of S.inv){for(const l of i.lines||[]){const s=nrm(l.name+' '+l.code).replace(/\s+/g,' ');if(hit(s,tk)){if(r.length>=ui.lim){more=true;break}r.push({...l,id:i.id,ts:i.ts,cust:i.cust,li:(i.lines||[]).indexOf(l)})}}if(more)break}
+  return (r.length?dSep(r,l=>`<div class="row" data-act="gline" data-v="${esc(l.id)}|${l.li}"><div class="g"><b>${esc(l.name)}</b><small>${esc(l.code)} · ${esc(l.cust)} · ${dt(l.ts)}</small></div><div style="text-align:right"><div class="p">${money(l.price)}</div><small>SL ${l.qty}</small></div></div>`):empty(ui.q?'Không tìm thấy':'Chưa bán sản phẩm nào'))+(more?moreBtn:'')},
  cho(){/* Bấm 1 đơn chờ → mở chi tiết; bấm tên khách → lọc toàn bộ hóa đơn (chờ + đã gửi) của khách đó (18/12/2026) */
   if(ui.cc){const c=ui.cc,a=S.inv.filter(i=>(i.cust||'Khách lẻ')===c&&(!ui.hf||ifk(i)===ui.hf));/* chỉ hiện hóa đơn của khách, không hiện dòng tổng công nợ (chủ tiệm yêu cầu 16/12/2026) */
    return `<div class="bar"><button class="btn" data-act="chocust" data-v="">${ii(IC.back)}Tất cả đơn chờ</button></div>`+(a.length?dSep(a,i=>invRow(i)):empty('Không có hóa đơn'))}
@@ -1508,6 +1508,13 @@ A.kmn=(v,t)=>{popClose(false);const P=$('#pop'),r=(a,ic,tx)=>`<button type="butt
  P.className='pmn';P.innerHTML=`<div class="pmb" role="menu">${r('rn',IC.pen,'Đổi tên hàng loạt')}${r('imp',IC.up,'Import / sửa hàng loạt')}${r('gdxm',IC.book,'Giá đề xuất')}</div>`;P.hidden=false;
  const b=P.firstChild,rc=t.getBoundingClientRect(),h=b.offsetHeight,w=b.offsetWidth,nv=$('#nav'),lim=(nv?nv.getBoundingClientRect().top:innerHeight)-8;
  b.style.left=Math.max(8,Math.min(rc.right-w,innerWidth-w-8))+'px';b.style.top=(rc.bottom+4+h>lim?Math.max(8,rc.top-4-h):rc.bottom+4)+'px'};
+/* (26/12/2026) Tab Đã bán: bấm 1 dòng = chi tiết món lúc bán (giá bán, giá gốc + lời sau con mắt, giá đề xuất hiện tại), nút Sửa hàng + Xem hóa đơn. Giá đề xuất lúc bán không lưu trên hóa đơn → hiện giá hiện tại (dùng chung gdx). */
+A.gline=(v,keep)=>{if(keep!==true)ui.eye=false;const k=String(v).lastIndexOf('|'),id=v.slice(0,k),inv=S.inv.find(x=>x.id===id),l=inv&&(inv.lines||[])[+v.slice(k+1)];if(!l)return;const it=S.items.find(x=>x.code===l.code),c=lineCost(l),E=ui.eye,pf=c?(l.price-c)*l.qty:0,kv=(a,b)=>`<tr><td>${a}</td><td class="r">${b}</td></tr>`;
+ M(`<div class="mh"><h3>${esc(l.name)}</h3><span class="adb"><button class="btn sm${E?' on':''}" data-act="glye" data-v="${esc(v)}" aria-label="${E?'Ẩn giá gốc':'Hiện giá gốc'}">${io(E?IC.eyeOff:IC.eye)}</button></span></div><div class="mu">Mã: ${esc(l.code)}</div><div class="mu">${esc(inv.cust||'Khách lẻ')} · ${dt(inv.ts)}</div>
+<table class="vkv">${kv('Giá bán lúc bán',`<b>${money(l.price)}</b>`)}${kv('Số lượng',fmt(l.qty))}${kv('Thành tiền',`<b>${money(l.price*l.qty)}</b>`)}${E?kv('Giá gốc lúc bán',c?`<b>${money(c)}</b>${l.cost?'':' (hiện tại)'}`:'chưa có'):''}${E&&c?kv('Tiền lời',`<b style="color:${pf<0?'var(--bad)':'var(--ok)'}">${pf<0?'−':''}${money(Math.abs(pf))}</b>`):''}${kv('Giá đề xuất (hiện tại)','<span id="gly">…</span>')}</table>
+<div class="ac"><button class="btn" data-act="glinv" data-v="${esc(id)}">${ii(IC.rcpt)}Xem hóa đơn</button>${it?`<button class="btn" data-act="edit" data-v="${esc(it.id)}">${ii(IC.pen)}Sửa hàng</button>`:''}<button class="btn p" data-act="close">Xong</button></div>`,'g:'+v);
+ gdx(l.code).then(r=>{const el=$('#gly');if(el)el.innerHTML=r?`<b>${money(r.gia)}</b>${gdC4(r)}`:'không có'})};
+A.glye=v=>{ui.eye=!ui.eye;A.gline(v,true)};A.glinv=id=>A.inv(id);
 A.vask=async id=>{const i=IDX.get(id);if(i&&await askOk('Xem chi tiết sản phẩm?',i.name,'Xem',IC.book))A.view(id)};
 A.mgo=v=>{popClose(false);const k=v.indexOf(':'),f=A[v.slice(0,k)];if(f)f(v.slice(k+1))};
 /* ---- Nhập hàng: ghi giá nhập + tự tính giá gốc theo quy tắc của chủ tiệm ----
