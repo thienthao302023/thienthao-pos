@@ -2350,8 +2350,8 @@ function drawB(x,i,title,W,P,dry){let y=P;const L=f=>{if(!dry)f()};x.fillStyle='
  HL(0);
  rows.forEach((l,k)=>{if(k)HL(1);nm2(l.name).forEach(s=>{L(()=>{FN(30,1);x.textAlign='left';x.fillText(s,P,y)});y+=38});RW(l.qty+' x '+fmt(l.price),fmt(l.price*l.qty),30,0,1,20)});
  {const o=i.id?debtBefore(i.cust,i.id,i.ts):0,pd=i.id?(i.paid||0):0,tt=i.total||0;
-  if(o||pd){if(rows.length){HL(0);RW('Tổng đơn',fmt(tt),30,1,1)}else HL(0);if(o)RW('Đơn cũ còn',fmt(o),30,0,0);if(pd)RW('Đã thanh toán',fmt(pd),30,0,0);HL(0);RW('TỔNG CÔNG NỢ',fmt(tt+o-pd),40,1,1)}
-  else if(rows.length){HL(0);RW('TỔNG CỘNG',fmt(tt),40,1,1)}}
+  if(o||pd){if(rows.length){HL(0);RW('Tổng đơn',fmt(tt),30,1,1)}else HL(0);if(o)RW('Đơn cũ còn',fmt(o),30,0,0);if(pd)RW('Đã thanh toán',fmt(pd),30,0,0);HL(0);RW('TỔNG CÔNG NỢ',fmt(tt+o-pd),30,1,1)}
+  else if(rows.length){HL(0);RW('TỔNG CỘNG',fmt(tt),30,1,1)}}
  const bk=ui.bank&&bankOf(ui.bank);
  if(bk&&window.QRGen){y+=16;const q=new QRGen(-1,QRGen.ECL.M);q.addData(vietqr(bk.bin,bk.stk));q.make();const n=q.getModuleCount(),m=Math.floor(464/(n+8)),sz=m*(n+8),ox=Math.round((W-sz)/2);
   L(()=>{x.fillStyle='#fff';x.fillRect(ox,y,sz,sz);x.fillStyle='#000';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))x.fillRect(ox+(c+4)*m,y+(r+4)*m,m,m)});y+=sz+4;
@@ -2516,11 +2516,12 @@ function bits(cv,blackBit,th){const W=cv.width,H=cv.height,d=cv.getContext('2d')
 function tspl(p,rows,inv){const a=[enc8(`SIZE ${p.paper} mm,${p.h} mm\r\nGAP ${p.gap} mm,0 mm\r\nOFFSET ${Math.max(-10,Math.min(10,+p.off||0))} mm\r\nDIRECTION 1\r\nREFERENCE 0,0\r\n`)];
  for(const r of rows){const b=bits(r.cv,inv?1:0);a.push(enc8(`CLS\r\nBITMAP 0,0,${b.wb},${b.H},0,`),b.o,enc8(`\r\nPRINT ${r.n},1\r\n`))}return cat(a)}
 /* Lệnh ESC/POS cho máy bill: in ảnh (GS v 0) rồi đẩy giấy, cắt giấy nếu có dao cắt */
-function escBill(cv,dots,cut){let c=cv;if(cv.width!==dots){c=cvs(dots,Math.round(cv.height*dots/cv.width));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(cv,0,0,c.width,c.height)}
+function escBill(cv,dots,cut,bm){let c=cv;if(cv.width!==dots){c=cvs(dots,Math.round(cv.height*dots/cv.width));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(cv,0,0,c.width,c.height)}
  const b=bits(c,1,160),a=[new Uint8Array([0x1B,0x40])],emp=y=>{for(let i=y*b.wb;i<(y+1)*b.wb;i++)if(b.o[i])return false;return true};
  /* bỏ dòng trắng thừa ở đầu và cuối bill (chừa 8 dòng) */
  let y0=0,y1=b.H;while(y0<b.H&&emp(y0))y0++;while(y1>y0&&emp(y1-1))y1--;y0=Math.max(0,y0-8);y1=Math.min(b.H,y1+8);
  for(let y=y0;y<y1;y+=255){const h=Math.min(255,y1-y);a.push(new Uint8Array([0x1D,0x76,0x30,0,b.wb&255,b.wb>>8,h&255,h>>8]),b.o.subarray(y*b.wb,(y+h)*b.wb))}
+ for(let d=Math.round((+bm||0)*8);d>0;d-=255)a.push(new Uint8Array([0x1B,0x4A,Math.min(d,255)]));/* chừa thêm mép dưới (mm) */
  /* có dao cắt: lệnh cắt tự đẩy giấy tới dao rồi cắt; không có dao: đẩy 3 dòng để xé */
  a.push(cut?new Uint8Array([0x1D,0x56,0x42,0]):new Uint8Array([0x1B,0x64,3]));return cat(a)}
 function mkRows(p,cells){const R=[];for(let i=0;i<cells.length;i+=p.cols){const row=cells.slice(i,i+p.cols);while(row.length<p.cols)row.push(null);const k=JSON.stringify(row),l=R[R.length-1];if(l&&l.k===k)l.n++;else R.push({k,cells:row,n:1})}return R}
@@ -2736,7 +2737,7 @@ function pjRun(l){if(!l.length||!DESK||!STN||!stnMe())return;const pr=prnOf('bil
  l.forEach(async d=>{const j=d.data();if(!j||PJD.has(j.id))return;PJD.add(j.id);
   try{await DB.collection('cfg').doc(j.id).delete()}catch(e){return}
   if(Date.now()-(j.t||0)>18e4||!pr)return;
-  try{await prnSend(pr,escBill(billCanvas(j.cur,j.ct),+pr.paper===58?384:576,pr.cut!==false),'bill',0,true);toast('Đã in bill từ '+(unm(j.by)||'điện thoại'))}
+  try{await prnSend(pr,escBill(billCanvas(j.cur,j.ct),+pr.paper===58?384:576,pr.cut!==false,pr.bm),'bill',0,true);toast('Đã in bill từ '+(unm(j.by)||'điện thoại'))}
   catch(e){toast('Không in được bill từ điện thoại: '+errMsg(e))}})}
 
 /* Nút in màn In bill: chỉ icon máy in; bấm lần 1 → nút đổi chữ "Xác nhận?" (không đổi màu, 4 giây tự huỷ), bấm lần 2 mới in, KHÔNG hộp hỏi (chủ tiệm chốt 18/12/2026) */
@@ -2744,7 +2745,7 @@ const PBI=ico(IC.print),pbSet=(t,on)=>{if(!t||!t.isConnected)return;t.classList.
 A.shbill=async(v,t)=>{const pr=prnOf('bill');if(!pr)return toast('Chưa cài máy in bill (Hệ thống → Máy in)');if(printing)return;
  if(ui.cd!=='pb'){ui.cd='pb';pbSet(t,true);clearTimeout(ui.cdT);ui.cdT=setTimeout(()=>{if(ui.cd==='pb'){ui.cd=null;pbSet(t,false)}},4000);return}
  ui.cd=null;clearTimeout(ui.cdT);pbSet(t,false);printing=true;toast('Đang gửi lệnh in tới '+pr.name+'…');
- try{await freshCur();if(ui.bank)await loadQR().catch(()=>{});await prnSend(pr,escBill(billCanvas(ui.cur,ui.ct),+pr.paper===58?384:576,pr.cut!==false),'bill',0,true);toast('Đã gửi bill tới '+pr.name);doneShare(true)}
+ try{await freshCur();if(ui.bank)await loadQR().catch(()=>{});await prnSend(pr,escBill(billCanvas(ui.cur,ui.ct),+pr.paper===58?384:576,pr.cut!==false,pr.bm),'bill',0,true);toast('Đã gửi bill tới '+pr.name);doneShare(true)}
  catch(e){toast(errMsg(e))}finally{printing=false}};
 
 /* ---- Trang Hệ thống → Máy in ---- */
@@ -2775,11 +2776,11 @@ function prEdit(){const p=ui.pe2,chk=(id,on,t)=>`<label style="display:flex;gap:
 <label>Kết nối</label><div class="chips">${[['lan','Mạng LAN (IP)'],['bt','Bluetooth']].map(([k,n])=>`<button class="btn chip ${p.conn===k?'on':''}" data-act="pef" data-v="conn:${k}">${n}</button>`).join('')}</div>
 ${p.conn==='bt'?`<label>Thiết bị Bluetooth</label><div style="display:flex;gap:6px"><input value="${esc(p.addr?(p.bname||'')+' · '+p.addr:'')}" readonly placeholder="Chưa chọn" style="flex:1"><button class="btn" data-act="pebt">Chọn</button></div><div id="pe_bl"></div><div class="mu">Ghép đôi máy in trong Cài đặt Bluetooth của điện thoại trước.</div>`
  :`<div style="display:flex;gap:6px"><div style="flex:1"><label>Địa chỉ IP</label><input id="pe_h" value="${esc(p.host)}" inputmode="decimal" placeholder="192.168.1.199" style="width:100%"></div><div style="width:90px"><label>Cổng</label><input id="pe_p" value="${p.port||9100}" inputmode="numeric" style="width:100%"></div></div>`}
-${p.type==='bill'?`<label>Khổ giấy</label><div class="chips">${[80,58].map(k=>`<button class="btn chip ${+p.paper===k?'on':''}" data-act="pef" data-v="paper:${k}">K${k}</button>`).join('')}</div>${chk('pe_c',p.cut!==false,'Cắt giấy sau khi in')}`
+${p.type==='bill'?`<label>Khổ giấy</label><div class="chips">${[80,58].map(k=>`<button class="btn chip ${+p.paper===k?'on':''}" data-act="pef" data-v="paper:${k}">K${k}</button>`).join('')}</div>${chk('pe_c',p.cut!==false,'Cắt giấy sau khi in')}<label>Chừa thêm mép dưới (mm)</label><input id="pe_m" type="number" inputmode="decimal" min="0" max="30" step="0.5" value="${+p.bm||0}" style="width:100%">`
  :chk('pe_i',p.inv,'Đảo màu (bật nếu tem in ra nền đen chữ trắng)')}
 ${chk('pe_d',p.mkdef,'Máy mặc định cho loại này')}<div id="prst" class="mu"></div>
 <div class="ac"><button class="btn" data-act="close">Hủy</button>${p.id?'<button class="btn d" data-act="pedel">Xóa</button>':''}<button class="btn p" data-act="pesave">Lưu</button></div>`)}
-const peGrab=()=>{const p=ui.pe2,g=k=>$('#pe_'+k);if(g('n'))p.name=g('n').value.trim();if(g('h'))p.host=g('h').value.trim();if(g('p'))p.port=num(g('p').value)||9100;if(g('c'))p.cut=g('c').checked;if(g('i'))p.inv=g('i').checked;if(g('d'))p.mkdef=g('d').checked};
+const peGrab=()=>{const p=ui.pe2,g=k=>$('#pe_'+k);if(g('n'))p.name=g('n').value.trim();if(g('h'))p.host=g('h').value.trim();if(g('p'))p.port=num(g('p').value)||9100;if(g('c'))p.cut=g('c').checked;if(g('m'))p.bm=Math.min(30,Math.max(0,+g('m').value||0));if(g('i'))p.inv=g('i').checked;if(g('d'))p.mkdef=g('d').checked};
 A.pef=v=>{peGrab();const i=v.indexOf(':'),k=v.slice(0,i),x=v.slice(i+1);ui.pe2[k]=k==='paper'?+x:x;prEdit()};
 A.pebt=async()=>{peGrab();const l=$('#pe_bl');try{const r=await natv('btList'),d=(r&&r.devices)||[];if(l)l.innerHTML=d.length?d.map(x=>`<div class="row" data-act="pebs" data-v="${esc(x.address)}|${esc(x.name||'')}"><div class="g"><b>${esc(x.name||'(không tên)')}</b><small>${esc(x.address)}</small></div></div>`).join(''):'<div class="mu">Chưa có thiết bị nào được ghép đôi.</div>'}catch(e){say(e&&e.message||String(e),1)}};
 A.pebs=v=>{peGrab();const i=v.indexOf('|');ui.pe2.addr=v.slice(0,i);ui.pe2.bname=v.slice(i+1);prEdit()};
@@ -2791,7 +2792,7 @@ A.pesave=()=>{peGrab();const p={...ui.pe2},mk=p.mkdef;delete p.mkdef;if(!p.name)
 A.pedel=()=>{const p=ui.pe2;if(ui.cd!=='pedel'){ui.cd='pedel';return say('Bấm Xóa lần nữa để xóa máy in này',1)}PS.printers=PS.printers.filter(x=>x.id!==p.id);for(const t of ['bill','label'])if(!prns(t).some(x=>x.id===PS.def[t]))PS.def[t]=(prns(t)[0]||{}).id||'';psSave();closeM();render()};
 function testBillCv(p){const c=cvs(576,210),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,576,210);x.fillStyle='#000';x.textAlign='center';x.font='700 34px "Be Vietnam Pro"';x.fillText('IN THỬ MÁY IN BILL',288,55);x.font='24px "Be Vietnam Pro"';x.fillText(p.name+(p.conn==='bt'?'':' · '+p.host),288,105);x.fillText(new Date().toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}),288,145);x.fillRect(40,180,496,3);return c}
 A.prtest=async id=>{const p=PS.printers.find(x=>x.id===id);if(!p||printing)return;printing=true;toast('Đang gửi lệnh in thử tới '+p.name+'…');
- try{if(p.type==='bill')await prnSend(p,escBill(testBillCv(p),+p.paper===58?384:576,p.cut!==false),'bill','thử');
+ try{if(p.type==='bill')await prnSend(p,escBill(testBillCv(p),+p.paper===58?384:576,p.cut!==false,p.bm),'bill','thử');
   else{const pf=prof(PS.pBar);await printLabels(pf,Array.from({length:pf.cols},(_,i)=>({tpl:'text',text:'IN THỬ\nTem '+(i+1)})),p,'thử')}toast('Đã gửi lệnh in thử')}
  catch(e){toast(errMsg(e))}finally{printing=false}};
 /* Sửa / thêm khổ tem */
