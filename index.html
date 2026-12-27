@@ -263,7 +263,8 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 #modal.pgm .ihd{top:0;margin:0;padding:8px 10px 6px;border-bottom:1px solid var(--bd);box-shadow:0 1px 6px rgba(0,0,0,.08)}#modal.pgm .ihd .mh h3{text-align:left;font-size:18px;margin:0 0 0 2px}#modal.pgm .ihd>.mu{margin:2px 0 0 46px!important;font-size:12.5px}
 .pgc-w{display:contents}#modal.pgm .pgc-w{display:block;margin:10px 10px 0;background:var(--card);border-radius:14px;padding:4px 12px;border:1px solid var(--bd)}#modal.pgm .pgc-w>table{margin-top:0}
 #modal.pgm .ibot{position:sticky;bottom:0;margin:auto 0 0;padding:0 12px 4px;border-top:1px solid var(--bd);box-shadow:0 -4px 12px -6px rgba(0,0,0,.25)}#modal.pgm .ibot .mf{margin:8px 0 0;padding:0 0 calc(6px + env(safe-area-inset-bottom,0px));border:0;background:transparent;box-shadow:none}
-#modal.pgm>.mb.pg>.pgs{flex:1}.pgb{flex:none;padding:6px 8px}.pgb svg{width:22px;height:22px}
+#modal.pgm>.mb.pg>.pgs{flex:1}
+.pgx{display:inline-flex}#modal.pgm .pgx{display:none}#modal.pgm .ibc{flex-direction:row;justify-content:flex-end;width:100%}#modal.pgm .ibc .btn{width:auto;height:38px;padding:0 22px}.pgb{flex:none;padding:6px 8px}.pgb svg{width:22px;height:22px}
 .hlr{background:color-mix(in srgb,var(--ac) 11%,transparent)!important;box-shadow:inset 3px 0 0 var(--ac)}
 #modal.kb .mb{max-height:100%;margin-bottom:0;border-radius:14px 14px 0 0}
 
@@ -1808,7 +1809,7 @@ ${ui.ix&&invNote(i)?`<div class="ntx" style="margin-top:6px"><small>Ghi chú</sm
 ${(()=>{const sp=pd&&i.lines.length>1?`<button class="btn sm" data-act="isplit" data-v="${E}">${ii(IC.cut)}Tách đơn</button>`:'',xp=ui.pe===id&&num(i.paid)?`<button class="btn sm xdel" data-act="paid0" data-v="${E}">${ii(IC.trash)}Xóa khách trả</button>`:'';
  return ui.ix?`<div class="ift"><span style="display:flex;gap:6px;align-items:center">${histBtn('i:'+id,i0.hist)}${sp}${xp}</span><button class="btn sm${ui.pf?' on':''}" data-act="pf" data-v="${E}" aria-label="Xem tiền lời">${io(ui.pf?IC.eyeOff:IC.eye)}</button></div>`:''})()}${ui.ix&&ui.pf?pfDetail(i.lines):''}${ui.ix&&ui.hs==='i:'+id?histHtml(i0.hist):''}
 <div class="mf">${dr&&invDiff(i0,dv(id)).length?`<button class="btn" data-act="close">Đóng</button><button class="btn" data-act="ddisc" data-v="${E}">Hủy thay đổi</button><button class="btn p main" data-act="dsave" data-v="${E}">Lưu thay đổi</button>`
- :`<div class="ibc"><button class="btn p" data-act="billask" data-v="${E}">${ii(IC.rcpt)}In bill</button><button class="btn" data-act="close">Đóng</button></div>`}</div></div>`}
+ :`<div class="ibc"><button class="btn p" data-act="billask" data-v="${E}">${ii(IC.rcpt)}In bill</button><button class="btn pgx" data-act="close">Đóng</button></div>`}</div></div>`}
 A.inv=id=>{const h=invHtml(id);if(h){ui.ivH=h;M(h,'i:'+id)}};
 A.iedon=id=>{ui.ie=id;A.inv(id)};
 A.dsavefc=id=>{ui.drB=null;A.dsaveok(id)};
