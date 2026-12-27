@@ -181,7 +181,7 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 .pqnt{display:block;font-size:13.5px;font-style:italic;color:var(--tx);opacity:.8}.pqx{margin:-4px 0 8px;padding:8px 10px;border-radius:0 0 10px 10px;border-left:6px solid var(--kc);background:color-mix(in srgb,var(--kc) 6%,transparent)}
 .pqh{position:sticky;top:-10px;z-index:4;margin:-10px -12px 6px;padding:10px 12px 8px;background:linear-gradient(var(--card),var(--card)),var(--bg);border-bottom:1px solid var(--bd)}.pqh .mh{margin-bottom:6px}
 .pqf{position:sticky;bottom:-10px;z-index:3;margin:8px -12px -10px;padding:0 12px 10px;background:linear-gradient(var(--card),var(--card)),var(--bg);border-top:1px solid var(--bd);box-shadow:0 -8px 12px -10px rgba(0,0,0,.5)}
-:root[data-glass] .pqh,:root[data-glass] .pqf{background:rgb(24,26,34)}#modal.kb .mb.pqb{padding-bottom:10px}.pqb input,.pqb textarea{scroll-margin-top:120px}
+:root[data-glass] .pqh,:root[data-glass] .pqf{background:rgb(24,26,34)}#modal.kb .mb.pqb{padding-bottom:10px;height:100%}.mb.pqb{height:80%}.pqb input,.pqb textarea{scroll-margin-top:120px}
 .pqn{width:100%;padding:4px 10px;font-size:15px;height:38px}.pqm{display:flex;align-items:center;gap:6px;margin-top:8px}.pqm small{color:var(--mu)}.pqm span{display:flex;gap:6px;flex-wrap:wrap}
 .kdot{width:25px;height:25px;border-radius:50%;border:3px solid transparent;padding:0;cursor:pointer}.kdot.on{border-color:var(--tx);box-shadow:inset 0 0 0 2px #fff}.chip.kc{border-color:var(--kc);color:var(--kc);font-weight:600}.chip.kc.on{background:var(--kc);color:#fff}.chip.kc .kn{font-style:normal;margin-left:6px;min-width:20px;padding:0 6px;border-radius:10px;font-size:12.5px;background:var(--kc);color:#fff}.chip.kc.on .kn{background:#fff;color:var(--kc)}
 .pfg{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
@@ -695,7 +695,7 @@ const sortedCarts=()=>S.carts.slice().sort((a,b)=>a.ts-b.ts);
 const curCart=()=>S.carts.find(c=>c.id===ui.cart)||sortedCarts()[0];
 function newCart(){const used=new Set(S.carts.map(x=>x.name));let n=1;while(used.has('Giỏ '+n))n++;const c={name:'Giỏ '+n,cust:'',paid:'',lines:[],ts:Date.now()};const id='c'+c.ts.toString(36);ui.cart=id;putCart(id,c);return S.carts.find(x=>x.id===id)}
 function upCart(c,p){Object.assign(c,p);const {id,...d}=c;putCart(id,d)}
-const cartCount=()=>{const c=curCart();return c?sum(c.lines,l=>l.qty):0};
+const cartCount=()=>{const c=curCart();return c?c.lines.length:0};
 
 /* =========================================================
    3. KẾT NỐI SUPABASE (đăng nhập + đồng bộ thời gian thực)
@@ -1214,7 +1214,7 @@ ${k.ncc.length?`<div class="k" style="margin:8px 0 6px"><div><small>Công ty NCC
 ${ui.ksBk?`<div class="mu" style="margin-top:6px">Đã tải file <b>${esc(ui.ksBk)}</b>. Kiểm tra file đã có trong máy rồi mới bấm Kết sổ.</div>`:''}</div>`},
 cho:()=>bar('Tìm đơn chờ xử lý…',hfBtn()),
 gio(){const c=curCart();
- const chips=`<div class="chips">${sortedCarts().map(x=>`<button class="btn chip ${c&&x.id===c.id?'on':''}" data-act="selcart" data-v="${x.id}">${esc(x.name)} (${sum(x.lines,l=>l.qty)})</button>`).join('')}<button class="btn chip" data-act="newcart">+ Giỏ mới</button></div>`;
+ const chips=`<div class="chips">${sortedCarts().map(x=>`<button class="btn chip ${c&&x.id===c.id?'on':''}" data-act="selcart" data-v="${x.id}">${esc(x.name)} (${x.lines.length})</button>`).join('')}<button class="btn chip" data-act="newcart">+ Giỏ mới</button></div>`;
  if(!c)return chips+empty('Chưa có giỏ hàng.');
  const tot=sum(c.lines,l=>l.price*l.qty);
  const LN=c.lines.length?c.lines.map((l,i)=>lineCard(l,{a:['rmline','cpp','qty'],v:i,e:'cedit'})).join(''):empty('Giỏ trống.');
