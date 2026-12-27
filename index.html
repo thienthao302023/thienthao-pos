@@ -925,7 +925,7 @@ function ensureLogin(){return new Promise(async res=>{
   /* Hóa đơn bị xóa / gộp ở máy khác: dựa vào nhật ký để bỏ khỏi máy này (tải phần mới không thấy được dòng đã xóa) */
   logPrune();
   if(ui.tab==='cfg'&&ui.sub==='log')sched()},()=>{});
- DB.collection('cfg').small().onSnapshot(s=>{const d=s.docs.find(x=>x.id==='shop');S.cfg=d?d.data():{};EGD=s.docs.filter(x=>x.id.startsWith('eg.')).map(x=>x.data());{const b=s.docs.find(x=>x.id==='egbase');EGB=b?b.data():null;try{localStorage.setItem('tt_egb',JSON.stringify(EGB))}catch(e){}}SES=s.docs.filter(x=>x.id.startsWith('ses.')).map(x=>x.data());{const w=s.docs.find(x=>x.id==='gdxurl');GDXU=w&&w.data().u||''}{const w=s.docs.find(x=>x.id==='wkn');WKN=w&&w.data().dev||'';WKNH=wknH(w&&w.data().h);WKNA=w&&w.data().at||0}{const w=s.docs.find(x=>x.id==='stn');STN=w&&w.data().dev||''}{const w=s.docs.find(x=>x.id==='wklr');WKLR=w?w.data():null}{const w=s.docs.find(x=>x.id==='wkhb');WKHB=w?w.data():null}{const w=s.docs.find(x=>x.id==='gw'),v=w&&w.data().v;if(v&&v!==SET.gw){SET.gw=v;saveSet();GDX.clear();GDQ.clear()}}{const w=s.docs.find(x=>x.id==='wkp');WKPR=w?w.data():null;wkpShow()}{STH=s.docs.filter(x=>x.id.startsWith('stnhb.')).map(x=>x.data());pjRun(s.docs.filter(x=>x.id.startsWith('pj.')))}{const lc=s.docs.find(x=>x.id==='logcut');LOGCUT=lc?lc.data().ts||0:0;if(LOGCUT)S.log=S.log.filter(e=>(e.ts||0)>=LOGCUT)}{const td=s.docs.find(x=>x.id==='tabsdef'),dj=td?JSON.stringify(td.data()):'';if(dj!==TDJ){TDJ=dj;tDefRemote(td?td.data():null)}}{const tb=s.docs.find(x=>x.id===tId());if(tb)tRemote(tb.data())}sesCheck();stUpd();const ep=s.docs.find(x=>x.id==='epoch'),et=ep?ep.data().ts||0:0;if(et>(+localStorage.getItem('tt_epoch')||0)){try{localStorage.setItem('tt_epoch',et)}catch(e){}DB.full()}if(ui.tab==='cfg'&&ui.sub==='cd')sched()},()=>{});
+ DB.collection('cfg').small().onSnapshot(s=>{const d=s.docs.find(x=>x.id==='shop');S.cfg=d?d.data():{};EGD=s.docs.filter(x=>x.id.startsWith('eg.')).map(x=>x.data());{const b=s.docs.find(x=>x.id==='egbase');EGB=b?b.data():null;try{localStorage.setItem('tt_egb',JSON.stringify(EGB))}catch(e){}}SES=s.docs.filter(x=>x.id.startsWith('ses.')).map(x=>x.data());{const w=s.docs.find(x=>x.id==='gdxurl');GDXU=w&&w.data().u||''}{const w=s.docs.find(x=>x.id==='wkn');WKN=w&&w.data().dev||'';WKNH=wknH(w&&w.data().h);WKNA=w&&w.data().at||0}{const w=s.docs.find(x=>x.id==='stn');STN=w&&w.data().dev||''}{const w=s.docs.find(x=>x.id==='wklr');WKLR=w?w.data():null}{const w=s.docs.find(x=>x.id==='wkhb');WKHB=w?w.data():null}{const w=s.docs.find(x=>x.id==='prn');if(w&&psRemote(w.data())&&ui.tab==='cfg')sched()}{const w=s.docs.find(x=>x.id==='gw'),v=w&&w.data().v;if(v&&v!==SET.gw){SET.gw=v;saveSet();GDX.clear();GDQ.clear()}}{const w=s.docs.find(x=>x.id==='wkp');WKPR=w?w.data():null;wkpShow()}{STH=s.docs.filter(x=>x.id.startsWith('stnhb.')).map(x=>x.data());pjRun(s.docs.filter(x=>x.id.startsWith('pj.')))}{const lc=s.docs.find(x=>x.id==='logcut');LOGCUT=lc?lc.data().ts||0:0;if(LOGCUT)S.log=S.log.filter(e=>(e.ts||0)>=LOGCUT)}{const td=s.docs.find(x=>x.id==='tabsdef'),dj=td?JSON.stringify(td.data()):'';if(dj!==TDJ){TDJ=dj;tDefRemote(td?td.data():null)}}{const tb=s.docs.find(x=>x.id===tId());if(tb)tRemote(tb.data())}sesCheck();stUpd();const ep=s.docs.find(x=>x.id==='epoch'),et=ep?ep.data().ts||0:0;if(et>(+localStorage.getItem('tt_epoch')||0)){try{localStorage.setItem('tt_epoch',et)}catch(e){}DB.full()}if(ui.tab==='cfg'&&ui.sub==='cd')sched()},()=>{});
  DB.onmerge=(id,d)=>{const o=S.carts.find(x=>x.id===id);if(o){o.lines=d.lines;sched()}};
  /* (24/12/2026) giỏ đang có lệnh ghi chờ gửi thì giữ bản trên máy (bản máy chủ cũ hơn), không để tải lại đè mất món vừa sửa */
  DB.collection('carts').small().onSnapshot(s=>{const lc=new Map(S.carts.filter(c=>DB.pq('carts',c.id)).map(c=>[c.id,c]));S.carts=s.docs.map(d=>lc.get(d.id)||({id:d.id,...d.data()}));lc.forEach((c,id)=>{if(!S.carts.some(x=>x.id===id))S.carts.push(c)});sched()},er,ok);
@@ -1200,12 +1200,12 @@ const mo=`<div class="card" style="padding:12px;margin-bottom:8px"><b style="fon
  +(APP||DESK?updCard():'')
  +(WKP?`<div class="card" style="padding:12px;margin-bottom:8px"><b style="font-size:15px">${ii(IC.rfr)}Thử tra giá hàng loạt</b><div class="mu" style="margin:3px 0 6px">Tra thử 50 món hàng hãng trong kho trên wiki, chỉ đo kết quả, không ghi gì</div><button class="btn" data-act="wkbulk">Chạy thử 50 món</button></div><div class="card" style="padding:12px;margin-bottom:8px"><b style="font-size:15px">${ii(IC.rfr)}Tra giá hãng tất cả món</b><div class="mu" style="margin:3px 0 6px">Tra hết món có (honda)/(yamaha)/(suzuki)/(sym) trong tên, ghi giá C01-C04 + giá lẻ lên Supabase để mọi máy (kể cả iPhone) xem và biết giá lên/xuống. Khoảng 1 tiếng.</div><button class="btn" data-act="wkall">Tra tất cả ngay</button></div>`:'')
  +sec(ii(IC.door)+'Mở app vào','Tab hiện ra mỗi khi mở app',ch('start','hang','Hàng')+ch('start','gio','Giỏ')+ch('start','hd','Hóa đơn'))
- +V.mi()
  +`<div class="ac"><button class="btn" data-act="mrst">Khôi phục mặc định</button></div>`;
  const gn=tabsCard()
 
  +wknCard()
  +stnCard()
+ +V.mi()
 +sec(ii(IC.rfr)+'Giá lấy từ wiki','Loại giá hiện ở dòng Giá đề xuất của mọi máy (hàng Honda và hàng không có trong file)',ch('gw','r','Giá lẻ')+ch('gw','r4','Giá lẻ + C04')+ch('gw','C04','C04')+ch('gw','C03','C03')+ch('gw','C02','C02')+ch('gw','C01','C01'))
 +shopCard() +accCard()+sesCard()
  +`<div class="card" style="padding:12px;margin-bottom:8px"><b style="font-size:15px">${ii(IC.book)}Link giá đề xuất</b><div class="mu" style="margin:3px 0 6px">Mã hàng được ghép vào cuối link. Để trống = ${esc(GDXU0)}</div><input id="gu_u" value="${esc(gdxu())}" placeholder="${esc(GDXU0)}" inputmode="url" style="width:100%"><div class="ac"><button class="btn p" data-act="gdxusave">Lưu</button></div></div>`
@@ -1305,8 +1305,8 @@ A.logout=async()=>{closeM();const st=$('#st');if(st)st.textContent='Đang thoát
  try{await Promise.race([sb.auth.signOut({scope:'local'}),new Promise(r=>setTimeout(r,3000))])}catch(e){}
  try{Object.keys(localStorage).filter(k=>/^sb-.*-auth-token/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}location.reload()};
 /* Bấm tab chính luôn vào tab con đầu tiên (chủ tiệm yêu cầu 16/12/2026): Đơn hàng → Hóa đơn, Báo cáo → Lợi nhuận, Hệ thống → Kho */
-A.mrst=async()=>{if(!await askOk('Khôi phục mặc định cho máy này?','Giao diện, phông, cỡ chữ, tab mở app, máy in và khổ tem về ban đầu. Danh sách tem chờ in giữ nguyên.','Khôi phục'))return;Object.assign(SET,{theme:'auto',skin:'',font:'',zoom:100,start:'hang'});saveSet();applySet();PS=PDEF();psSave();logAct({k:'cfg',name:'Khôi phục mặc định cài đặt theo máy',ch:[]});toast('Đã khôi phục mặc định');render()};
-A.grst=async()=>{if(!await askOk('Khôi phục mặc định cài đặt chung?','Loại giá wiki về Giá lẻ, tự tra mỗi đêm về Tắt (2 giờ sáng), link giá đề xuất về mặc định. Thứ tự tab và thông tin cửa hàng giữ nguyên.','Khôi phục'))return;SET.gw='r';saveSet();GDX.clear();GDQ.clear();GDXU='';WKN='';WKNH=2;if(DB){DB.collection('cfg').doc('wkn').set({id:'wkn',dev:'',h:2,at:0}).catch(wer);DB.collection('cfg').doc('gw').set({id:'gw',v:'r'}).catch(wer);DB.collection('cfg').doc('gdxurl').set({id:'gdxurl',u:''}).catch(wer)}logAct({k:'cfg',name:'Khôi phục mặc định cài đặt chung',ch:[]});toast('Đã khôi phục mặc định');render()};
+A.mrst=async()=>{if(!await askOk('Khôi phục mặc định cho máy này?','Giao diện, phông, cỡ chữ, tab mở app về ban đầu.','Khôi phục'))return;Object.assign(SET,{theme:'auto',skin:'',font:'',zoom:100,start:'hang'});saveSet();applySet();logAct({k:'cfg',name:'Khôi phục mặc định cài đặt theo máy',ch:[]});toast('Đã khôi phục mặc định');render()};
+A.grst=async()=>{if(!await askOk('Khôi phục mặc định cài đặt chung?','Loại giá wiki về Giá lẻ, tự tra mỗi đêm về Tắt (2 giờ sáng), link giá đề xuất về mặc định. Máy in, khổ tem, nội dung tem về ban đầu. Thứ tự tab và thông tin cửa hàng giữ nguyên.','Khôi phục'))return;SET.gw='r';saveSet();GDX.clear();GDQ.clear();GDXU='';PS=PDEF();psSave();WKN='';WKNH=2;if(DB){DB.collection('cfg').doc('wkn').set({id:'wkn',dev:'',h:2,at:0}).catch(wer);DB.collection('cfg').doc('gw').set({id:'gw',v:'r'}).catch(wer);DB.collection('cfg').doc('gdxurl').set({id:'gdxurl',u:''}).catch(wer)}logAct({k:'cfg',name:'Khôi phục mặc định cài đặt chung',ch:[]});toast('Đã khôi phục mặc định');render()};
 A.stnset=v=>{const o=STN;STN=v;if(o!==v){const m=SES.find(x=>x.id===v);logAct({k:'cfg',name:'Máy nhận lệnh in từ điện thoại',ch:[v?'Máy: '+(m&&(m.note||m.name)||v):'Tắt']})}if(DB)DB.collection('cfg').doc('stn').set({id:'stn',dev:v}).catch(wer);stnBeat();render()};
 A.wknset=v=>{const o=WKN;WKN=v;if(o!==v){const m=SES.find(x=>x.id===v);logAct({k:'cfg',name:'Tự tra giá hãng mỗi đêm',ch:[v?'Máy: '+(m&&(m.note||m.name)||v):'Tắt']})}WKNA=o!==v?Date.now():WKNA;if(DB)DB.collection('cfg').doc('wkn').set({id:'wkn',dev:v,h:WKNH,at:WKNA}).catch(wer);if(v===sesId())setTimeout(wkhb,500);wkoOff=false;render()};
 /* Đổi giờ tự tra giá hãng (ô #wkn_h, dùng chung cả tiệm) */
@@ -2350,8 +2350,8 @@ function drawB(x,i,title,W,P,dry){let y=P;const L=f=>{if(!dry)f()};x.fillStyle='
  HL(0);
  rows.forEach((l,k)=>{if(k)HL(1);nm2(l.name).forEach(s=>{L(()=>{FN(30,1);x.textAlign='left';x.fillText(s,P,y)});y+=38});RW(l.qty+' x '+fmt(l.price),fmt(l.price*l.qty),30,0,1,20)});
  {const o=i.id?debtBefore(i.cust,i.id,i.ts):0,pd=i.id?(i.paid||0):0,tt=i.total||0;
-  if(o||pd){if(rows.length){HL(0);RW('Tổng đơn',fmt(tt),30,1,1)}else HL(0);if(o)RW('Đơn cũ còn',fmt(o),30,0,0);if(pd)RW('Đã thanh toán',fmt(pd),30,0,0);HL(0);RW('TỔNG CÔNG NỢ',fmt(tt+o-pd),40,1,1)}
-  else if(rows.length){HL(0);RW('TỔNG CỘNG',fmt(tt),40,1,1)}}
+  if(o||pd){if(rows.length){HL(0);RW('Tổng đơn',fmt(tt),30,1,1)}else HL(0);if(o)RW('Đơn cũ còn',fmt(o),30,0,0);if(pd)RW('Đã thanh toán',fmt(pd),30,0,0);HL(0);RW('TỔNG CÔNG NỢ',fmt(tt+o-pd),30,1,1)}
+  else if(rows.length){HL(0);RW('TỔNG CỘNG',fmt(tt),30,1,1)}}
  const bk=ui.bank&&bankOf(ui.bank);
  if(bk&&window.QRGen){y+=16;const q=new QRGen(-1,QRGen.ECL.M);q.addData(vietqr(bk.bin,bk.stk));q.make();const n=q.getModuleCount(),m=Math.floor(464/(n+8)),sz=m*(n+8),ox=Math.round((W-sz)/2);
   L(()=>{x.fillStyle='#fff';x.fillRect(ox,y,sz,sz);x.fillStyle='#000';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))x.fillRect(ox+(c+4)*m,y+(r+4)*m,m,m)});y+=sz+4;
@@ -2447,7 +2447,9 @@ const PDEF=()=>({printers:[{id:'bill1',name:'Máy in bill',conn:'lan',host:'192.
  profiles:[{id:'t35',name:'35×22 tem đôi',w:35,h:22,gap:2,paper:72,cols:2,x0:36,pitch:282,aw:252,py:12,rot:0,off:-2,dy:1},{id:'t54',name:'54×92 tem lớn',w:54,h:92,gap:2,paper:54,cols:1,x0:24,pitch:0,aw:384,py:24,rot:90,off:0}],
  head:'',fBar:'Barlow Condensed',fText:'Barlow Semi Condensed',pBar:'t35',pText:'t35'});
 let PS=(()=>{try{const v=JSON.parse(localStorage.getItem('tt_prn')||'null');if(v&&v.printers&&v.profiles){/* (16/12/2026) tem đôi 35×22 in lệch lên: dời nội dung xuống 1 mm nếu chưa chỉnh */(v.profiles||[]).forEach(p=>{if(p.id==='t35'&&p.dy==null)p.dy=1});return Object.assign(PDEF(),v)}}catch(e){}return PDEF()})();
-const psSave=()=>{try{localStorage.setItem('tt_prn',JSON.stringify(PS))}catch(e){}};
+const psSave=()=>{try{localStorage.setItem('tt_prn',JSON.stringify(PS))}catch(e){}if(typeof DB!=='undefined'&&DB)try{DB.collection('cfg').doc('prn').set({id:'prn',v:PS}).catch(wer)}catch(e){}};
+/* (27/12/2026) máy in + khổ tem + nội dung tem dùng chung cả tiệm: cfg 'prn' */
+const psRemote=d=>{const v=d&&d.v;if(!v||!v.printers||!v.profiles)return false;if(JSON.stringify(v)===JSON.stringify(PS))return false;PS=Object.assign(PDEF(),v);try{localStorage.setItem('tt_prn',JSON.stringify(PS))}catch(e){}return true};
 let PQ=(()=>{try{const v=JSON.parse(localStorage.getItem('tt_pq')||'[]');return Array.isArray(v)?v:[]}catch(e){return []}})();
 const pqBadge=()=>{const n=PQ.reduce((t,e)=>t+(+e.qty||0),0),b=$('#pqn');if(b)b.textContent=n?(n>99?'99+':n):''};
 const pqSave=()=>{try{localStorage.setItem('tt_pq',JSON.stringify(PQ))}catch(e){}pqBadge()};
@@ -2516,11 +2518,12 @@ function bits(cv,blackBit,th){const W=cv.width,H=cv.height,d=cv.getContext('2d')
 function tspl(p,rows,inv){const a=[enc8(`SIZE ${p.paper} mm,${p.h} mm\r\nGAP ${p.gap} mm,0 mm\r\nOFFSET ${Math.max(-10,Math.min(10,+p.off||0))} mm\r\nDIRECTION 1\r\nREFERENCE 0,0\r\n`)];
  for(const r of rows){const b=bits(r.cv,inv?1:0);a.push(enc8(`CLS\r\nBITMAP 0,0,${b.wb},${b.H},0,`),b.o,enc8(`\r\nPRINT ${r.n},1\r\n`))}return cat(a)}
 /* Lệnh ESC/POS cho máy bill: in ảnh (GS v 0) rồi đẩy giấy, cắt giấy nếu có dao cắt */
-function escBill(cv,dots,cut){let c=cv;if(cv.width!==dots){c=cvs(dots,Math.round(cv.height*dots/cv.width));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(cv,0,0,c.width,c.height)}
+function escBill(cv,dots,cut,bm){let c=cv;if(cv.width!==dots){c=cvs(dots,Math.round(cv.height*dots/cv.width));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(cv,0,0,c.width,c.height)}
  const b=bits(c,1,160),a=[new Uint8Array([0x1B,0x40])],emp=y=>{for(let i=y*b.wb;i<(y+1)*b.wb;i++)if(b.o[i])return false;return true};
  /* bỏ dòng trắng thừa ở đầu và cuối bill (chừa 8 dòng) */
  let y0=0,y1=b.H;while(y0<b.H&&emp(y0))y0++;while(y1>y0&&emp(y1-1))y1--;y0=Math.max(0,y0-8);y1=Math.min(b.H,y1+8);
  for(let y=y0;y<y1;y+=255){const h=Math.min(255,y1-y);a.push(new Uint8Array([0x1D,0x76,0x30,0,b.wb&255,b.wb>>8,h&255,h>>8]),b.o.subarray(y*b.wb,(y+h)*b.wb))}
+ for(let d=Math.round((+bm||0)*8);d>0;d-=255)a.push(new Uint8Array([0x1B,0x4A,Math.min(d,255)]));/* chừa thêm mép dưới (mm) */
  /* có dao cắt: lệnh cắt tự đẩy giấy tới dao rồi cắt; không có dao: đẩy 3 dòng để xé */
  a.push(cut?new Uint8Array([0x1D,0x56,0x42,0]):new Uint8Array([0x1B,0x64,3]));return cat(a)}
 function mkRows(p,cells){const R=[];for(let i=0;i<cells.length;i+=p.cols){const row=cells.slice(i,i+p.cols);while(row.length<p.cols)row.push(null);const k=JSON.stringify(row),l=R[R.length-1];if(l&&l.k===k)l.n++;else R.push({k,cells:row,n:1})}return R}
@@ -2736,7 +2739,7 @@ function pjRun(l){if(!l.length||!DESK||!STN||!stnMe())return;const pr=prnOf('bil
  l.forEach(async d=>{const j=d.data();if(!j||PJD.has(j.id))return;PJD.add(j.id);
   try{await DB.collection('cfg').doc(j.id).delete()}catch(e){return}
   if(Date.now()-(j.t||0)>18e4||!pr)return;
-  try{await prnSend(pr,escBill(billCanvas(j.cur,j.ct),+pr.paper===58?384:576,pr.cut!==false),'bill',0,true);toast('Đã in bill từ '+(unm(j.by)||'điện thoại'))}
+  try{await prnSend(pr,escBill(billCanvas(j.cur,j.ct),+pr.paper===58?384:576,pr.cut!==false,pr.bm),'bill',0,true);toast('Đã in bill từ '+(unm(j.by)||'điện thoại'))}
   catch(e){toast('Không in được bill từ điện thoại: '+errMsg(e))}})}
 
 /* Nút in màn In bill: chỉ icon máy in; bấm lần 1 → nút đổi chữ "Xác nhận?" (không đổi màu, 4 giây tự huỷ), bấm lần 2 mới in, KHÔNG hộp hỏi (chủ tiệm chốt 18/12/2026) */
@@ -2744,7 +2747,7 @@ const PBI=ico(IC.print),pbSet=(t,on)=>{if(!t||!t.isConnected)return;t.classList.
 A.shbill=async(v,t)=>{const pr=prnOf('bill');if(!pr)return toast('Chưa cài máy in bill (Hệ thống → Máy in)');if(printing)return;
  if(ui.cd!=='pb'){ui.cd='pb';pbSet(t,true);clearTimeout(ui.cdT);ui.cdT=setTimeout(()=>{if(ui.cd==='pb'){ui.cd=null;pbSet(t,false)}},4000);return}
  ui.cd=null;clearTimeout(ui.cdT);pbSet(t,false);printing=true;toast('Đang gửi lệnh in tới '+pr.name+'…');
- try{await freshCur();if(ui.bank)await loadQR().catch(()=>{});await prnSend(pr,escBill(billCanvas(ui.cur,ui.ct),+pr.paper===58?384:576,pr.cut!==false),'bill',0,true);toast('Đã gửi bill tới '+pr.name);doneShare(true)}
+ try{await freshCur();if(ui.bank)await loadQR().catch(()=>{});await prnSend(pr,escBill(billCanvas(ui.cur,ui.ct),+pr.paper===58?384:576,pr.cut!==false,pr.bm),'bill',0,true);toast('Đã gửi bill tới '+pr.name);doneShare(true)}
  catch(e){toast(errMsg(e))}finally{printing=false}};
 
 /* ---- Trang Hệ thống → Máy in ---- */
@@ -2775,11 +2778,11 @@ function prEdit(){const p=ui.pe2,chk=(id,on,t)=>`<label style="display:flex;gap:
 <label>Kết nối</label><div class="chips">${[['lan','Mạng LAN (IP)'],['bt','Bluetooth']].map(([k,n])=>`<button class="btn chip ${p.conn===k?'on':''}" data-act="pef" data-v="conn:${k}">${n}</button>`).join('')}</div>
 ${p.conn==='bt'?`<label>Thiết bị Bluetooth</label><div style="display:flex;gap:6px"><input value="${esc(p.addr?(p.bname||'')+' · '+p.addr:'')}" readonly placeholder="Chưa chọn" style="flex:1"><button class="btn" data-act="pebt">Chọn</button></div><div id="pe_bl"></div><div class="mu">Ghép đôi máy in trong Cài đặt Bluetooth của điện thoại trước.</div>`
  :`<div style="display:flex;gap:6px"><div style="flex:1"><label>Địa chỉ IP</label><input id="pe_h" value="${esc(p.host)}" inputmode="decimal" placeholder="192.168.1.199" style="width:100%"></div><div style="width:90px"><label>Cổng</label><input id="pe_p" value="${p.port||9100}" inputmode="numeric" style="width:100%"></div></div>`}
-${p.type==='bill'?`<label>Khổ giấy</label><div class="chips">${[80,58].map(k=>`<button class="btn chip ${+p.paper===k?'on':''}" data-act="pef" data-v="paper:${k}">K${k}</button>`).join('')}</div>${chk('pe_c',p.cut!==false,'Cắt giấy sau khi in')}`
+${p.type==='bill'?`<label>Khổ giấy</label><div class="chips">${[80,58].map(k=>`<button class="btn chip ${+p.paper===k?'on':''}" data-act="pef" data-v="paper:${k}">K${k}</button>`).join('')}</div>${chk('pe_c',p.cut!==false,'Cắt giấy sau khi in')}<label>Chừa thêm mép dưới (mm)</label><input id="pe_m" type="number" inputmode="decimal" min="0" max="30" step="0.5" value="${+p.bm||0}" style="width:100%">`
  :chk('pe_i',p.inv,'Đảo màu (bật nếu tem in ra nền đen chữ trắng)')}
 ${chk('pe_d',p.mkdef,'Máy mặc định cho loại này')}<div id="prst" class="mu"></div>
 <div class="ac"><button class="btn" data-act="close">Hủy</button>${p.id?'<button class="btn d" data-act="pedel">Xóa</button>':''}<button class="btn p" data-act="pesave">Lưu</button></div>`)}
-const peGrab=()=>{const p=ui.pe2,g=k=>$('#pe_'+k);if(g('n'))p.name=g('n').value.trim();if(g('h'))p.host=g('h').value.trim();if(g('p'))p.port=num(g('p').value)||9100;if(g('c'))p.cut=g('c').checked;if(g('i'))p.inv=g('i').checked;if(g('d'))p.mkdef=g('d').checked};
+const peGrab=()=>{const p=ui.pe2,g=k=>$('#pe_'+k);if(g('n'))p.name=g('n').value.trim();if(g('h'))p.host=g('h').value.trim();if(g('p'))p.port=num(g('p').value)||9100;if(g('c'))p.cut=g('c').checked;if(g('m'))p.bm=Math.min(30,Math.max(0,+g('m').value||0));if(g('i'))p.inv=g('i').checked;if(g('d'))p.mkdef=g('d').checked};
 A.pef=v=>{peGrab();const i=v.indexOf(':'),k=v.slice(0,i),x=v.slice(i+1);ui.pe2[k]=k==='paper'?+x:x;prEdit()};
 A.pebt=async()=>{peGrab();const l=$('#pe_bl');try{const r=await natv('btList'),d=(r&&r.devices)||[];if(l)l.innerHTML=d.length?d.map(x=>`<div class="row" data-act="pebs" data-v="${esc(x.address)}|${esc(x.name||'')}"><div class="g"><b>${esc(x.name||'(không tên)')}</b><small>${esc(x.address)}</small></div></div>`).join(''):'<div class="mu">Chưa có thiết bị nào được ghép đôi.</div>'}catch(e){say(e&&e.message||String(e),1)}};
 A.pebs=v=>{peGrab();const i=v.indexOf('|');ui.pe2.addr=v.slice(0,i);ui.pe2.bname=v.slice(i+1);prEdit()};
@@ -2791,7 +2794,7 @@ A.pesave=()=>{peGrab();const p={...ui.pe2},mk=p.mkdef;delete p.mkdef;if(!p.name)
 A.pedel=()=>{const p=ui.pe2;if(ui.cd!=='pedel'){ui.cd='pedel';return say('Bấm Xóa lần nữa để xóa máy in này',1)}PS.printers=PS.printers.filter(x=>x.id!==p.id);for(const t of ['bill','label'])if(!prns(t).some(x=>x.id===PS.def[t]))PS.def[t]=(prns(t)[0]||{}).id||'';psSave();closeM();render()};
 function testBillCv(p){const c=cvs(576,210),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,576,210);x.fillStyle='#000';x.textAlign='center';x.font='700 34px "Be Vietnam Pro"';x.fillText('IN THỬ MÁY IN BILL',288,55);x.font='24px "Be Vietnam Pro"';x.fillText(p.name+(p.conn==='bt'?'':' · '+p.host),288,105);x.fillText(new Date().toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}),288,145);x.fillRect(40,180,496,3);return c}
 A.prtest=async id=>{const p=PS.printers.find(x=>x.id===id);if(!p||printing)return;printing=true;toast('Đang gửi lệnh in thử tới '+p.name+'…');
- try{if(p.type==='bill')await prnSend(p,escBill(testBillCv(p),+p.paper===58?384:576,p.cut!==false),'bill','thử');
+ try{if(p.type==='bill')await prnSend(p,escBill(testBillCv(p),+p.paper===58?384:576,p.cut!==false,p.bm),'bill','thử');
   else{const pf=prof(PS.pBar);await printLabels(pf,Array.from({length:pf.cols},(_,i)=>({tpl:'text',text:'IN THỬ\nTem '+(i+1)})),p,'thử')}toast('Đã gửi lệnh in thử')}
  catch(e){toast(errMsg(e))}finally{printing=false}};
 /* Sửa / thêm khổ tem */
