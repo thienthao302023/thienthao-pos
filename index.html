@@ -1347,7 +1347,7 @@ A.tdok=async()=>{const pw=($('#td_p')||{}).value||'',m=$('#td_m');if(!pw){if(m)m
  try{await DB.collection('cfg').doc('tabsdef').set(d)}catch(e){wer(e);if(m)m.textContent='Lưu không được, thử lại';return}
  logAct({k:'cfg',name:'Sắp xếp tab',ch:['Đặt thứ tự tab hiện tại làm mặc định']});closeM();toast('Đã đặt làm mặc định')};
 A.trs=async()=>{if(!await askOk('Khôi phục sắp xếp tab mặc định?','Mọi tab về vị trí ban đầu.','Khôi phục'))return;tSave(null);ui.tox=null;ui.sel=null;ui.ps='cd';render()};
-A.tab=v=>{ui.ncFrom=null;ui.tco=false;ui.tpe=null;ui.ncs=null;ui.hc=null;ui.hf='';ui.sel=tFirst(tGet(v)?v:'hang');ui.nc=null;ui.cc=null;ui.q='';ui.lim=60;tSync();render();scrollTo(0,0)};
+A.tab=v=>{const r0=tPath(ui.sel)[0];if(r0==='hang')ui.qh=ui.q;ui.ncFrom=null;ui.tco=false;ui.tpe=null;ui.ncs=null;ui.hc=null;ui.hf='';ui.sel=tFirst(tGet(v)?v:'hang');ui.nc=null;ui.cc=null;ui.q=r0!=='hang'&&tPath(ui.sel)[0]==='hang'?(ui.qh||''):'';ui.lim=60;tSync();render();scrollTo(0,0)};
 A.nav=v=>{if(ui.sel===tFirst(v)&&!ui.nc&&!ui.cc&&!ui.ncs&&!ui.hc)return;A.tab(v);const m=$('#main');m.classList.remove('fin');void m.offsetWidth;m.classList.add('fin')};
 /* Nhóm đơn để gộp: 'du' = khách trả đúng bằng tiền hóa đơn; 'no' = mọi đơn còn lại (thiếu, dư, nợ, chỉ trả tiền…) */
 /* Nhật ký gộp đơn: ghi rõ từng đơn (ngày giờ, tiền đơn, khách trả) và kết quả sau gộp – dựng từ e.snaps nên cả nhật ký cũ cũng hiện đủ (chủ tiệm yêu cầu 16/12/2026) */
@@ -2930,6 +2930,8 @@ function sxPlace(t){let b=document.getElementById('sxc');if(!t||!t.value){if(b)b
  b.style.top=(t.offsetTop+(t.offsetHeight-28)/2)+'px';b.style.left=(t.offsetLeft+t.offsetWidth-32)+'px'}
 document.addEventListener('input',e=>{const t=e.target;if(t.matches&&t.matches('input[type=search]')&&t===document.activeElement)sxPlace(t)});
 document.addEventListener('focusout',e=>{const b=document.getElementById('sxc');if(b&&b._t===e.target)b.hidden=true});
+/* Ô tìm đã tô đen: chạm lần nữa thì bỏ tô đen trước, để không hiện menu Sao chép/Cắt */
+document.addEventListener('pointerdown',e=>{const t=e.target;if(t.tagName==='INPUT'&&t.type==='search'&&t===document.activeElement&&t.selectionStart===0&&t.selectionEnd===t.value.length&&t.value){try{t.setSelectionRange(t.value.length,t.value.length)}catch(x){}}},true);
 document.addEventListener('focusin',e=>{const t=e.target,m=$('#modal');
  if(t.tagName==='INPUT'&&t.type==='search'&&!t.readOnly){sxPlace(t);if(t.value)(IOS?requestAnimationFrame:setTimeout)(()=>{try{t.select()}catch(x){}},IOS?undefined:0)}
  if(t.tagName==='INPUT'&&/^(numeric|decimal)$/.test(t.getAttribute('inputmode')||'')&&!t.readOnly){if(IOS)requestAnimationFrame(()=>{try{t.setSelectionRange(0,String(t.value).length)}catch(x){}});else setTimeout(()=>{try{t.select();t.setSelectionRange(0,String(t.value).length)}catch(x){}},0)}
