@@ -2,7 +2,7 @@
    - Mở thẳng trang GitHub Pages (sửa trang web là app tự có bản mới, không cần cài lại).
    - Gửi lệnh in (byte thô) tới máy in qua mạng LAN, cổng 9100 – giống bộ in của app Android.
    - Chỉ gửi tới địa chỉ trong mạng nội bộ (192.168.x.x, 10.x.x.x, 172.16–31.x.x) và chỉ nhận lệnh từ trang của tiệm. */
-const { app, BrowserWindow, ipcMain, shell, Menu, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, Menu, dialog, Tray, nativeImage } = require('electron');
 const net = require('net');
 const path = require('path');
 
@@ -163,13 +163,50 @@ ipcMain.handle('tt-wiki', async (ev, o) => {
   return { items: out };
 });
 
-let win = null;
+let win = null, tray = null, quitting = false, askClose = false;
+const HIDDEN = process.argv.includes('--hidden');
+function showWin() { if (!win || win.isDestroyed()) return; if (win.isMinimized()) win.restore(); win.show(); win.focus(); }
+function autoOn() { try { return app.getLoginItemSettings().openAtLogin; } catch (e) { return false; } }
+function setAuto(on) { try { app.setLoginItemSettings({ openAtLogin: !!on, args: ['--hidden'] }); } catch (e) { log('autostart ' + e.message); } }
+/* Khay hệ thống (cạnh đồng hồ): bấm X chỉ ẩn cửa sổ, app vẫn chạy để nhận lệnh in từ điện thoại. Thoát hẳn bằng menu chuột phải ở biểu tượng khay. */
+function makeTray() {
+  try {
+    tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'build', 'icon.png')).resize({ width: 16, height: 16 }));
+    tray.setToolTip('Thiên Thảo POS');
+    const menu = () => Menu.buildFromTemplate([
+      { label: 'Mở Thiên Thảo', click: showWin },
+      { label: 'Tự mở khi bật máy', type: 'checkbox', checked: autoOn(), click: (i) => setAuto(i.checked) },
+      { type: 'separator' },
+      { label: 'Thoát hẳn', click: () => { quitting = true; app.quit(); } }
+    ]);
+    tray.on('click', showWin);
+    tray.on('right-click', () => tray.popUpContextMenu(menu()));
+  } catch (e) { log('tray ' + e.message); }
+}
 function createWindow() {
   win = new BrowserWindow({
     width: 1200, height: 860, minWidth: 380, minHeight: 500,
-    title: 'Thiên Thảo', backgroundColor: '#f3f2ee', autoHideMenuBar: true,
+    title: 'Thiên Thảo', backgroundColor: '#f3f2ee', autoHideMenuBar: true, show: !HIDDEN,
     icon: path.join(__dirname, 'build', 'icon.png'),
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: false }
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: false, backgroundThrottling: false }
+  });
+  win.on('session-end', () => { quitting = true; });
+  /* Bấm X: hỏi Thu nhỏ xuống khay (app vẫn chạy nền để nhận lệnh in) hay Thoát hẳn; tick "Nhớ lựa chọn" thì lần sau không hỏi (file khi-tat.txt) */
+  win.on('close', (e) => {
+    if (quitting || !tray) return;
+    e.preventDefault();
+    const kf = path.join(app.getPath('userData'), 'khi-tat.txt');
+    let mem = ''; try { mem = fs.readFileSync(kf, 'utf8').trim(); } catch (x) {}
+    if (mem === 'tray') { win.hide(); return; }
+    if (mem === 'quit') { quitting = true; app.quit(); return; }
+    if (askClose) return; askClose = true;
+    dialog.showMessageBox(win, { type: 'question', buttons: ['Thu nhỏ xuống khay', 'Thoát hẳn', 'Hủy'], defaultId: 0, cancelId: 2, title: 'Thiên Thảo', message: 'Tắt app?', detail: 'Thu nhỏ xuống khay: app vẫn chạy nền để nhận lệnh in từ điện thoại.\nThoát hẳn: tắt app, không nhận lệnh in nữa.', checkboxLabel: 'Nhớ lựa chọn, lần sau không hỏi', checkboxChecked: false })
+      .then((r) => {
+        askClose = false;
+        if (r.response === 2) return;
+        if (r.checkboxChecked) { try { fs.writeFileSync(kf, r.response === 0 ? 'tray' : 'quit'); } catch (x) {} }
+        if (r.response === 0) { if (win && !win.isDestroyed()) win.hide(); } else { quitting = true; app.quit(); }
+      });
   });
   win.webContents.setUserAgent(win.webContents.getUserAgent() + ' TTPOSDesktop');
   /* Trang khác (link ngoài) thì mở bằng trình duyệt của máy, không mở trong app */
@@ -210,7 +247,9 @@ function createWindow() {
 
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
-  app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
-  app.whenReady().then(() => { log('start ' + app.getVersion() + ' ' + process.getSystemVersion() + ' muc=' + LVL + ' exe=' + app.getPath('exe')); Menu.setApplicationMenu(null); createWindow(); });
-  app.on('window-all-closed', () => app.quit());
+  app.on('second-instance', () => showWin());
+  app.on('before-quit', () => { quitting = true; });
+  app.whenReady().then(() => { log('start ' + app.getVersion() + ' ' + process.getSystemVersion() + ' muc=' + LVL + ' exe=' + app.getPath('exe')); Menu.setApplicationMenu(null); createWindow(); makeTray();
+    try { const f = path.join(app.getPath('userData'), 'tu-khoi-dong.txt'); if (!fs.existsSync(f)) { setAuto(true); fs.writeFileSync(f, '1'); } } catch (e) {} });
+  app.on('window-all-closed', () => { if (!tray) app.quit(); });
 }
