@@ -174,3 +174,4 @@ POS một file `index.html` trên GitHub Pages, dữ liệu Supabase (gói miễ
 - (27/12/2026) In tem: khung bảng cố định chiều cao (`.mb.pqb`) nên ô tìm không nhảy; số trên tab Giỏ + nút "Giỏ N (…)" = số loại sản phẩm (`cartCount`), không phải tổng SL. SW cache v187.
 - (27/12/2026) Lỗi "Bấm Lưu trước rồi mới in tem" báo nhầm ở tab Hàng: bảng Sửa hàng đã đóng vẫn còn `#f_name` trong `#modal` ẩn; `A.pt` nay chỉ kiểm khi `#modal` đang mở. SW cache v188.
 - (27/12/2026) Tab Kho: mỗi dòng hàng có thêm nút icon In tem cuối dòng (`A.pt`, `khRow`), tiêu đề cột `.khh` thêm 1 ô trống. SW cache v189.
+- (27/12/2026) Sửa hàng: icon In tem ở đầu bảng, cạnh mũi tên giá niêm yết (`A.pt`; nút In tem trong hàng `.fx` giữ nguyên). SW cache v190.
