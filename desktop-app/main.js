@@ -163,7 +163,7 @@ ipcMain.handle('tt-wiki', async (ev, o) => {
   return { items: out };
 });
 
-let win = null, tray = null, quitting = false;
+let win = null, tray = null, quitting = false, askClose = false;
 const HIDDEN = process.argv.includes('--hidden');
 function showWin() { if (!win || win.isDestroyed()) return; if (win.isMinimized()) win.restore(); win.show(); win.focus(); }
 function autoOn() { try { return app.getLoginItemSettings().openAtLogin; } catch (e) { return false; } }
@@ -191,7 +191,23 @@ function createWindow() {
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: false, backgroundThrottling: false }
   });
   win.on('session-end', () => { quitting = true; });
-  win.on('close', (e) => { if (!quitting && tray) { e.preventDefault(); win.hide(); } });
+  /* Bấm X: hỏi Thu nhỏ xuống khay (app vẫn chạy nền để nhận lệnh in) hay Thoát hẳn; tick "Nhớ lựa chọn" thì lần sau không hỏi (file khi-tat.txt) */
+  win.on('close', (e) => {
+    if (quitting || !tray) return;
+    e.preventDefault();
+    const kf = path.join(app.getPath('userData'), 'khi-tat.txt');
+    let mem = ''; try { mem = fs.readFileSync(kf, 'utf8').trim(); } catch (x) {}
+    if (mem === 'tray') { win.hide(); return; }
+    if (mem === 'quit') { quitting = true; app.quit(); return; }
+    if (askClose) return; askClose = true;
+    dialog.showMessageBox(win, { type: 'question', buttons: ['Thu nhỏ xuống khay', 'Thoát hẳn', 'Hủy'], defaultId: 0, cancelId: 2, title: 'Thiên Thảo', message: 'Tắt app?', detail: 'Thu nhỏ xuống khay: app vẫn chạy nền để nhận lệnh in từ điện thoại.\nThoát hẳn: tắt app, không nhận lệnh in nữa.', checkboxLabel: 'Nhớ lựa chọn, lần sau không hỏi', checkboxChecked: false })
+      .then((r) => {
+        askClose = false;
+        if (r.response === 2) return;
+        if (r.checkboxChecked) { try { fs.writeFileSync(kf, r.response === 0 ? 'tray' : 'quit'); } catch (x) {} }
+        if (r.response === 0) { if (win && !win.isDestroyed()) win.hide(); } else { quitting = true; app.quit(); }
+      });
+  });
   win.webContents.setUserAgent(win.webContents.getUserAgent() + ' TTPOSDesktop');
   /* Trang khác (link ngoài) thì mở bằng trình duyệt của máy, không mở trong app */
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
