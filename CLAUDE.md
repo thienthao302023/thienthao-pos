@@ -175,3 +175,4 @@ POS một file `index.html` trên GitHub Pages, dữ liệu Supabase (gói miễ
 - (27/12/2026) Lỗi "Bấm Lưu trước rồi mới in tem" báo nhầm ở tab Hàng: bảng Sửa hàng đã đóng vẫn còn `#f_name` trong `#modal` ẩn; `A.pt` nay chỉ kiểm khi `#modal` đang mở. SW cache v188.
 - (27/12/2026) Tab Kho: mỗi dòng hàng có thêm nút icon In tem cuối dòng (`A.pt`, `khRow`), tiêu đề cột `.khh` thêm 1 ô trống. SW cache v189.
 - (27/12/2026) Sửa hàng: icon In tem ở đầu bảng, cạnh mũi tên giá niêm yết (`A.pt`; nút In tem trong hàng `.fx` giữ nguyên). SW cache v190.
+- (27/12/2026) Điện thoại (<640px) tab Kho/Cần sửa: dòng hàng xuống 2 hàng (tên + mã nguyên hàng đầu; hàng 2: Gốc | Giá bán | nút), ẩn tiêu đề cột `.khh`. SW cache v191.
