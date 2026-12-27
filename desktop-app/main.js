@@ -163,10 +163,9 @@ ipcMain.handle('tt-wiki', async (ev, o) => {
   return { items: out };
 });
 
-let win = null, tray = null, quitting = false, askClose = false;
+let win = null, tray = null, quitting = false;
 const HIDDEN = process.argv.includes('--hidden');
 function showWin() { if (!win || win.isDestroyed()) return; if (win.isMinimized()) win.restore(); win.show(); win.focus(); }
-function autoOn() { try { return app.getLoginItemSettings().openAtLogin; } catch (e) { return false; } }
 function setAuto(on) { try { app.setLoginItemSettings({ openAtLogin: !!on, args: ['--hidden'] }); } catch (e) { log('autostart ' + e.message); } }
 /* Khay hệ thống (cạnh đồng hồ): bấm X chỉ ẩn cửa sổ, app vẫn chạy để nhận lệnh in từ điện thoại. Thoát hẳn bằng menu chuột phải ở biểu tượng khay. */
 function makeTray() {
@@ -174,10 +173,10 @@ function makeTray() {
     tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'build', 'icon.png')).resize({ width: 16, height: 16 }));
     tray.setToolTip('Thiên Thảo POS');
     const menu = () => Menu.buildFromTemplate([
-      { label: 'Mở Thiên Thảo', click: showWin },
-      { label: 'Tự mở khi bật máy', type: 'checkbox', checked: autoOn(), click: (i) => setAuto(i.checked) },
-      { type: 'separator' },
-      { label: 'Thoát hẳn', click: () => { quitting = true; app.quit(); } }
+      { label: 'Thoát', click: () => {
+        dialog.showMessageBox({ type: 'question', buttons: ['Thoát', 'Hủy'], defaultId: 1, cancelId: 1, title: 'Thiên Thảo', message: 'Thoát app?', detail: 'App sẽ tắt hẳn và không nhận lệnh in từ điện thoại nữa.' })
+          .then((r) => { if (r.response === 0) { quitting = true; app.quit(); } });
+      } }
     ]);
     tray.on('click', showWin);
     tray.on('right-click', () => tray.popUpContextMenu(menu()));
@@ -191,23 +190,8 @@ function createWindow() {
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: false, backgroundThrottling: false }
   });
   win.on('session-end', () => { quitting = true; });
-  /* Bấm X: hỏi Thu nhỏ xuống khay (app vẫn chạy nền để nhận lệnh in) hay Thoát hẳn; tick "Nhớ lựa chọn" thì lần sau không hỏi (file khi-tat.txt) */
-  win.on('close', (e) => {
-    if (quitting || !tray) return;
-    e.preventDefault();
-    const kf = path.join(app.getPath('userData'), 'khi-tat.txt');
-    let mem = ''; try { mem = fs.readFileSync(kf, 'utf8').trim(); } catch (x) {}
-    if (mem === 'tray') { win.hide(); return; }
-    if (mem === 'quit') { quitting = true; app.quit(); return; }
-    if (askClose) return; askClose = true;
-    dialog.showMessageBox(win, { type: 'question', buttons: ['Thu nhỏ xuống khay', 'Thoát hẳn', 'Hủy'], defaultId: 0, cancelId: 2, title: 'Thiên Thảo', message: 'Tắt app?', detail: 'Thu nhỏ xuống khay: app vẫn chạy nền để nhận lệnh in từ điện thoại.\nThoát hẳn: tắt app, không nhận lệnh in nữa.', checkboxLabel: 'Nhớ lựa chọn, lần sau không hỏi', checkboxChecked: false })
-      .then((r) => {
-        askClose = false;
-        if (r.response === 2) return;
-        if (r.checkboxChecked) { try { fs.writeFileSync(kf, r.response === 0 ? 'tray' : 'quit'); } catch (x) {} }
-        if (r.response === 0) { if (win && !win.isDestroyed()) win.hide(); } else { quitting = true; app.quit(); }
-      });
-  });
+  /* Bấm X: chỉ thu nhỏ xuống khay, không hỏi (app vẫn chạy nền để nhận lệnh in). Thoát hẳn: chuột phải biểu tượng khay → Thoát (có hỏi xác nhận) */
+  win.on('close', (e) => { if (quitting || !tray) return; e.preventDefault(); win.hide(); });
   win.webContents.setUserAgent(win.webContents.getUserAgent() + ' TTPOSDesktop');
   /* Trang khác (link ngoài) thì mở bằng trình duyệt của máy, không mở trong app */
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
