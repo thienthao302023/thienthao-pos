@@ -2534,7 +2534,7 @@ const stpB=(a,v,s)=>`<button class="btn" style="width:38px;height:38px;padding:0
 
 /* ---- In nhanh 1 món (bảng chi tiết hàng / bảng sửa hàng) ---- */
 A.pt=id=>{const it=IDX.get(id);if(!it)return;
- if($('#f_name')){const g=k=>(($('#f_'+k)||{}).value||'').trim();if(g('name')!==it.name||g('code')!==it.code)return toast('Bấm Lưu trước rồi mới in tem')}
+ if($('#f_name')&&!$('#modal').hidden){const g=k=>(($('#f_'+k)||{}).value||'').trim();if(g('name')!==it.name||g('code')!==it.code)return toast('Bấm Lưu trước rồi mới in tem')}
  const tpl=ui.pt&&ui.pt.tpl||'bar';ui.pt={id,tpl,qty:1,pr:'',prof:tpl==='text'?PS.pText:PS.pBar};ptRender()};
 const ptCell=()=>{const it=IDX.get(ui.pt.id);return it&&{tpl:ui.pt.tpl,code:it.code,name:it.name,text:it.name}};
 function ptRender(){const t=ui.pt,it=t&&IDX.get(t.id);if(!it)return;
