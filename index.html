@@ -1828,8 +1828,9 @@ function setPaid(id,v){if(INV[id])setDr(id,{paid:Math.max(0,v)})}
 function payLive(id,v){const d=dv(id),mb=$('#modal .mb');if(!d||!mb)return;drBase(id);ui.dr={id,lines:d.lines,paid:Math.max(0,v),cust:d.cust};const x=document.createElement('div');x.innerHTML=invHtml(id);['.g3','.tbar','.pbs','.mf'].forEach(k=>{const o=mb.querySelector(k),n=x.querySelector(k);if(o&&n)o.replaceWith(n)})}
 /* Nút "Trả đơn này" / "Trả hết nợ" (chủ tiệm chốt 18/12/2026): chỉ điền số vào bản nháp (KHÔNG tự lưu, hiện Lưu thay đổi); bấm lần nữa → về số trước (ui.pPrev) */
 const payAmt=(id,k)=>{const i=dv(id),b=INV[id];if(!i)return null;const od=debtBefore(i.cust,id,b.ts);return k==='all1'?i.total:i.total+Math.max(0,od)};
-A.psetcf=v=>{const [id,k]=v.split(','),a=payAmt(id,k),i=dv(id);if(a==null)return;const cur=num(i.paid),pv=ui.pPrev&&ui.pPrev.id===id?ui.pPrev.v:null;
- if(cur===a){if(pv!=null&&pv!==a){ui.pPrev=null;setPaid(id,pv)}return}ui.pPrev={id,v:cur};setPaid(id,a)};
+A.psetcf=async v=>{const [id,k]=v.split(','),a=payAmt(id,k),i=dv(id);if(a==null)return;const cur=num(i.paid),pv=ui.pPrev&&ui.pPrev.id===id?ui.pPrev.v:null;
+ if(cur===a){if(pv!=null&&pv!==a){ui.pPrev=null;setPaid(id,pv)}return}
+ if(k==='all2'&&!await askOk('Trả hết nợ?','Khách trả '+money(a)+' (đơn này + nợ cũ).','Đồng ý'))return;ui.pPrev={id,v:cur};setPaid(id,a)};
 /* Xóa khách trả: đưa số Khách trả về 0 trong bản nháp, bấm Lưu thay đổi mới lưu */
 A.paid0=id=>{const i=dv(id);if(!i||!num(i.paid))return;ui.pPrev={id,v:num(i.paid)};setPaid(id,0)};
 const chLog=(b,d)=>invDiff(b,d).filter(c=>!((b.paid||0)===0&&c.startsWith('Khách trả:')));
