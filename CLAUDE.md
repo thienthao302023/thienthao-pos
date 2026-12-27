@@ -171,3 +171,7 @@ POS một file `index.html` trên GitHub Pages, dữ liệu Supabase (gói miễ
 - (26/12/2026) Chi tiết món Đã bán bỏ Số lượng + Thành tiền; thêm dòng "Giá mặc định hiện tại" ngay dưới Giá bán (`glHtml`). SW cache v184.
 - (26/12/2026) Nút Áp giá ở chi tiết món Đã bán hỏi cộng theo Tiền hay % (`A.glpr` → hộp, `A.glpr2` → `A.cpok` với `xm`; món chưa có giá gốc thì áp thẳng). SW cache v185.
 - (26/12/2026) Giá bán đổi (`s3Map`/`sold3`): chỉ đếm dòng có mã và SL > 0 (trước đây dòng SL 0/âm — trả hàng — cũng tính là 1 lần bán). SW cache v186.
+- (27/12/2026) In tem: khung bảng cố định chiều cao (`.mb.pqb`) nên ô tìm không nhảy; số trên tab Giỏ + nút "Giỏ N (…)" = số loại sản phẩm (`cartCount`), không phải tổng SL. SW cache v187.
+- (27/12/2026) Lỗi "Bấm Lưu trước rồi mới in tem" báo nhầm ở tab Hàng: bảng Sửa hàng đã đóng vẫn còn `#f_name` trong `#modal` ẩn; `A.pt` nay chỉ kiểm khi `#modal` đang mở. SW cache v188.
+- (27/12/2026) Tab Kho: mỗi dòng hàng có thêm nút icon In tem cuối dòng (`A.pt`, `khRow`), tiêu đề cột `.khh` thêm 1 ô trống. SW cache v189.
+- (27/12/2026) Sửa hàng: icon In tem ở đầu bảng, cạnh mũi tên giá niêm yết (`A.pt`; nút In tem trong hàng `.fx` giữ nguyên). SW cache v190.
