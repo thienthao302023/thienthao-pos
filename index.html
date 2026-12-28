@@ -2336,7 +2336,7 @@ const loadQR=()=>loadScript(()=>window.QRGen,'qr.js');
    mỗi món: tên đậm (tối đa 2 dòng, dài hơn thì "…"), dòng dưới "SL x Đ.GIÁ" trái + thành tiền đậm phải; món cách nhau nét đứt.
    Tổng đơn / Đơn cũ còn / Đã thanh toán / TỔNG CÔNG NỢ (chữ to); không nợ cũ, chưa trả → TỔNG CỘNG chữ to. Mã QR nếu chọn. */
 function drawB(x,i,title,W,P,dry){let y=P;const L=f=>{if(!dry)f()};x.fillStyle='#000';x.strokeStyle='#000';x.textBaseline='top';
- const FN=(sz,b)=>x.font=(b?'bold ':'')+sz+'px Roboto,Arial,sans-serif';
+ const FN=(sz,b)=>x.font='bold '+sz+'px Roboto,Arial,sans-serif';
  const T=(t,sz,al,b)=>{FN(sz,b);x.textAlign=al;for(const s of wrapT(x,t,W-2*P)){L(()=>x.fillText(s,al==='center'?W/2:P,y));y+=Math.round(sz*1.25)}};
  const d0=vd(i.ts),rows=(i.lines||[]).slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'vi',{sensitivity:'base'}));
  const sh=S.cfg||{};if(sh.name)T(sh.name,30,'center',1);if(sh.addr)T(sh.addr,22,'center');if(sh.phone)T('ĐT: '+sh.phone,22,'center');if(sh.name||sh.addr||sh.phone)y+=4;
