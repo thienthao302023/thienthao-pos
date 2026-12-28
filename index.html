@@ -540,7 +540,7 @@ function invDiff(o,n){const key=l=>l.code+'|'+l.name,used=new Set(),ch=[],ol=o.l
  if(ch.length&&(o.total||0)!==(n.total||0))ch.push(`Tổng tiền: ${money(o.total)} → ${money(n.total)}`);
  return ch}
 const IF=[['code','Mã hàng'],['name','Tên hàng'],['cost','Giá gốc',1],['price','Giá bán',1],['note','Ghi chú']];
-function itemDiff(o,n){const v=(x,m)=>x===''||x==null?'(trống)':m?money(x):x;return IF.filter(([k,,m])=>m?num(o[k])!==num(n[k]):String(o[k]??'')!==String(n[k]??'')).map(([k,l,m])=>`${l}: ${v(o[k],m)} → ${v(n[k],m)}`)}
+function itemDiff(o,n){const v=(x,m)=>x===''||x==null?'(trống)':m?money(x):x;return IF.filter(([k,,m])=>m?num(o[k])!==num(n[k]):String(o[k]??'')!==String(n[k]??'')).map(([k,l,m])=>{const d=k==='cost'&&o[k]!==''&&o[k]!=null&&n[k]!==''&&n[k]!=null?num(n[k])-num(o[k]):0;return `${l}: ${v(o[k],m)}${d?` (${d>0?'+':'−'}${money(Math.abs(d))})`:''} → ${v(n[k],m)}`})}
 /* ---- Nhật ký toàn app (bảng docs, coll = log). Bản ghi xóa lưu kèm bản sao (snap) để khôi phục ---- */
 function logAct(o){const e={id:'l'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),ts:Date.now(),by:ui.me||'',...o};
  S.log=[e,...S.log.filter(x=>x.id!==e.id)];if(DB)DB.collection('log').doc(e.id).set(e).catch(()=>{})}
