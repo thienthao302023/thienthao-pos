@@ -590,7 +590,7 @@ const loadLib=()=>loadScript(()=>window.Html5Qrcode,'https://cdnjs.cloudflare.co
    2. DỮ LIỆU
    ========================================================= */
 /* Các tab trong Hệ thống, chia 3 nhóm */
-const GRP=[['don','Đơn hàng',[['hd','Hóa đơn'],['cho','Chờ xử lý'],['gan','Đã bán']]],['bao','Báo cáo',[['loi','Lợi nhuận'],['no','Công nợ'],['ncc','Nợ NCC'],['gbc','Thống kê tra giá']]],['cfg','Hệ thống',[['kho','Kho'],['thieu','Cần sửa'],['log','Nhật ký'],['du','Dữ liệu'],['cd','Cài đặt']]]];
+const GRP=[['don','Đơn hàng',[['hd','Hóa đơn'],['cho','Chờ xử lý'],['gop','Gộp đơn'],['gan','Đã bán']]],['bao','Báo cáo',[['loi','Lợi nhuận'],['no','Công nợ'],['ncc','Nợ NCC'],['gbc','Thống kê tra giá']]],['cfg','Hệ thống',[['kho','Kho'],['thieu','Cần sửa'],['log','Nhật ký'],['du','Dữ liệu'],['cd','Cài đặt']]]];
 const SUB=GRP.flatMap(g=>g[2]),grpOf=k=>(GRP.find(g=>g[2].some(x=>x[0]===k))||GRP[0]);
 /* Thanh dưới: Hàng · Giỏ · Đơn hàng (Hóa đơn, Chờ xử lý, Đã bán) · Báo cáo (Lợi nhuận, Công nợ, Nợ NCC, Thống kê tra giá). Nút bánh răng trên đầu: Hệ thống (Kho, Nhật ký, Dữ liệu, Cài đặt) */
 const tabOf=k=>grpOf(k)[0];
@@ -1131,7 +1131,7 @@ function itemRows(kho){
 function invRow2(i,nm){const send=i.status==='pending',d=i.total-i.paid,E=esc(i.id),thu=!(i.lines||[]).length&&!i.total&&i.paid>0,neg=i.total<0;let a,b;
  if(thu){a=`<div class="p bl">+${money(i.paid)}</div>`;b='<small class="pb th">Trả tiền</small>'}
  else{a=`<div class="p${neg?' ng':''}">${money(i.total)}</div>`;b=neg?'<small class="pb tn">Trả hàng</small>':i.paid>0&&i.paid===i.total?'<small class="pb gy">Trả đủ</small>':i.paid>0?`<small class="pb ${i.paid>i.total?'in':'wn'}">Trả: ${money(i.paid)}</small>`:d>0?'<small class="pb gn">Ghi nợ</small>':''}
- return `<div class="row inv inv2" data-act="inv" data-v="${E}"><div class="g"><b${nm?` class="hcn" data-act="hdcust" data-v="${esc(i.cust||'Khách lẻ')}"`:''}>${esc(i.cust)}</b><small>${hhmm(i.ts)}${send?` <span class="ns">Chưa gửi</span><button class="btn sm gb" data-act="sendbill" data-v="${E}">Gửi</button>`:''}</small>${invNote(i)&&!thu?`<div class="nt">${ii(IC.note)}${esc(invNote(i))}</div>`:''}</div><div class="r2">${a}${b}</div></div>`}
+ return `<div class="row inv inv2" data-act="inv" data-v="${E}"><div class="g"><b${nm?` class="hcn" data-act="hdcust" data-v="${esc(i.cust||'Khách lẻ')}"`:''}>${esc(i.cust)}</b><small>${hhmm(i.ts)}${send?` <button class="btn sm gb" data-act="sendbill" data-v="${E}">Gửi</button>`:''}</small>${invNote(i)&&!thu?`<div class="nt">${ii(IC.note)}${esc(invNote(i))}</div>`:''}</div><div class="r2">${a}${b}</div></div>`}
 const dSep2=(a,row,ts=x=>x.ts)=>{let p='',o='';a.forEach(x=>{const k=dk(ts(x));if(k!==p){if(p)o+='</div>';o+=`<div class="dsep">${dLbl(ts(x))}</div><div class="dcard">`;p=k}o+=row(x)});return o+(p?'</div>':'')};
 function invRow(i,act,nm){const send=i.status==='pending',d=i.total-i.paid,E=esc(i.id);return `<div class="row inv" data-act="${typeof act==='string'?act:'inv'}" data-v="${E}"><div class="g"><b${nm?` class="hcn" data-act="${typeof nm==='string'?nm:'hdcust'}" data-v="${esc(i.cust||'Khách lẻ')}"`:''}>${esc(i.cust)}</b><small>${dt(i.ts)}${send?'':' · <span class="sent">'+ii(IC.check)+'Đã gửi</span>'}</small>${invNote(i)?`<div class="nt">${ii(IC.note)}${esc(invNote(i))}</div>`:''}</div><div class="r2"><div class="p">${money(i.total)}</div>${i.paid>0&&i.paid===i.total?'<small class="pb ok">Trả đủ</small>':i.paid>0?`<small class="pb ${i.paid>i.total?'in':'wn'}">Trả: ${money(i.paid)}</small>`:d>0?'<small class="debt">Nợ</small>':''}</div>${send?`<button class="btn sm" data-act="sendbill" data-v="${E}">Gửi</button>`:`<button class="btn sm" style="opacity:.4" data-act="sendbill" data-v="${E}">Gửi</button>`}</div>`}
 const fi=i=>hit(nrm(i.no+' '+i.cust+' '+(i.note||'')).replace(/\s+/g,' '),phr(ui.q))&&(!ui.hf||ifk(i)===ui.hf);
@@ -1173,15 +1173,17 @@ const L={hang:()=>itemRows(0),kho:()=>itemRows(1),thieu:thieuRows,gdt:()=>gdtRow
   const c=ui.hc,a=S.inv.filter(i=>fi(i)&&(!c||(i.cust||'Khách lẻ')===c)),r=a.slice(0,ui.lim);
   return (c?`<div class="bar"><button class="btn" data-act="hdcust" data-v="">${ii(IC.back)}Tất cả hóa đơn</button><span class="mu" style="align-self:center">${esc(c)} · ${a.length} hóa đơn</span></div>`:'')+(r.length?dSep2(r,i=>invRow2(i,!c)):empty(ui.hf||ui.q?'Không có hóa đơn':'Chưa có hóa đơn'))+(a.length>r.length?moreBtn:'')},
  gan(){const tk=phr(ui.q),r=[],pm=new Map(S.items.map(x=>[x.code,num(x.price)]));let more=false;
-  for(const i of S.inv){for(const l of i.lines||[]){const s=nrm(l.name+' '+l.code).replace(/\s+/g,' ');if(hit(s,tk)){if(r.length>=ui.lim){more=true;break}r.push({...l,id:i.id,ts:i.ts,cust:i.cust,li:(i.lines||[]).indexOf(l)})}}if(more)break}
+  for(const i of S.inv){for(const l of i.lines||[]){const s=nrm(l.name+' '+l.code+' '+(i.note||'')).replace(/\s+/g,' ');if(hit(s,tk)){if(r.length>=ui.lim){more=true;break}r.push({...l,id:i.id,ts:i.ts,cust:i.cust,li:(i.lines||[]).indexOf(l)})}}if(more)break}
   return (r.length?dSep(r,l=>`<div class="row" data-act="gline" data-v="${esc(l.id)}|${l.li}"><div class="g"><b>${esc(l.name)}</b><small>${esc(l.code)} · ${esc(l.cust)} · ${dt(l.ts)}</small></div><div style="text-align:right"><div class="p"${gcol(l.price,pm.get(l.code))}>${money(l.price)}</div><small>SL ${l.qty}</small></div></div>`):empty(ui.q?'Không tìm thấy':'Chưa bán sản phẩm nào'))+(more?moreBtn:'')},
  cho(){/* Bấm 1 đơn chờ → mở chi tiết; bấm tên khách → lọc toàn bộ hóa đơn (chờ + đã gửi) của khách đó (18/12/2026) */
   if(ui.cc){const c=ui.cc,a=S.inv.filter(i=>(i.cust||'Khách lẻ')===c&&(!ui.hf||ifk(i)===ui.hf));/* chỉ hiện hóa đơn của khách, không hiện dòng tổng công nợ (chủ tiệm yêu cầu 16/12/2026) */
    return `<div class="bar"><button class="btn" data-act="chocust" data-v="">${ii(IC.back)}Tất cả đơn chờ</button></div>`+(a.length?dSep(a,i=>invRow(i)):empty('Không có hóa đơn'))}
   const a=S.inv.filter(i=>i.status==='pending'&&fi(i));if(!a.length)return empty(ui.hf||ui.q?'Không có hóa đơn':'Không có hóa đơn chờ xử lý');
-  /* Gom các đơn chờ cùng tên khách. Chỉ gộp đơn cùng nhóm: đơn trả đúng tiền hóa đơn gộp với nhau, các đơn còn lại gộp với nhau */
-  const g=new Map();a.forEach(i=>{const k=i.cust||'Khách lẻ';if(!g.has(k))g.set(k,[]);g.get(k).push(i)});
-  const cr=i=>invRow(i,0,'chocust');return dSep([...g],([c,l])=>l.length<2?cr(l[0]):`<div class="grp"><div class="gh"><div class="g"><b class="hcn" data-act="chocust" data-v="${esc(c)}">${esc(c)}</b><small>${l.length} đơn chờ · ${money(sum(l,i=>i.total))}</small></div>${['no','du'].map(k=>{const n=l.filter(i=>mrgKind(i)===k).length,v=k+':'+c;return n<2?'':`<button class="btn sm${ui.cd==='m'+v?' d':' p'}" data-act="mrg" data-v="${esc(v)}">${ui.cd==='m'+v?'Xác nhận gộp?':`Gộp ${n} đơn ${k==='no'?'còn lại':'trả đủ'}`}</button>`}).join('')}</div>${l.map(cr).join('')}</div>`,([,l])=>l[0].ts)}};
+  return dSep(a,i=>invRow(i,0,'chocust'))},
+ gop(){/* (29/12/2026) Tab Gộp đơn riêng: chỉ khách có từ 2 đơn chờ trở lên; Chờ xử lý không còn gộp */
+  const a=S.inv.filter(i=>i.status==='pending'&&fi(i)),g=new Map();a.forEach(i=>{const k=i.cust||'Khách lẻ';if(!g.has(k))g.set(k,[]);g.get(k).push(i)});
+  const gs=[...g].filter(([,l])=>l.length>1);if(!gs.length)return empty(ui.q?'Không có đơn cần gộp':'Không có đơn nào cần gộp');
+  return dSep(gs,([c,l])=>`<div class="grp"><div class="gh"><div class="g"><b>${esc(c)}</b><small>${l.length} đơn chờ · ${money(sum(l,i=>i.total))}</small></div>${['no','du'].map(k=>{const n=l.filter(i=>mrgKind(i)===k).length,v=k+':'+c;return n<2?'':`<button class="btn sm${ui.cd==='m'+v?' d':' p'}" data-act="mrg" data-v="${esc(v)}">${ui.cd==='m'+v?'Xác nhận gộp?':`Gộp ${n} đơn ${k==='no'?'còn lại':'trả đủ'}`}</button>`}).join('')}</div>${l.map(i=>invRow(i)).join('')}</div>`,([,l])=>l[0].ts)}};
 
 const V={
 hang:()=>bar('Tìm mã, tên hàng…',scanBtn,'kbar'),
@@ -1229,6 +1231,7 @@ ${k.ncc.length?`<div class="k" style="margin:8px 0 6px"><div><small>Công ty NCC
 <div class="ac"><button class="btn${ui.ksBk?'':' p'}" data-act="ksbk">1. Sao lưu trước${ui.ksBk?' '+ii(IC.check):''}</button><button class="btn ${ui.ksBk?'p':''}" data-act="ksgo" ${ui.ksBk?'':'disabled style="opacity:.5"'}>2. Kết sổ năm ${y}</button></div>
 ${ui.ksBk?`<div class="mu" style="margin-top:6px">Đã tải file <b>${esc(ui.ksBk)}</b>. Kiểm tra file đã có trong máy rồi mới bấm Kết sổ.</div>`:''}</div>`},
 cho:()=>bar('Tìm đơn chờ xử lý…',hfBtn()),
+gop:()=>bar('Tìm đơn cần gộp…'),
 gio(){const c=curCart();
  const chips=`<div class="chips">${sortedCarts().map(x=>`<button class="btn chip ${c&&x.id===c.id?'on':''}" data-act="selcart" data-v="${x.id}">${esc(x.name)} (${x.lines.length})</button>`).join('')}<button class="btn chip" data-act="newcart">+ Giỏ mới</button></div>`;
  if(!c)return chips+empty('Chưa có giỏ hàng.');
