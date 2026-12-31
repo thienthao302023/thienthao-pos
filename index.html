@@ -1660,7 +1660,7 @@ A.add=id=>adOpen(id);
 A.adedit=()=>{const a=ui.ad;if(!a||!a.id)return;ui.adNx={id:a.id,ia:a.ia};A.edit(a.id)};
 function adBack(nid){const b=ui.adBk;ui.adBk=null;if(b&&nid)b.id=nid;if(b&&IDX.get(b.id)&&(!b.ia||S.inv.some(v=>v.id===b.ia)))adOpen(b.id,b.ia)}
 A.adback=()=>{closeM();adBack()};
-function adOpen(id,ia){ui.ps=null;const tmp=ia&&id&&id.tmp?{name:id.tmp,code:'TẠM',price:0,cost:0,t:1}:null,it=tmp||IDX.get(id)||(ia?{name:'',code:'',price:0,cost:0,e:1}:null);if(!it)return;const E0=!!it.e,NX=E0||!!tmp,rp=NX?[]:recent(it.code),cc=curCart();ui.ad=ia?{id:tmp?null:id,cart:'i:'+ia,ia,tmp}:{id,cart:cc?cc.id:'new'};
+function adOpen(id,ia){ui.ps=null;const tmp=ia&&id&&id.tmp?{name:id.tmp,code:id.code||'TẠM',price:0,cost:0,t:1}:null,it=tmp||IDX.get(id)||(ia?{name:'',code:'',price:0,cost:0,e:1}:null);if(!it)return;const E0=!!it.e,NX=E0||!!tmp,rp=NX?[]:recent(it.code),cc=curCart();ui.ad=ia?{id:tmp?null:id,cart:'i:'+ia,ia,tmp}:{id,cart:cc?cc.id:'new'};
  const pseen=new Set(),pinv=ia?[]:S.inv.filter(v=>v.status==='pending').sort((a,b)=>(b.ts||0)-(a.ts||0)).filter(v=>{const k=String(v.cust||'Khách lẻ').trim().toLowerCase();if(pseen.has(k))return false;pseen.add(k);return true});/* mỗi khách chỉ 1 nút: đơn chưa gửi mới nhất (chủ tiệm chốt 24/12/2026) */
  const stp=(act,v,s)=>`<button class="btn" style="width:36px;height:38px;padding:0;flex:none" data-act="${act}" data-v="${v}">${s}</button>`;
  M(`${ia?iaBar():''}<div class="mh adh"${ia?' style="margin-top:8px"':''}><h3>${E0?'<span class="mu">Chưa chọn sản phẩm</span>':esc(it.name)}</h3><span class="adb"${NX?' style="display:none"':''}>${!NX?`<button class="btn sm on" data-act="adrp" aria-label="Giá gần đây" title="Giá gần đây">${io(IC.hist)}</button>`:''}<button class="btn sm" data-act="adcost" aria-label="Xem giá gốc" title="Giá gốc">${io(IC.eye)}</button><button class="btn sm" data-act="adedit" aria-label="Sửa hàng" title="Sửa hàng">${io(IC.pen)}</button></span></div>${tmp?'<div class="mu adg">Sản phẩm tạm (không lưu vào kho)</div>':''}${NX||!it.code?'':`<div class="mu adg">Mã: <b>${esc(it.code)}</b></div>`}<div id="ad_c" class="mu" hidden style="margin:4px 0;font-size:14px"></div><div id="ad_g" class="mu adg" hidden>Giá đề xuất: …</div>
@@ -1895,14 +1895,14 @@ A.isplitok=id=>{const b=INV[id];if(!b||b.status!=='pending'||!ui.sp)return;const
 const iaBar=()=>`<h3>Thêm sản phẩm</h3><div class="bar" style="margin:6px 0 0"><input id="iq" type="search" placeholder="Tìm mã, tên hàng…" autocomplete="off" value="${esc(ui.iaQ||'')}">${scanBtn.replace('"scan"','"iscan"')}</div><div id="ir" style="margin-top:6px"></div>`;
 A.iadd=id=>{if(!ipd(id))return;if(ui.ia!==id)ui.iaQ='';ui.ia=id;adOpen(null,id)};
 A.irs=()=>{const q=$('#iq'),r=$('#ir');if(!q||!r)return;ui.iaQ=q.value;if(!q.value.trim()){r.innerHTML='';return}const tk=phr(q.value),o=[];for(const i of S.items){if(hit(NS.get(i.id)||'',tk)){o.push(i);if(o.length>=30)break}}
- const tq=q.value.trim(),tr=tq?`<div class="row" style="cursor:default;flex-wrap:wrap"><div class="g"><b>${esc(tq)}</b><small>Sản phẩm tạm (không lưu vào kho)</small></div><button class="btn sm p" data-act="itmp" data-v="${esc(ui.ia)}">+ Thêm</button></div>`:'';
+ const tq=q.value.trim(),tr=tq?`<div class="row" style="cursor:default;flex-wrap:wrap"><div class="g">${tq===ui.iaSc?`<b>Sản phẩm tạm</b><small>Mã: ${esc(tq)} · không lưu vào kho</small>`:`<b>${esc(tq)}</b><small>Sản phẩm tạm (không lưu vào kho)</small>`}</div><button class="btn sm p" data-act="itmp" data-v="${esc(ui.ia)}">+ Thêm</button></div>`:'';
  r.innerHTML=tr+(o.length?o.map(i=>`<div class="row" data-act="ipick" data-v="${esc(i.id)}"><div class="g"><b>${esc(i.name)}</b><small>${esc(i.code)}</small></div><div class="p">${money(i.price)}</div></div>`).join(''):(tr?'':empty('Không tìm thấy')))};
 A.ipick=v=>{ui.iaQ='';adOpen(v,ui.ia)};
 /* Quét mã trong Thêm sản phẩm của hóa đơn: có trong kho → mở bảng thêm; không có → về ô tìm với mã vừa quét */
-A.iscan=()=>scanModal(txt=>{closeM();const it=scanItem(txt);if(it&&ipd(ui.ia)){ui.iaQ='';return adOpen(it.id,ui.ia)}ui.iaQ=txt;A.iadd(ui.ia);toast('Đã quét: '+txt)},'iscanb');
+A.iscan=()=>scanModal(txt=>{closeM();const it=scanItem(txt);if(it&&ipd(ui.ia)){ui.iaQ='';return adOpen(it.id,ui.ia)}ui.iaQ=txt;ui.iaSc=txt;A.iadd(ui.ia);toast('Đã quét: '+txt)},'iscanb');
 A.iscanb=()=>adOpen(ui.ad&&ui.ad.ia===ui.ia?ui.ad.id:null,ui.ia);
 /* Sản phẩm tạm: chỉ nút Thêm → chọn vào bảng, giá bán gõ ở ô Giá bán của bảng (chủ tiệm chốt 18/12/2026) */
-A.itmp=id=>{const n=$('#iq').value.trim();if(!n)return;ui.iaQ='';adOpen({tmp:n},id);const e=$('#ap');if(e)e.focus()};
+A.itmp=id=>{const n=$('#iq').value.trim();if(!n)return;ui.iaQ='';adOpen(n===ui.iaSc?{tmp:'Sản phẩm tạm',code:n}:{tmp:n},id);const e=$('#ap');if(e)e.focus()};
 /* Ô tick Đã gửi trong màn hình In bill: bấm là đổi luôn Chờ gửi ↔ Đã gửi, KHÔNG hỏi lại, vẫn ở màn In bill (chủ tiệm chốt 18/12/2026) */
 const tickBtn=i=>`<button class="btn sm ckb${i.status==='pending'?'':' on'}" data-act="tick" data-v="${esc(i.id)}" aria-pressed="${i.status!=='pending'}"><span class="bx">${i.status==='pending'?'':ii(IC.check)}</span>Đã gửi</button>`;
 A.tick=(id,t)=>{const i=INV[id];if(!i)return;const on=i.status==='pending';ui.autoSend=false;updInv(id,{status:on?'sent':'pending'},[on?'Chuyển sang Đã gửi':'Chuyển lại Chờ gửi']);if(ui.cur&&ui.cur.id===id)ui.cur=INV[id];
