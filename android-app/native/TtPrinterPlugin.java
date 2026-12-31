@@ -352,6 +352,7 @@ public class TtPrinterPlugin extends Plugin {
             wkDlg.requestWindowFeature(Window.FEATURE_NO_TITLE);
             wkDlg.setContentView(box);
             wkDlg.setOnCancelListener(d -> wkFinish("Đã hủy"));
+            wkHide(true);
             wkDlg.show();
             wkNext();
         } catch (Exception e) {
@@ -359,8 +360,20 @@ public class TtPrinterPlugin extends Plugin {
         }
     }
 
+    /* Chạy ngầm: cửa sổ tra giá trong suốt, không chặn chạm; chỉ hiện ra khi wiki đòi xác minh "người thật" */
+    private void wkHide(boolean hide) {
+        try {
+            Window w = wkDlg.getWindow();
+            if (w == null) return;
+            int fl = android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE | android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+            if (hide) { w.addFlags(fl); w.setDimAmount(0f); w.getDecorView().setAlpha(0f); }
+            else { w.clearFlags(fl); w.getDecorView().setAlpha(1f); }
+        } catch (Exception ignored) { }
+    }
+
     private void wkNext() {
         if (wkStop) return;
+        wkHide(true);
         if (wkIdx >= wkCodes.length()) { wkFinish(null); return; }
         String code = wkCodes.optString(wkIdx, "").replaceAll("[^0-9A-Za-z]", "").toUpperCase();
         wkTry = 0;
@@ -379,6 +392,7 @@ public class TtPrinterPlugin extends Plugin {
                 JSONObject o = new JSONObject(j);
                 String sv = o.optString("s");
                 wkTry++;
+                if ("ch".equals(sv) && wkTry >= 6) wkHide(false);
                 boolean last = wkTry >= ("ch".equals(sv) ? 80 : 12);
                 if ("ok".equals(sv) || "nf".equals(sv) || ("no".equals(sv) && last) || ("er".equals(sv) && last) || ("ch".equals(sv) && last)) {
                     JSONObject x = new JSONObject();
