@@ -160,6 +160,7 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--tx);background:var
 .pnote,.nt{white-space:pre-wrap}
 .bar.kbar{position:sticky;top:calc(var(--sat) + var(--toph,0px));z-index:8;background:var(--bg);margin:-8px -10px 8px;padding:8px 10px;box-shadow:0 6px 8px -8px rgba(0,0,0,.25)}
 .bar input[type=search]{flex:1;min-width:140px;height:38px;border-radius:12px}
+.bar>input[type=text],.bar>input:not([type]){flex:1;min-width:0;height:38px;border-radius:12px}/* ô nhập thường + nút quét (iqc, le_cd…) luôn CÙNG DÒNG, nút ngoài viền (chủ tiệm chốt 31/12/2026) */
 .btn{border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;padding:5px 9px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
 .btn.p{background:var(--ac);color:#fff;border-color:var(--ac)}
 .btn.d{color:var(--bad)}
