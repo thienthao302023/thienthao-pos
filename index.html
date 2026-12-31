@@ -1699,7 +1699,8 @@ A.adcost=(v,t)=>{const b=$('#ad_c');if(!b)return;b.hidden=!b.hidden;const g=$('#
 A.cnote=()=>{ui.cn=!ui.cn;render();if(ui.cn){const e=$('[data-cf=note]');if(e&&!e.value)e.focus()}};
 A.ac=(v,t)=>{document.querySelectorAll('[data-act="ac"].on').forEach(b=>b.classList.remove('on'));t.classList.add('on');A.acs(v)};
 A.acs=v=>{ui.ad.cart=v;const b=$('#ad_ok');if(b)b.textContent=v.startsWith('i:')?'Thêm vào đơn':'Thêm vào giỏ'};
-A.addok=()=>{const a=ui.ad,it=a&&(a.tmp||IDX.get(a.id));if(!it)return;
+A.addok=()=>{const a=ui.ad;if(a&&a.ia&&!a.id&&!a.tmp){const n=(($('#iq')||{}).value||'').trim(),c=(($('#iqc')||{}).value||'').trim();if(!n&&!c)return;const f=c&&scanItem(c);if(f)a.id=f.id;else a.tmp={name:n||'Sản phẩm tạm',code:c||'TẠM',price:0,cost:ui.iaCost||0,t:1}}
+ const it=a&&(a.tmp||IDX.get(a.id));if(!it)return;
  if(a.ia==='@c'){if(a.tmp&&!num($('#ap').value))return toast('Cần giá bán');const price=num($('#ap').value)||it.price,q=Math.max(1,num($('#aq').value)),c=curCart()||newCart(),lines=c.lines.map(x=>({...x})),l=lines.find(x=>x.code===it.code&&x.price===price&&(!a.tmp||x.name===it.name));if(l)l.qty+=q;else lines.push({code:it.code,name:it.name,cost:it.cost,price,qty:q,...(a.tmp?{t:1}:{})});upCart(c,{lines});ui.cart=c.id;closeM();return toast('Đã thêm vào '+c.name)}
  if(a.ia){if(a.tmp&&!num($('#ap').value))return toast('Cần giá bán');const price=num($('#ap').value)||it.price,q=Math.max(1,num($('#aq').value));return editInv(a.ia,ls=>{const l=ls.find(x=>x.code===it.code&&x.price===price&&(!a.tmp||x.name===it.name));if(l)l.qty+=q;else ls.push({code:it.code,name:it.name,cost:it.cost,price,qty:q})})}
  if(a.cart.startsWith('i:')){const vid=a.cart.slice(2),b=INV[vid];if(!b||b.status!=='pending')return toast('Đơn này không còn ở trạng thái chờ gửi');if(ui.dr&&ui.dr.id===vid)return toast('Đơn này đang sửa dở — mở đơn và bấm Lưu thay đổi trước');
@@ -1893,18 +1894,18 @@ A.isplitok=id=>{const b=INV[id];if(!b||b.status!=='pending'||!ui.sp)return;const
  logAct({k:'inv',ref:no,name:b.cust||'Khách lẻ',ch:[`Tách ${mv.length} sản phẩm (${money(nt)}) từ đơn ${b.no||b.id} sang đơn mới ${no}`,`Đơn cũ: ${money(b.total)} → ${money(tot)}`]});
  ui.sp=null;A.inv(id);toast('Đã tách sang đơn mới '+no)};
 /* (18/12/2026) Thêm sản phẩm trong hóa đơn = 1 bảng giống + Giỏ (chủ tiệm chốt): trên cùng ô chọn sản phẩm (tìm/quét), chọn xong hiện giá đề xuất, giá, SL ngay trong bảng (adOpen(id,ia)); không có chọn giỏ/đơn khác */
-const iaBar=()=>`<h3>Thêm sản phẩm</h3><label style="margin-top:6px">Mã hàng</label><div class="bar" style="margin:0"><input id="iqc" autocomplete="off" placeholder="Nhập hoặc quét mã" value="${esc(ui.iaC||'')}">${scanBtn.replace('"scan"','"iscan"')}</div><label>Tên hàng</label><input id="iq" type="search" placeholder="Tìm hoặc nhập tên hàng" autocomplete="off" value="${esc(ui.iaQ||'')}"><div id="ir" style="margin-top:6px"></div>`;
-A.iadd=id=>{if(!ipd(id))return;ui.iaQ='';ui.iaC='';ui.iaPk=null;ui.ia=id;adOpen(null,id)};
-A.irs=()=>{const q=$('#iq'),c=$('#iqc'),r=$('#ir');if(!q||!r)return;ui.iaQ=q.value;ui.iaC=c?c.value:'';const n=q.value.trim(),cd=(c?c.value:'').trim();if(ui.iaPk||(!n&&!cd)){r.innerHTML='';return}
+const iaBar=()=>`<h3>Thêm sản phẩm</h3><label style="margin-top:6px">Mã hàng</label><div class="bar" style="margin:0"><input id="iqc" autocomplete="off" placeholder="Nhập hoặc quét mã" value="${esc(ui.iaC||'')}">${scanBtn.replace('"scan"','"iscan"')}${gdwB('it')}</div><label>Tên hàng</label><input id="iq" type="search" placeholder="Tìm hoặc nhập tên hàng" autocomplete="off" value="${esc(ui.iaQ||'')}"><div id="ir" style="margin-top:6px"></div>`;
+A.iadd=id=>{if(!ipd(id))return;ui.iaQ='';ui.iaC='';ui.iaPk=null;ui.iaCost=0;ui.ia=id;adOpen(null,id)};
+A.irs=()=>{const q=$('#iq'),c=$('#iqc'),r=$('#ir');if(!q||!r)return;ui.iaQ=q.value;ui.iaC=c?c.value:'';const n=q.value.trim(),cd=(c?c.value:'').trim(),ok=$('#ad_ok');
+ if(ok&&ui.ad&&!ui.ad.id&&!ui.ad.tmp)ok.disabled=!(n||cd);
+ if(ui.iaPk||(!n&&!cd)){r.innerHTML='';return}
  const tk=phr(n||cd),o=[];for(const i of S.items){if(hit(NS.get(i.id)||'',tk)){o.push(i);if(o.length>=30)break}}
- const has=cd&&scanItem(cd),tr=has?'':`<div class="row" style="cursor:default;flex-wrap:wrap"><div class="g"><b>${esc(n||'Sản phẩm tạm')}</b><small>Sản phẩm tạm (không lưu vào kho) · Mã: ${esc(cd||'chưa có')}</small></div><button class="btn sm p" data-act="itmp" data-v="${esc(ui.ia)}">Thêm</button></div>`;
- r.innerHTML=tr+(o.length?o.map(i=>`<div class="row" data-act="ipick" data-v="${esc(i.id)}"><div class="g"><b>${esc(i.name)}</b><small>${esc(i.code)}</small></div><div class="p">${money(i.price)}</div></div>`).join(''):(tr?'':empty('Không tìm thấy')))};
+ r.innerHTML=o.map(i=>`<div class="row" data-act="ipick" data-v="${esc(i.id)}"><div class="g"><b>${esc(i.name)}</b><small>${esc(i.code)}</small></div><div class="p">${money(i.price)}</div></div>`).join('')};
 A.ipick=v=>{const t=IDX.get(v);ui.iaQ=t?t.name:'';ui.iaC=t?t.code:'';ui.iaPk=v;adOpen(v,ui.ia)};
 /* Quét mã trong Thêm sản phẩm của hóa đơn: có trong kho → mở bảng thêm; không có → về ô tìm với mã vừa quét */
 A.iscan=()=>scanModal(txt=>{closeM();const it=scanItem(txt);if(it&&ipd(ui.ia)){ui.iaQ=it.name;ui.iaC=it.code;ui.iaPk=it.id;return adOpen(it.id,ui.ia)}ui.iaC=txt;ui.iaPk=null;adOpen(null,ui.ia);toast('Đã quét: '+txt)},'iscanb');
 A.iscanb=()=>adOpen(ui.ad&&ui.ad.ia===ui.ia?ui.ad.id:null,ui.ia);
 /* Sản phẩm tạm: chỉ nút Thêm → chọn vào bảng, giá bán gõ ở ô Giá bán của bảng (chủ tiệm chốt 18/12/2026) */
-A.itmp=id=>{const n=($('#iq')||{value:''}).value.trim(),c=($('#iqc')||{value:''}).value.trim();if(!n&&!c)return;ui.iaPk='t';adOpen({tmp:n||'Sản phẩm tạm',code:c||'TẠM'},id);const e=$('#ap');if(e)e.focus()};
 /* Ô tick Đã gửi trong màn hình In bill: bấm là đổi luôn Chờ gửi ↔ Đã gửi, KHÔNG hỏi lại, vẫn ở màn In bill (chủ tiệm chốt 18/12/2026) */
 const tickBtn=i=>`<button class="btn sm ckb${i.status==='pending'?'':' on'}" data-act="tick" data-v="${esc(i.id)}" aria-pressed="${i.status!=='pending'}"><span class="bx">${i.status==='pending'?'':ii(IC.check)}</span>Đã gửi</button>`;
 A.tick=(id,t)=>{const i=INV[id];if(!i)return;const on=i.status==='pending';ui.autoSend=false;updInv(id,{status:on?'sent':'pending'},[on?'Chuyển sang Đã gửi':'Chuyển lại Chờ gửi']);if(ui.cur&&ui.cur.id===id)ui.cur=INV[id];
@@ -2153,7 +2154,7 @@ A.wkbulk=async()=>{if(ui.gdwBusy)return;const ok=c=>c.length>=4&&!/^\d{12,}$/.te
   M(`<h3>Kết quả chạy thử</h3><p>Tra <b>${it.length}</b> món trong <b>${sec}</b> giây (~${it.length?(sec/it.length).toFixed(1):0} giây/món).</p><p>Đọc được giá: <b>${n('ok')}</b><br>Không có trên wiki: <b>${n('nf')}</b><br>Bị chặn (thử thách người thật): <b>${n('ch')}</b><br>Không đọc được: <b>${n('no')+n('er')}</b></p><div class="mu">Không ghi gì vào dữ liệu.</div><div class="ac"><button class="btn p" data-act="close">Xong</button></div>`)
  }catch(e){toast(/hủy/i.test(String(e&&e.message||e))?'Đã hủy':'Không chạy được: '+(e&&e.message||'cần cài bản app mới'))}finally{ui.gdwBusy=0}};
 A.gdwk=async k=>{if(ui.gdwBusy||!sb)return;let code='',name='';
- if(k==='ad'){const t=ui.ad&&(ui.ad.tmp||IDX.get(ui.ad.id));if(t){code=t.code;name=t.name}}else if(k==='le'){const l=ui.le&&ui.le.l;if(l){code=l.code;name=l.name}}else if(k==='g'){code=String(ui.q||'').trim()}else if(k==='lt'){code=String((($('#le_cd')||{}).value)||'').trim();name=String((($('#le_n')||{}).value)||'').trim()}else{code=String(ui.fgdC||'').trim();name=(($('#f_name')||{}).value||'').trim()}
+ if(k==='ad'){const t=ui.ad&&(ui.ad.tmp||IDX.get(ui.ad.id));if(t){code=t.code;name=t.name}}else if(k==='le'){const l=ui.le&&ui.le.l;if(l){code=l.code;name=l.name}}else if(k==='g'){code=String(ui.q||'').trim()}else if(k==='lt'){code=String((($('#le_cd')||{}).value)||'').trim();name=String((($('#le_n')||{}).value)||'').trim()}else if(k==='it'){code=String((($('#iqc')||{}).value)||'').trim();name=String((($('#iq')||{}).value)||'').trim()}else{code=String(ui.fgdC||'').trim();name=(($('#f_name')||{}).value||'').trim()}
  const c=String(code||'').replace(/[^0-9a-z]/gi,'').toUpperCase();if(c.length<4||/^\d{12,}$/.test(c))return toast('Mã này không tra được trên wiki');
  ui.gdwBusy=1;toast('Đang lấy giá từ wiki…');
  try{const old=await gdx(code),wkd=wkProg(1),r=await natv('wikiPrice',{codes:[c]}).finally(()=>wkd()),x=(r.items||[])[0];
@@ -2169,6 +2170,7 @@ A.gdwk=async k=>{if(ui.gdwBusy||!sb)return;let code='',name='';
   const sp=k==='ad'?'ad_ga':k==='le'?'le_ga':'f_gda',e=k==='g'?null:$('#'+(k==='ad'?'ad_g':k==='le'?'le_g':'f_gdx'));
   if(nr&&nr.gia){if(e){if(k==='ad'){e.innerHTML=adGd(nr);if(ui.ad&&ui.ad.tmp)e.hidden=false}else{e.innerHTML='Giá đề xuất: <b>'+money(nr.gia)+'</b><span id="'+sp+'"></span>'+gdC4(nr)+gdwB(k);e.dataset.act='gdpk';e.dataset.v=k==='le'?'le_p':'f_price'}}
    if(k==='ad'&&ui.ad){ui.ad.gd=nr.gia;ui.ad.c4=nr.c4||0;apWarn();adCol()}else if(k==='le'){ui.leGd=nr.gia;leCostShow()}else if(k==='f'){ui.fgd=nr;fgdCmp()}else if(k==='g'){ui.gse=null;if(lk()==='gdt')renderList()}}
+  if(k==='it'){const ne=$('#iq'),g=$('#ad_g');if(ne&&!ne.value.trim()&&x.name){ne.value=x.name;ui.iaQ=x.name}ui.iaCost=v.c04||0;if(ui.ad){ui.ad.gd=v.r||0;ui.ad.c4=v.c04||0}if(g){g.hidden=false;g.innerHTML=(v.r?'<span data-act="gdpk" data-v="ap" style="cursor:pointer">Giá lẻ: <b>'+money(v.r)+'</b></span>':'Giá lẻ: không có')+' · '+(v.c04?'<span data-act="c4pk" style="cursor:pointer">C04: <b>'+money(v.c04)+'</b></span>':'C04: không có')}}
   if(k==='lt'){const ne=$('#le_n'),g=$('#le_g');if(ne&&!ne.value.trim()&&x.name)ne.value=x.name;ui.leGd=v.r||0;ui.leC4=v.c04||0;if(g){g.hidden=false;g.innerHTML=(v.r?'<span data-act="gdpk" data-v="le_p" style="cursor:pointer">Giá lẻ: <b>'+money(v.r)+'</b></span>':'Giá lẻ: không có')+' · '+(v.c04?'<span data-act="c4pk" data-v="le_p" style="cursor:pointer">C04: <b>'+money(v.c04)+'</b></span>':'C04: không có')}}
   toast((ch.length?'Đã cập nhật giá hãng':'Giá hãng không đổi')+(v.r?' · giá lẻ '+money(v.r):'')+(v.c04&&/4$/.test(SET.gw)?' · C04 '+money(v.c04):'')+(nr&&nr.gia&&!nr.wk?' · Giá đề xuất vẫn theo file':''),4000)
  }catch(e){toast(/hủy/i.test(String(e&&e.message||e))?'Đã hủy':'Không lấy được giá: '+(e&&e.message||'cần cài bản app mới'))}finally{ui.gdwBusy=0}};
@@ -2912,7 +2914,7 @@ document.addEventListener('input',e=>{const t=e.target,id=t.id;if(id==='ap'||id=
  if(id==='ap'||id==='le_p'||id==='ny_p'||id==='f_cost'||id==='f_price'||id==='amt'||id==='tp_'||t.dataset.ip||t.dataset.kq||t.dataset.lf==='price'||(id==='f_ex'&&ui.xm!=='pct'&&t.value!=='-')){const n=num(t.value);t.value=n?fmt(n):''}   // tự thêm dấu chấm ngăn cách tiền
  if(id==='amt'&&t.dataset.pp&&INV[t.dataset.pp])payLive(t.dataset.pp,num(t.value));   // Khách trả: cập nhật ngay khi gõ để hiện nút "Lưu thay đổi", giữ nguyên ô đang gõ
  if(id==='q'){ui.q=t.value;ui.lim=60;clearTimeout(qt);qt=setTimeout(renderList,150)}
- else if(id==='iq'||id==='iqc'){ui.iaPk=null;A.irs()}
+ else if(id==='iq'||id==='iqc'){ui.iaPk=null;if(id==='iqc')ui.iaCost=0;A.irs()}
  else if(id==='lq')A.lrs();
  else if(t.dataset.csq!=null&&ui.cs&&num(t.value))csQty(+t.dataset.csq,num(t.value));
  else if(id==='le_p')leCostShow();
