@@ -365,9 +365,19 @@ public class TtPrinterPlugin extends Plugin {
         try {
             Window w = wkDlg.getWindow();
             if (w == null) return;
-            int fl = android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE | android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
-            if (hide) { w.addFlags(fl); w.setDimAmount(0f); w.getDecorView().setAlpha(0f); }
-            else { w.clearFlags(fl); w.getDecorView().setAlpha(1f); }
+            int fl = android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE | android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | android.view.WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS;
+            android.view.WindowManager.LayoutParams lp = w.getAttributes();
+            /* Ẩn thật: cửa sổ nằm ngoài màn hình (một số máy Xiaomi không tôn trọng alpha nên hiện màn đen); mở lại đủ màn khi wiki đòi xác minh */
+            if (hide) {
+                w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+                w.addFlags(fl); w.setDimAmount(0f); w.getDecorView().setAlpha(0f);
+                lp.gravity = Gravity.TOP | Gravity.LEFT; lp.x = -20000; lp.y = 0;
+            } else {
+                w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.WHITE));
+                w.clearFlags(fl); w.getDecorView().setAlpha(1f);
+                lp.gravity = Gravity.TOP | Gravity.LEFT; lp.x = 0; lp.y = 0;
+            }
+            w.setAttributes(lp);
         } catch (Exception ignored) { }
     }
 
