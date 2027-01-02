@@ -1704,7 +1704,7 @@ A.ac=(v,t)=>{document.querySelectorAll('[data-act="ac"].on').forEach(b=>b.classL
 A.acs=v=>{ui.ad.cart=v;const b=$('#ad_ok');if(b)b.textContent=v.startsWith('i:')?'Thêm vào đơn':'Thêm vào giỏ'};
 /* (2/1/2027) Ô tích "Đặt giá này làm giá mặc định" (#ad_dp, mặc định không tích): tích + giá bán khác giá mặc định → đổi giá bán của món (A.cpok, giữ kiểu cộng xm; % lời/+tiền tự tính lại theo giá gốc) rồi thêm vào giỏ/đơn như thường */
 A.addok=()=>{const a=ui.ad,k=$('#ad_dp'),p=k&&k.checked?num(($('#ap')||{}).value):0,i=p&&a&&a.id&&IDX.get(a.id);if(i&&p!==num(i.price)){ui.sk[i.id]=p;A.cpok(i.id,null,'đặt từ bảng + Giỏ',1);A.addok0();toast('Đã thêm · giá mặc định mới '+money(p));return}A.addok0()};
-A.addok0=()=>{const a=ui.ad;if(a&&a.ia&&!a.id&&!a.tmp){const n=(($('#iq')||{}).value||'').trim(),c=(($('#iqc')||{}).value||'').trim();if(!n&&!c)return;const f=c&&scanItem(c);if(f)a.id=f.id;else a.tmp={name:n||'Sản phẩm tạm',code:c||'TẠM',price:0,cost:ui.iaCost||0,t:1}}
+A.addok0=()=>{const a=ui.ad;if(a&&a.ia&&!a.id&&!a.tmp){const n=(($('#iq')||{}).value||'').trim(),c=(($('#iqc')||{}).value||'').trim();if(!n&&!c)return;const f=!ui.iaX&&c&&scanItem(c);if(f)a.id=f.id;else a.tmp={name:n||'Sản phẩm tạm',code:c||'TẠM',price:0,cost:ui.iaCost||0,t:1}}
  const it=a&&(a.tmp||IDX.get(a.id));if(!it)return;
  if(a.ia==='@c'){if(a.tmp&&!num($('#ap').value))return toast('Cần giá bán');const price=num($('#ap').value)||it.price,q=Math.max(1,num($('#aq').value)),c=curCart()||newCart(),lines=c.lines.map(x=>({...x})),l=lines.find(x=>x.code===it.code&&x.price===price&&(!a.tmp||x.name===it.name));if(l)l.qty+=q;else lines.push({code:it.code,name:it.name,cost:it.cost,price,qty:q,...(a.tmp?{t:1}:{})});upCart(c,{lines});ui.cart=c.id;closeM();return toast('Đã thêm vào '+c.name)}
  if(a.ia){if(a.tmp&&!num($('#ap').value))return toast('Cần giá bán');const price=num($('#ap').value)||it.price,q=Math.max(1,num($('#aq').value));return editInv(a.ia,ls=>{const l=ls.find(x=>x.code===it.code&&x.price===price&&(!a.tmp||x.name===it.name));if(l)l.qty+=q;else ls.push({code:it.code,name:it.name,cost:it.cost,price,qty:q})})}
@@ -1891,11 +1891,12 @@ A.isplitok=id=>{const b=INV[id];if(!b||b.status!=='pending'||!ui.sp)return;const
  logAct({k:'inv',ref:no,name:b.cust||'Khách lẻ',ch:[`Tách ${mv.length} sản phẩm (${money(nt)}) từ đơn ${b.no||b.id} sang đơn mới ${no}`,`Đơn cũ: ${money(b.total)} → ${money(tot)}`]});
  ui.sp=null;A.inv(id);toast('Đã tách sang đơn mới '+no)};
 /* (18/12/2026) Thêm sản phẩm trong hóa đơn = 1 bảng giống + Giỏ (chủ tiệm chốt): trên cùng ô chọn sản phẩm (tìm/quét), chọn xong hiện giá đề xuất, giá, SL ngay trong bảng (adOpen(id,ia)); không có chọn giỏ/đơn khác */
-const iaBar=()=>`<h3>Thêm sản phẩm</h3><label style="margin-top:6px">Mã hàng</label><div class="bar" style="margin:0"><input id="iqc" autocomplete="off" placeholder="Nhập hoặc quét mã" value="${esc(ui.iaC||'')}">${scanBtn.replace('"scan"','"iscan"')}${gdwB('it')}</div><label>Tên hàng</label><input id="iq" type="search" placeholder="Tìm hoặc nhập tên hàng" autocomplete="off" value="${esc(ui.iaQ||'')}"><div id="ir" style="margin-top:6px"></div>`;
-A.iadd=id=>{if(!ipd(id))return;ui.iaQ='';ui.iaC='';ui.iaPk=null;ui.iaCost=0;ui.ia=id;adOpen(null,id)};
+const iaBar=()=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0">${ui.iaX?'Sản phẩm khác':'Thêm sản phẩm'}</h3><button class="btn" style="height:30px;padding:0 12px;font-size:12px" data-act="iax">${ui.iaX?'Kho':'+ Sản phẩm khác'}</button></div><label style="margin-top:6px">Mã hàng</label><div class="bar" style="margin:0"><input id="iqc" autocomplete="off" placeholder="Nhập hoặc quét mã" value="${esc(ui.iaC||'')}">${scanBtn.replace('"scan"','"iscan"')}${gdwB('it')}</div><label>Tên hàng</label><input id="iq" type="search" placeholder="Tìm hoặc nhập tên hàng" autocomplete="off" value="${esc(ui.iaQ||'')}"><div id="ir" style="margin-top:6px"></div>`;
+A.iadd=id=>{if(!ipd(id))return;ui.iaX=0;ui.iaQ='';ui.iaC='';ui.iaPk=null;ui.iaCost=0;ui.ia=id;adOpen(null,id)};
+A.iax=()=>{const q=$('#iq'),c=$('#iqc');if(q)ui.iaQ=q.value;if(c)ui.iaC=c.value;ui.iaX=ui.iaX?0:1;ui.iaPk=null;adOpen(null,ui.ia)};
 A.irs=()=>{const q=$('#iq'),c=$('#iqc'),r=$('#ir');if(!q||!r)return;ui.iaQ=q.value;ui.iaC=c?c.value:'';const n=q.value.trim(),cd=(c?c.value:'').trim(),ok=$('#ad_ok');
  if(ok&&ui.ad&&!ui.ad.id&&!ui.ad.tmp)ok.disabled=!(n||cd);
- if(ui.iaPk||(!n&&!cd)){r.innerHTML='';return}
+ if(ui.iaX||ui.iaPk||(!n&&!cd)){r.innerHTML='';return}
  const tk=phr(n||cd),o=[];for(const i of S.items){if(hit(NS.get(i.id)||'',tk)){o.push(i);if(o.length>=30)break}}
  r.innerHTML=o.map(i=>`<div class="row" data-act="ipick" data-v="${esc(i.id)}"><div class="g"><b>${esc(i.name)}</b><small>${esc(i.code)}</small></div><div class="p">${money(i.price)}</div></div>`).join('')};
 A.ipick=v=>{const t=IDX.get(v);ui.iaQ=t?t.name:'';ui.iaC=t?t.code:'';ui.iaPk=v;adOpen(v,ui.ia)};
