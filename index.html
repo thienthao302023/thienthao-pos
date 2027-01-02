@@ -1753,7 +1753,7 @@ const leTmp=()=>({name:($('#le_n').value.trim()||'Sản phẩm tạm'),code:($('
 const leKeep=()=>{const e=ui.le;if(!e)return;const q=$('#le_q'),p=$('#le_p');e.l={...e.l,...(e.l.t&&$('#le_n')?leTmp():{}),price:p?num(p.value):e.l.price,qty:q?Math.max(1,num(q.value)||1):e.l.qty}};
 /* Quét hàng loạt vào giỏ (chủ tiệm chốt 31/12/2026): camera giữ mở (hoặc gõ mã + Enter), mỗi mã +1 cái vào giỏ đang mở, lấy giá mặc định; mã không có trong kho → dòng tạm (t:1, giá 0), tên/giá sửa sau */
 A.cbatch=txt=>{txt=String(txt||'').trim();if(!txt)return;const it=scanItem(txt),c=curCart()||newCart(),lines=c.lines.map(x=>({...x})),l=it?lines.find(x=>x.code===it.code&&x.price===it.price&&!x.t):lines.find(x=>x.t&&x.code===txt);
- if(l)l.qty+=1;else lines.push(it?{code:it.code,name:it.name,cost:it.cost,price:it.price,qty:1}:{code:txt,name:'Sản phẩm tạm',cost:0,price:0,qty:1,t:1});upCart(c,{lines});ui.cart=c.id;scnNote(!!it,txt)};
+ if(l)l.qty+=1;else lines.push(it?{code:it.code,name:it.name,cost:it.cost,price:it.price,qty:1}:{code:txt,name:'Sản phẩm tạm',cost:0,price:0,qty:1,t:1});upCart(c,{lines});ui.cart=c.id;scnNote(!!it,txt,it?'':'Đã thêm sản phẩm tạm',!it)};
 A.ctscan=()=>M(`<h3>Quét mã hàng loạt</h3><div class="chips" style="flex-direction:column;align-items:stretch"><button class="btn" data-act="ctcam" style="height:48px">${ii(IC.cam)}Quét bằng camera điện thoại</button><button class="btn" data-act="ctgun" style="height:48px">Quét bằng súng bắn mã</button></div><div class="ac"><button class="btn" data-act="close">Hủy</button></div>`);
 A.ctcam=()=>{closeM();scanModal(A.cbatch,'close',1)};
 /* Súng bắn mã: ô nhập luôn giữ chọn, súng gửi mã + Enter → thêm 1 cái, xóa ô, bảng giữ nguyên để bắn tiếp */
@@ -2723,9 +2723,9 @@ A.sndp=v=>{const [k,i]=v.split(',');PS[k==='ok'?'sOk':'sEr']=+i;psSave();playSeq
 A.kcol=v=>{const [k,c]=v.split(',');PS.kcol={...(PS.kcol||{}),[k]:c};psSave();render()};
 /* (21/12/2026) Quét liên tục: quét xong camera vẫn mở để quét tiếp, kết quả ghi ở dòng dưới khung camera; bấm Quay lại mới tắt camera về màn In tem */
 /* (21/12/2026) Quét được: ô thông báo ghi mã vừa quét (hiện 1 giây rồi tắt) nằm TRONG khung camera, góc trên bên trái (cạnh nút Bật đèn), nền xanh lá = có hàng, đỏ = không có mã (tắt loa vẫn biết) */
-function scnNote(ok,txt){const m=$('#rm'),r=$('#rd');if(!m||!r)return;const t=(ok?'Mã '+txt+' · ':'')+m.textContent;m.textContent='Đưa mã vào khung hình (để điện thoại cách tem ~20 cm)';m.style.color='';
+function scnNote(ok,txt,lb,warn){const m=$('#rm'),r=$('#rd');if(!m||!r)return;const t='Mã '+txt+(lb?' · '+lb:ok?'':' · Không có trong kho');m.textContent='Đưa mã vào khung hình (để điện thoại cách tem ~20 cm)';m.style.color='';
  const w=r.parentNode;let n=w.querySelector('#rn');if(!n){n=document.createElement('div');n.id='rn';w.appendChild(n)}
- n.textContent=t;n.style.cssText='position:absolute;top:10px;left:10px;right:130px;z-index:9;background:'+(ok?'var(--ok)':'var(--bad)')+';color:#fff;font-weight:700;font-size:16px;line-height:1.3;padding:8px 10px;border-radius:8px;pointer-events:none;opacity:1;transition:none';
+ n.textContent=t;n.style.cssText='position:absolute;top:10px;left:10px;right:130px;z-index:9;background:'+(ok?'var(--ok)':warn?'var(--wn)':'var(--bad)')+';color:#fff;font-weight:700;font-size:16px;line-height:1.3;padding:8px 10px;border-radius:8px;pointer-events:none;opacity:1;transition:none';
  /* hiện 0,6 giây rồi mờ dần 0,4 giây, tắt hẳn sau 1 giây (chủ tiệm chốt) */
  clearTimeout(n._t);void n.offsetWidth;n.style.transition='opacity .4s .6s';n.style.opacity='0';n._t=setTimeout(()=>{n.style.display='none'},1000)}
 A.pqscan=()=>scanModal(txt=>{txt=String(txt||'').trim();pqScanTxt(txt);scnNote(!!scanItem(txt),txt);if(!scn){const b=$('#rp');if(b)b.style.display='flex'}},'pq',1);
