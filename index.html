@@ -1304,7 +1304,7 @@ function kbOff(){const v=window.visualViewport;if(!v)return;const h=v.height;vvM
 if(window.visualViewport)visualViewport.addEventListener('resize',kbOff);
 const pick=t=>t.parentNode.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===t));
 
-A.close=()=>{if(ui.dr&&INV[ui.dr.id])commitDr(ui.dr.id);ui.pe=null;ui.pf=false;closeM()};
+A.close=()=>{if(ui.dr&&INV[ui.dr.id]){const x=ui.dr;if(num(x.paid)!==num(INV[x.id].paid)&&!document.querySelector('#pop.pcf')){payAsk(x.id).then(()=>{ui.pe=null;ui.pf=false;closeM()});return}commitDr(x.id)}ui.pe=null;ui.pf=false;closeM()};
 /* Thoát tài khoản: xóa bộ nhớ đệm, đăng xuất trên máy này (không chờ mạng quá 3 giây) rồi tải lại */
 A.logout=async()=>{closeM();const st=$('#st');if(st)st.textContent='Đang thoát…';await IDB.clear();
  try{await Promise.race([sb.auth.signOut({scope:'local'}),new Promise(r=>setTimeout(r,3000))])}catch(e){}
@@ -1847,13 +1847,16 @@ A.ix=id=>{ui.ix=!ui.ix;if(!ui.ix){ui.pf=false;ui.hs=null}A.inv(id)};
 function setPaid(id,v){if(INV[id])setDr(id,{paid:Math.max(0,v)})}
 /* Gõ ô Khách trả: ghi ngay vào bản nháp, KHÔNG vẽ lại cả bảng (vẽ lại/blur mỗi phím làm bàn phím Android mất số: gõ 1.400.000 ra 140, có lúc không hiện nút Lưu).
    Chỉ thay ô số tiền, dòng Tổng nợ, nút trả nhanh và hàng nút dưới (Lưu thay đổi / Hủy thay đổi) */
-let payT=0;
-function payLive(id,v){const d=dv(id),mb=$('#modal .mb');if(!d||!mb)return;ui.dr={id,lines:d.lines,paid:Math.max(0,v),cust:d.cust};clearTimeout(payT);payT=setTimeout(()=>{if(ui.dr&&ui.dr.id===id)commitDr(id)},900);const x=document.createElement('div');x.innerHTML=invHtml(id);['.g3','.tbar','.pbs','.mf'].forEach(k=>{const o=mb.querySelector(k),n=x.querySelector(k);if(o&&n)o.replaceWith(n)})}
+/* Khách trả luôn hỏi xác nhận trước khi ghi (Trả đơn này / Trả hết nợ / tự nhập số); xong tự thu gọn ô Khách trả */
+async function payAsk(id){const d=dv(id),b=INV[id];if(!d||!b||!ui.dr||ui.dr.id!==id)return;const a=num(d.paid);if(a===num(b.paid)){ui.dr=null;ui.drB=null;return}
+ if(!await askOk('Xác nhận khách trả?','Khách trả '+money(a)+'.','Xác nhận')){if(ui.dr&&ui.dr.id===id){ui.dr=null;ui.drB=null}A.inv(id);return}
+ if(!ui.dr||ui.dr.id!==id)return;ui.pe=null;setDr(id,{})}
+function payLive(id,v){const d=dv(id),mb=$('#modal .mb');if(!d||!mb)return;ui.dr={id,lines:d.lines,paid:Math.max(0,v),cust:d.cust};const x=document.createElement('div');x.innerHTML=invHtml(id);['.g3','.tbar','.pbs','.mf'].forEach(k=>{const o=mb.querySelector(k),n=x.querySelector(k);if(o&&n)o.replaceWith(n)})}
 /* Nút "Trả đơn này" / "Trả hết nợ" (chủ tiệm chốt 18/12/2026): chỉ điền số vào bản nháp (KHÔNG tự lưu, hiện Lưu thay đổi); bấm lần nữa → về số trước (ui.pPrev) */
 const payAmt=(id,k)=>{const i=dv(id),b=INV[id];if(!i)return null;const od=debtBefore(i.cust,id,b.ts);return k==='all1'?i.total:i.total+Math.max(0,od)};
 A.psetcf=async v=>{const [id,k]=v.split(','),a=payAmt(id,k),i=dv(id);if(a==null)return;const cur=num(i.paid),pv=ui.pPrev&&ui.pPrev.id===id?ui.pPrev.v:null;
- if(cur===a){if(pv!=null&&pv!==a){ui.pPrev=null;setPaid(id,pv)}return}
- if(k==='all2'&&!await askOk('Trả hết nợ?','Khách trả '+money(a)+' (đơn này + nợ cũ).','Đồng ý'))return;ui.pPrev={id,v:cur};setPaid(id,a)};
+ if(cur===a){if(pv!=null&&pv!==a){ui.pPrev=null;ui.pe=null;setPaid(id,pv)}return}
+ if(!await askOk(k==='all2'?'Trả hết nợ?':'Trả đơn này?','Khách trả '+money(a)+(k==='all2'?' (đơn này + nợ cũ).':'.'),'Đồng ý'))return;ui.pPrev={id,v:cur};ui.pe=null;setPaid(id,a)};
 /* Xóa khách trả: đưa số Khách trả về 0 trong bản nháp, bấm Lưu thay đổi mới lưu */
 A.paid0=id=>{const i=dv(id);if(!i||!num(i.paid))return;ui.pPrev={id,v:num(i.paid)};setPaid(id,0)};
 const chLog=(b,d)=>invDiff(b,d).filter(c=>!((b.paid||0)===0&&c.startsWith('Khách trả:')));
@@ -2928,7 +2931,7 @@ document.addEventListener('input',e=>{const t=e.target,id=t.id;if(id==='ap'||id=
 document.addEventListener('change',e=>{const t=e.target,d=t.dataset||{},c=curCart();
  if(d.tp){const n=tGet(d.tp),np=t.value||null;if(n&&n.p!==np&&!(np&&(np===n.id||tDesc(n.id).includes(np)))){const L=tAll().map(x=>({...x}));const x=L.find(y=>y.id===n.id);x.p=np;x.o=1e6;tSave(L)}render();return}   // Cài đặt → Sắp xếp tab
  if(d.lk){const L=new Set(locks());t.checked?L.add(d.lk):L.delete(d.lk);tLkSave([...L]);const pk=privKey('cd');ui.unl=pk?{[pk]:true}:{};ui.curLock=pk;render();return}   // Cài đặt → Tab cần bảo mật
- if(d.pp&&INV[d.pp]){const v=Math.max(0,num(t.value)),c=dv(d.pp);if(c&&c.paid!==v)setPaid(d.pp,v)}   // đã ghi khi gõ (payLive) → không vẽ lại, để nút vừa bấm (Lưu, +, −) không bị mất
+ if(d.pp&&INV[d.pp]){const v=Math.max(0,num(t.value)),c=dv(d.pp);if(c&&c.paid!==v){ui.dr={id:d.pp,lines:c.lines,paid:v,cust:c.cust};setTimeout(()=>{if(!$('#pop.pcf'))payAsk(d.pp)},250)}}   // đã ghi khi gõ (payLive) → không vẽ lại, để nút vừa bấm (Lưu, +, −) không bị mất
  else if(d.rn!=null&&ui.rn){ui.rn.touched.add(d.rn);t.checked?ui.rn.off.delete(d.rn):ui.rn.off.add(d.rn);rnPrev()}
  else if(d.cs!=null&&ui.cs){const k=+d.cs;if(t.checked){const q=$(`[data-csq="${k}"]`);csQty(k,q?num(q.value):1e9)}else{ui.cs.s.delete(k);csSum()}}
  else if(d.csq!=null&&ui.cs){const n=csQty(+d.csq,num(t.value));if(n)t.value=n}
@@ -3186,6 +3189,7 @@ document.addEventListener('keydown',e=>{if(e.defaultPrevented||e.isComposing||e.
  const sv=m.querySelector('.mb [data-act=saveitem]');
  if(sv&&e.key==='Enter'&&t&&t.matches&&t.matches('.mb input,.mb textarea')){e.preventDefault();if(!sv.disabled)sv.click();else toast('Chưa có gì thay đổi, hoặc thiếu / trùng mã, tên');return}
  if(e.key==='Escape'){e.preventDefault();if(cf){const a=[...m.querySelectorAll('.mb .ac')].pop(),b=a&&a.querySelector('.btn');if(b){b.click();return}}A.close();return}
+ if(e.key==='Enter'&&t&&t.id==='amt'&&t.dataset.pp&&!cf){e.preventDefault();t.dispatchEvent(new Event('change',{bubbles:true}));return}
  if(t&&t.tagName==='BUTTON')return;
  if(t&&t.matches&&(t.matches('input[type=search]')||isCI(t)))return;
  /* Hàng nút dưới: .ac hoặc thanh dính .mf (Nhập hàng, Chi tiết hóa đơn…) — 20/12/2026 trước đó bỏ sót .mf nên Enter không lưu */
